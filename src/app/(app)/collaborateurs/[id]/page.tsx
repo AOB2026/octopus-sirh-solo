@@ -1,0 +1,134 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { and, eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { collaborateurs } from "@/db/schema";
+import { exigerSession } from "@/lib/session";
+import { porteeCollaborateurs, peutVoirSalaire } from "@/lib/droits";
+import { getDateReference } from "@/lib/parametres";
+import { historique12Mois } from "@/lib/gta-db";
+import { historiqueVisites } from "@/lib/visites-db";
+import { etatVisite, type TypeVisite } from "@/lib/visites";
+import { listerDocuments, CATEGORIES_DOCUMENT, CATEGORIES_MANAGER } from "@/lib/adp-db";
+import { TYPES_DOCUMENT } from "@/lib/documents-pdf";
+import { supprimer } from "../../adp-actions";
+import { FormulairesDocuments } from "./documents";
+import { bulletinsDe } from "@/lib/paie-db";
+import { libelleMois } from "@/lib/paie";
+import { CourbeNet } from "@/components/graphiques";
+import { ageEnAnnees, ancienneteEnMois, libelleAnciennete } from "@/lib/gta";
+
+const fr = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
+const BADGE: Record<string, [string, string]> = { soumise: ["En attente", "badge orange"], validee: ["Validée", "badge vert"], refusee: ["Refusée", "badge rouge"], annulee: ["Annulée", "badge gris"] };
+
+export default async function Fiche({ params }: { params: Promise<{ id: string }> }) {
+  const s = await exigerSession();
+  const id = Number((await params).id);
+  if (!Number.isInteger(id)) notFound();
+  const db = await getDb();
+  // La portée est appliquée dans la requête : une fiche hors périmètre est simplement « introuvable ».
+  const [c] = await db.select().from(collaborateurs).where(and(eq(collaborateurs.idCollaborateur, id), porteeCollaborateurs(s)));
+  if (!c) notFound();
+  const [manager] = c.idManager ? await db.select({ nom: collaborateurs.nom, prenom: collaborateurs.prenom, id: collaborateurs.idCollaborateur }).from(collaborateurs).where(eq(collaborateurs.idCollaborateur, c.idManager)) : [];
+  const voitSalaire = peutVoirSalaire(s, c.idCollaborateur);
+  const ref = await getDateReference(db);
+  const absences = await historique12Mois(db, c.idCollaborateur, ref.date);
+  const acteur = { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role };
+  const docs = await listerDocuments(db, acteur, c.idCollaborateur);
+  const bulletins = await bulletinsDe(db, acteur, c.idCollaborateur, 12);
+  const eur = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const visites = await historiqueVisites(db, acteur, c.idCollaborateur);
+  const etatV = c.typeContrat === "Freelance" || s.role !== "RH_ADMIN" ? null : etatVisite(visites[0] ? { date: visites[0].dateVisite, type: visites[0].type as TypeVisite } : null, ref.date);
+  const estSonManager = s.role === "MANAGER" && s.idCollaborateur !== null && s.idCollaborateur !== c.idCollaborateur && c.idManager === s.idCollaborateur;
+  const voitDocuments = s.role === "RH_ADMIN" || s.idCollaborateur === c.idCollaborateur || estSonManager;
+  const typeVisible = (t: string) => (s.role === "RH_ADMIN" || s.idCollaborateur === c.idCollaborateur || t !== "Maladie" ? t : "Absence");
+  const ligne = (l: string, v: React.ReactNode) => (<div className="champ"><dt>{l}</dt><dd>{v}</dd></div>);
+
+  return (
+    <main>
+      <p><Link href="/collaborateurs">← Retour à la liste</Link></p>
+      <h1>{c.prenom} {c.nom}</h1>
+      <p className="sous-titre">{c.intitulePoste} · {c.codeService}</p>
+      <dl className="carte fiche">
+        {ligne("Numéro", c.idCollaborateur)}
+        {ligne("E-mail", c.email)}
+        {ligne("Date de naissance", `${fr(c.dateNaissance)} (${ageEnAnnees(c.dateNaissance, ref.date)} ans)`)}
+        {ligne("Date d'embauche", `${fr(c.dateEmbauche)} (ancienneté : ${libelleAnciennete(ancienneteEnMois(c.dateEmbauche, ref.date))})`)}
+        {ligne("Contrat", c.typeContrat)}
+        {ligne("Fin de contrat", fr(c.dateFinContrat))}
+        {ligne("Classification", c.niveauClassification)}
+        {ligne("Temps de travail", `${Math.round(Number(c.tauxTempsTravail) * 100)} %`)}
+        {ligne("Manager", manager ? (s.role === "COLLABORATEUR" ? `${manager.prenom} ${manager.nom}` : <Link href={`/collaborateurs/${manager.id}`}>{manager.prenom} {manager.nom}</Link>) : "—")}
+        {ligne("Compétences", c.competencesCles?.split("|").join(", ") ?? "—")}
+        {voitSalaire && ligne("Salaire brut mensuel", `${Number(c.salaireBrutMensuel).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €`)}
+        {voitSalaire && ligne("Solde de congés payés", `${c.soldeCp} j`)}
+        {voitSalaire && ligne("Solde de RTT", `${c.soldeRtt} j`)}
+      </dl>
+      <h2>Absences des 12 derniers mois</h2>
+      {absences.length === 0 ? <p className="sous-titre">Aucune absence sur la période.</p> : (
+        <div className="tableau-defilant">
+          <table>
+            <thead><tr><th>Type</th><th>Du</th><th>Au</th><th>Jours</th><th>Statut</th></tr></thead>
+            <tbody>
+              {absences.map((d) => (
+                <tr key={d.id}><td>{typeVisible(d.type)}</td><td>{fr(d.dateDebut)}</td><td>{fr(d.dateFin)}</td><td>{Number(d.jours)}</td>
+                  <td><span className={BADGE[d.statut][1]}>{BADGE[d.statut][0]}</span></td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {etatV && (
+        <>
+          <h2>Visite médicale</h2>
+          <p>{etatV.derniere ? <>Dernière visite : {fr(etatV.derniere)} ({etatV.type}) · prochaine échéance : {fr(etatV.echeance)}</> : "Aucune visite enregistrée."} <Link href="/visites">Gérer</Link></p>
+        </>
+      )}
+      {bulletins.length > 0 && (
+        <>
+          <h2>Bulletins de paie (12 derniers mois)</h2>
+          <div className="tableau-defilant">
+            <table>
+              <thead><tr><th>Période</th><th>Brut</th><th>Net à payer</th><th></th></tr></thead>
+              <tbody>
+                {bulletins.map((b) => (
+                  <tr key={b.id}><td>{libelleMois(b.annee, b.mois)}</td><td>{eur(b.brut)} €</td><td><strong>{eur(b.net)} €</strong></td>
+                    <td>{b.idDocument && <a href={`/api/documents/${b.idDocument}`}>Télécharger le PDF</a>}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h3 style={{ marginTop: 16 }}>Évolution du salaire net</h3>
+          <CourbeNet titre={`Évolution du salaire net de ${c.prenom} ${c.nom}`} points={[...bulletins].reverse().map((b) => ({ libelle: `${String(b.mois).padStart(2, "0")}/${String(b.annee).slice(2)}`, net: b.net }))} />
+        </>
+      )}
+      {voitDocuments && (
+        <>
+          <h2>Documents du dossier</h2>
+          {docs.length === 0 ? <p className="sous-titre">Aucun document dans ce dossier.</p> : (
+            <div className="tableau-defilant">
+              <table>
+                <thead><tr><th>Document</th><th>Catégorie</th><th>Date du document</th><th>Ajouté le</th><th>Taille</th><th></th></tr></thead>
+                <tbody>
+                  {docs.map((d) => (
+                    <tr key={d.id}>
+                      <td><a href={`/api/documents/${d.id}`}>{d.nomFichier}</a>{d.genere && <> <span className="badge gris">généré</span></>}</td>
+                      <td>{d.categorie}</td>
+                      <td>{d.dateDocument ? fr(d.dateDocument) : "—"}</td>
+                      <td>{fr(d.creeLe.toISOString().slice(0, 10))}</td>
+                      <td>{d.tailleOctets < 1024 * 1024 ? `${Math.max(1, Math.round(d.tailleOctets / 1024))} Ko` : `${(d.tailleOctets / 1048576).toFixed(1).replace(".", ",")} Mo`}</td>
+                      <td>{s.role === "RH_ADMIN" && (
+                        <form action={supprimer}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="idCollaborateur" value={c.idCollaborateur} /><button type="submit" className="secondaire">Supprimer</button></form>
+                      )}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {(s.role === "RH_ADMIN" || estSonManager) && <FormulairesDocuments peutGenerer={s.role === "RH_ADMIN"} idCollaborateur={c.idCollaborateur} categories={s.role === "RH_ADMIN" ? [...CATEGORIES_DOCUMENT] : [...CATEGORIES_MANAGER]} types={Object.entries(TYPES_DOCUMENT).map(([k, v]) => [k, v.libelle] as [string, string])} />}
+        </>
+      )}
+    </main>
+  );
+}

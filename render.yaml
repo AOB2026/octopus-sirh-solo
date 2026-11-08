@@ -1,0 +1,22 @@
+# Blueprint Render : service web + base PostgreSQL. À vérifier au moment du déploiement (offres et limites gratuites susceptibles d'évoluer).
+services:
+  - type: web
+    name: octopus-sirh
+    runtime: node
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: octopus-db, property: connectionString }
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: ENFORCE_PASSWORD_CHANGE
+        value: "true"
+      - key: NODE_VERSION
+        value: "22"
+databases:
+  - name: octopus-db
+    plan: free

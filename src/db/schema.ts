@@ -1,0 +1,178 @@
+import {
+  pgTable, integer, serial, text, date, numeric, timestamp, boolean, jsonb, customType, uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+/**
+ * Collaborateurs : reprend les colonnes du fichier collaborateurs.csv.
+ * Remarque : l'e-mail n'est PAS unique ici, car le fichier de test contient
+ * deux adresses en double. L'import les signale sans bloquer.
+ */
+export const collaborateurs = pgTable("collaborateurs", {
+  idCollaborateur: integer("id_collaborateur").primaryKey(),
+  nom: text("nom").notNull(),
+  prenom: text("prenom").notNull(),
+  email: text("email").notNull(),
+  dateNaissance: date("date_naissance").notNull(),
+  dateEmbauche: date("date_embauche").notNull(),
+  typeContrat: text("type_contrat").notNull(), // CDI | CDD | Alternance | Stage | Freelance
+  codeService: text("code_service").notNull(),
+  intitulePoste: text("intitule_poste").notNull(),
+  niveauClassification: text("niveau_classification").notNull(),
+  salaireBrutMensuel: numeric("salaire_brut_mensuel", { precision: 10, scale: 2 }).notNull(),
+  tauxTempsTravail: numeric("taux_temps_travail", { precision: 3, scale: 2 }).notNull(),
+  soldeCp: numeric("solde_cp", { precision: 6, scale: 1 }).notNull(),
+  soldeRtt: numeric("solde_rtt", { precision: 6, scale: 1 }).notNull(),
+  idManager: integer("id_manager"), // vide pour les personnes sans manager
+  profilAcces: text("profil_acces").notNull(), // RH_ADMIN | MANAGER | COLLABORATEUR
+  niveauFormation: text("niveau_formation"),
+  competencesCles: text("competences_cles"), // séparées par |
+  dateFinContrat: date("date_fin_contrat"),
+  statut: text("statut").notNull().default("en_poste"), // en_poste | sorti
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Comptes de connexion (lot 1). Le mot de passe n'est jamais stocké en clair. */
+export const utilisateurs = pgTable("utilisateurs", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").references(() => collaborateurs.idCollaborateur),
+  email: text("email").notNull().unique(),
+  motDePasseHash: text("mot_de_passe_hash").notNull(),
+  role: text("role").notNull(), // RH_ADMIN | MANAGER | COLLABORATEUR
+  actif: boolean("actif").notNull().default(true),
+  mdpAChanger: boolean("mdp_a_changer").notNull().default(true), // le mot de passe initial doit être remplacé
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Réglages modifiables (date de référence, seuils d'alerte, etc.). */
+export const parametres = pgTable("parametres", {
+  cle: text("cle").primaryKey(),
+  valeur: text("valeur").notNull(),
+  description: text("description"),
+});
+
+/** Historique des imports de fichier CSV. */
+export const lotsImport = pgTable("lots_import", {
+  id: serial("id").primaryKey(),
+  nomFichier: text("nom_fichier").notNull(),
+  lignesLues: integer("lignes_lues").notNull().default(0),
+  lignesImportees: integer("lignes_importees").notNull().default(0),
+  lignesRejetees: integer("lignes_rejetees").notNull().default(0),
+  rapport: jsonb("rapport"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Qui a fait quoi, quand. Sert aussi à la mention « réalisé par substitution ». */
+export const journalAudit = pgTable("journal_audit", {
+  id: serial("id").primaryKey(),
+  idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
+  action: text("action").notNull(),
+  objet: text("objet"),
+  detail: jsonb("detail"),
+  parSubstitutionDe: integer("par_substitution_de"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Demandes d'absence (GTA). Le nombre de jours ouvrés est calculé côté serveur et figé à la création. */
+export const demandesAbsence = pgTable("demandes_absence", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  type: text("type").notNull(), // CP | RTT | Maladie | Absence non rémunérée | Autre
+  dateDebut: date("date_debut").notNull(),
+  dateFin: date("date_fin").notNull(),
+  jours: numeric("jours", { precision: 5, scale: 1 }).notNull(),
+  commentaire: text("commentaire"),
+  statut: text("statut").notNull().default("soumise"), // soumise | validee | refusee | annulee
+  idDecideur: integer("id_decideur").references(() => utilisateurs.id),
+  motifDecision: text("motif_decision"),
+  decideLe: timestamp("decide_le", { withTimezone: true }),
+  saisiePar: integer("saisie_par").references(() => utilisateurs.id), // renseigné quand un administrateur RH a saisi la demande à la place du collaborateur
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Historique de chaque crédit ou déduction de solde de congés. */
+export const mouvementsSolde = pgTable("mouvements_solde", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  typeSolde: text("type_solde").notNull(), // CP | RTT
+  jours: numeric("jours", { precision: 5, scale: 1 }).notNull(), // négatif = déduction
+  motif: text("motif").notNull(),
+  idDemande: integer("id_demande").references(() => demandesAbsence.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+const octets = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/** Documents du dossier salarié (GED). Le fichier est stocké en base, donc sauvegardé avec le reste. */
+export const documents = pgTable("documents", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  categorie: text("categorie").notNull(), // Contrat | Avenant | Pièce d'identité | Diplôme | Attestation | Autre
+  nomFichier: text("nom_fichier").notNull(),
+  typeMime: text("type_mime").notNull(),
+  tailleOctets: integer("taille_octets").notNull(),
+  contenu: octets("contenu").notNull(),
+  dateDocument: date("date_document"), // date portée par le document lui-même (signature, délivrance), distincte de la date d'ajout
+  genere: boolean("genere").notNull().default(false), // true = produit par Octopus (attestation, etc.)
+  idDeposant: integer("id_deposant").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Suivi des alertes : une alerte est calculée à la volée, seule sa prise en charge est enregistrée. */
+export const alertesSuivi = pgTable("alertes_suivi", {
+  id: serial("id").primaryKey(),
+  cle: text("cle").notNull(), // type:idCollaborateur:échéance
+  statut: text("statut").notNull(), // traitee | ignoree
+  idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("alertes_suivi_cle").on(t.cle)]);
+
+/** Période de paie (un mois). Une fois validée, elle est figée avec les paramètres utilisés. */
+export const paiePeriodes = pgTable("paie_periodes", {
+  id: serial("id").primaryKey(),
+  annee: integer("annee").notNull(),
+  mois: integer("mois").notNull(),
+  statut: text("statut").notNull().default("en_cours"), // en_cours | validee
+  parametres: jsonb("parametres"), // copie des paramètres au moment de la validation
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  valideeLe: timestamp("validee_le", { withTimezone: true }),
+}, (t) => [uniqueIndex("paie_periodes_mois").on(t.annee, t.mois)]);
+
+/** Variables saisies pour un collaborateur et une période. */
+export const paieVariables = pgTable("paie_variables", {
+  id: serial("id").primaryKey(),
+  idPeriode: integer("id_periode").notNull().references(() => paiePeriodes.id),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  hsNombre: numeric("hs_nombre", { precision: 6, scale: 2 }).notNull().default("0"),
+  hsMajoration: numeric("hs_majoration", { precision: 5, scale: 2 }).notNull().default("25"),
+  primeMontant: numeric("prime_montant", { precision: 10, scale: 2 }).notNull().default("0"),
+  primeLibelle: text("prime_libelle"),
+  absNonRemJours: numeric("abs_non_rem_jours", { precision: 5, scale: 1 }).notNull().default("0"),
+}, (t) => [uniqueIndex("paie_variables_cle").on(t.idPeriode, t.idCollaborateur)]);
+
+/** Bulletin calculé à la validation. Les lignes sont figées : un changement ultérieur de paramètre ne le modifie pas. */
+export const paieBulletins = pgTable("paie_bulletins", {
+  id: serial("id").primaryKey(),
+  idPeriode: integer("id_periode").notNull().references(() => paiePeriodes.id),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  codeService: text("code_service").notNull(),
+  classification: text("classification").notNull(),
+  lignes: jsonb("lignes").notNull(),
+  brutTotal: numeric("brut_total", { precision: 10, scale: 2 }).notNull(),
+  cotisationsSalariales: numeric("cotisations_salariales", { precision: 10, scale: 2 }).notNull(),
+  mutuelle: numeric("mutuelle", { precision: 10, scale: 2 }).notNull(),
+  netAPayer: numeric("net_a_payer", { precision: 10, scale: 2 }).notNull(),
+  cotisationsPatronales: numeric("cotisations_patronales", { precision: 10, scale: 2 }).notNull(),
+  coutEmployeur: numeric("cout_employeur", { precision: 10, scale: 2 }).notNull(),
+  idDocument: integer("id_document").references(() => documents.id),
+}, (t) => [uniqueIndex("paie_bulletins_cle").on(t.idPeriode, t.idCollaborateur)]);
+
+/** Visites médicales (suivi des dates uniquement, jamais le contenu médical). */
+export const visitesMedicales = pgTable("visites_medicales", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  dateVisite: date("date_visite").notNull(),
+  type: text("type").notNull(), // embauche | périodique | reprise
+  idSaisisseur: integer("id_saisisseur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
