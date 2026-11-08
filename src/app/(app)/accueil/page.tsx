@@ -10,6 +10,7 @@ import { statsEffectifs } from "@/lib/effectifs-db";
 import { alertesHabilitations } from "@/lib/formation-db";
 import { LIBELLE_ETAT } from "@/lib/formation";
 import { entretiensAVenir } from "@/lib/recrutement-db";
+import { entretiensATraiter } from "@/lib/performance-db";
 import { frDate } from "@/lib/gta";
 import { Anneau, BarresHorizontales } from "@/components/graphiques";
 
@@ -35,6 +36,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   const urgentes = alertes.filter((a) => a.urgence === "rouge");
   const equipe = s.role === "COLLABORATEUR" ? null : await tableauDeBord(db, rh ? undefined : eq(collaborateurs.idManager, s.idCollaborateur ?? -1), ref.date, rh ? s.idCollaborateur : null);
   const habAlertes = s.role === "COLLABORATEUR" ? [] : await alertesHabilitations(db, acteur, ref.date);
+  const perf = await entretiensATraiter(db, acteur);
   const entretiensProches = await entretiensAVenir(db, acteur, ref.date);
   const stats = rh ? await statsEffectifs(db, acteur, ref.date) : null;
 
@@ -98,6 +100,15 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
             {alertes.slice(0, 5).map((a) => (
               <li key={a.cle}><span className={`badge ${a.urgence === "rouge" ? "rouge" : a.urgence === "orange" ? "orange" : "vert"}`}>{a.urgence === "rouge" ? "Urgent" : a.urgence === "orange" ? "Bientôt" : "À prévoir"}</span><strong>{a.personne}</strong><span>{a.type === "fin_contrat" ? "Fin de contrat" : a.type === "contrat_echu" ? "Contrat échu" : a.type === "fin_essai" ? "Fin de période d'essai" : "Anniversaire d'ancienneté"} · {frDate(a.echeance)}</span><span className="meta"><Link href={`/collaborateurs/${a.idCollaborateur}`}>Fiche</Link></span></li>
             ))}
+          </ul>
+        </>
+      )}
+      {(perf.aConduire.length > 0 || perf.aSigner.length > 0) && (
+        <>
+          <h2>Entretiens à traiter <span className="badge rouge">{perf.aConduire.length + perf.aSigner.length}</span></h2>
+          <ul className="liste-simple">
+            {perf.aSigner.map((x) => (<li key={x.e.id}><span className="badge bleu">À signer</span><strong>{x.camp.intitule}</strong><span>avant le {frDate(x.camp.dateFin)}</span><span className="meta"><Link href={`/performance/entretiens/${x.e.id}`}>Ouvrir</Link></span></li>))}
+            {perf.aConduire.slice(0, 5).map((x) => (<li key={x.e.id}><span className="badge orange">À conduire</span><strong>{x.c.prenom} {x.c.nom}</strong><span>{x.camp.intitule} · avant le {frDate(x.camp.dateFin)}</span><span className="meta"><Link href={`/performance/entretiens/${x.e.id}`}>Ouvrir</Link></span></li>))}
           </ul>
         </>
       )}

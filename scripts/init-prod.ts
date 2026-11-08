@@ -9,6 +9,7 @@ import { getDateReference } from "../src/lib/parametres";
 import { chargerDemoAbsences } from "../src/lib/demo/absences";
 import { chargerDemoFormation } from "../src/lib/demo/formation";
 import { chargerDemoRecrutement } from "../src/lib/demo/recrutement";
+import { chargerDemoPerformance } from "../src/lib/demo/performance";
 import { importerCollaborateurs } from "../src/lib/import-db";
 
 async function main() {
@@ -36,6 +37,7 @@ async function main() {
   if (Number(n) > 0 && Number(nAbs) === 0 && process.env.DEMO_DATA !== "false") { await chargerDemoAbsences(db as never, ref); console.log("Absences de démonstration chargées."); }
   if (process.env.DEMO_DATA !== "false") { const f = await chargerDemoFormation(db as never, ref); if (f.charge) console.log("Formation de démonstration chargée."); }
   if (process.env.DEMO_DATA !== "false") { const r = await chargerDemoRecrutement(db as never, ref); if (r.charge) console.log("Recrutement de démonstration chargé."); }
+  if (process.env.DEMO_DATA !== "false") { const r = await chargerDemoPerformance(db as never, ref); if (r.charge) console.log("Performance de démonstration chargée."); }
   await pool.end();
 }
 main().catch((e) => { console.error(e); process.exit(1); });

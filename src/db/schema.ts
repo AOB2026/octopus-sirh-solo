@@ -330,3 +330,63 @@ export const onboardingTaches = pgTable("recrutement_onboarding", {
   fait: boolean("fait").notNull().default(false),
   faitLe: date("fait_le"),
 });
+
+/* ============================== Entretiens & performance (lot 10) ============================== */
+
+/** Campagne d'entretiens : Brouillon → Ouverte (génère les entretiens) → Clôturée. */
+export const campagnes = pgTable("perf_campagnes", {
+  id: serial("id").primaryKey(),
+  intitule: text("intitule").notNull(),
+  typeEntretien: text("type_entretien").notNull(), // annuel | professionnel | mi_annee
+  annee: integer("annee").notNull(),
+  dateDebut: date("date_debut").notNull(),
+  dateFin: date("date_fin").notNull(),
+  services: text("services"), // codes de service séparés par des virgules ; vide = toute l'entreprise
+  statut: text("statut").notNull().default("Brouillon"),
+  idCreateur: integer("id_createur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Entretien individuel : brouillon → en_cours → soumis (manager) → signe (collaborateur). */
+export const entretiensPerf = pgTable("perf_entretiens", {
+  id: serial("id").primaryKey(),
+  idCampagne: integer("id_campagne").notNull().references(() => campagnes.id),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  idManager: integer("id_manager").notNull().references(() => collaborateurs.idCollaborateur),
+  statut: text("statut").notNull().default("brouillon"),
+  dateEntretien: date("date_entretien"),
+  bilanPeriode: text("bilan_periode"),
+  evaluationCompetences: text("evaluation_competences"),
+  souhaitsEvolution: text("souhaits_evolution"),
+  besoinsFormation: text("besoins_formation"),
+  syntheseManager: text("synthese_manager"),
+  noteGlobale: integer("note_globale"), // 1 à 4, saisie par le manager
+  commentaireCollaborateur: text("commentaire_collaborateur"),
+  soumisLe: timestamp("soumis_le", { withTimezone: true }),
+  signeLe: timestamp("signe_le", { withTimezone: true }),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  majLe: timestamp("maj_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Objectifs individuels, suivis dans le temps (éventuellement fixés lors d'un entretien). */
+export const objectifs = pgTable("perf_objectifs", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  idEntretien: integer("id_entretien").references(() => entretiensPerf.id),
+  intitule: text("intitule").notNull(),
+  description: text("description"),
+  echeance: date("echeance").notNull(),
+  avancement: integer("avancement").notNull().default(0), // 0 à 100
+  statut: text("statut").notNull().default("en_cours"), // en_cours | atteint | non_atteint | abandonne
+  idCreateur: integer("id_createur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  majLe: timestamp("maj_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Niveau de potentiel (1 à 3) attribué par les RH : second axe de la matrice 9-box. */
+export const potentiels = pgTable("perf_potentiels", {
+  idCollaborateur: integer("id_collaborateur").primaryKey().references(() => collaborateurs.idCollaborateur),
+  niveau: integer("niveau").notNull(),
+  idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
+  majLe: timestamp("maj_le", { withTimezone: true }).notNull().defaultNow(),
+});

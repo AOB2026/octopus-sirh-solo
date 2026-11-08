@@ -64,6 +64,13 @@
       "when": 1794145547253,
       "tag": "0008_worthless_spectrum",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794146229395,
+      "tag": "0009_bumpy_eddie_brock",
+      "breakpoints": true
     }
   ]
 }

@@ -18,6 +18,8 @@ import { libelleMois } from "@/lib/paie";
 import { CourbeNet } from "@/components/graphiques";
 import { ageEnAnnees, ancienneteEnMois, libelleAnciennete } from "@/lib/gta";
 import { historiqueFormation, tableauHabilitations } from "@/lib/formation-db";
+import { historiqueEntretiens, listerObjectifs } from "@/lib/performance-db";
+import { COULEUR_STATUT, LIBELLE_OBJECTIF, LIBELLE_STATUT, LIBELLE_TYPE, libelleNote, type StatutEntretien, type StatutObjectif, type TypeEntretien } from "@/lib/performance";
 import { LIBELLE_ETAT, LIBELLE_INSCRIPTION, type StatutInscription } from "@/lib/formation";
 
 const fr = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
@@ -44,6 +46,8 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
   const estSonManager = s.role === "MANAGER" && s.idCollaborateur !== null && s.idCollaborateur !== c.idCollaborateur && c.idManager === s.idCollaborateur;
   const voitDocuments = s.role === "RH_ADMIN" || s.idCollaborateur === c.idCollaborateur || estSonManager;
   const histoF = await historiqueFormation(db, acteur, c.idCollaborateur, ref.date);
+  const histoE = await historiqueEntretiens(db, acteur, c.idCollaborateur, 3);
+  const objectifsPerso = (await listerObjectifs(db, acteur, { idCollaborateur: c.idCollaborateur })).filter((x) => x.o.statut === "en_cours");
   const habilitationsPerso = (await tableauHabilitations(db, acteur, ref.date)).filter((h) => h.idCollaborateur === c.idCollaborateur);
   const typeVisible = (t: string) => (s.role === "RH_ADMIN" || s.idCollaborateur === c.idCollaborateur || t !== "Maladie" ? t : "Absence");
   const ligne = (l: string, v: React.ReactNode) => (<div className="champ"><dt>{l}</dt><dd>{v}</dd></div>);
@@ -86,6 +90,21 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <>
           <h2>Visite médicale</h2>
           <p>{etatV.derniere ? <>Dernière visite : {fr(etatV.derniere)} ({etatV.type}) · prochaine échéance : {fr(etatV.echeance)}</> : "Aucune visite enregistrée."} <Link href="/visites">Gérer</Link></p>
+        </>
+      )}
+      {(histoE.length > 0 || objectifsPerso.length > 0) && (
+        <>
+          <h2>Entretiens et objectifs</h2>
+          {histoE.length > 0 && (
+            <div className="tableau-defilant"><table>
+              <thead><tr><th>Entretien</th><th>Année</th><th>Note</th><th>Statut</th><th></th></tr></thead>
+              <tbody>{histoE.map((h) => (
+                <tr key={h.e.id}><td>{LIBELLE_TYPE[h.camp.typeEntretien as TypeEntretien]}</td><td>{h.camp.annee}</td><td>{libelleNote(h.e.noteGlobale)}</td>
+                  <td><span className={`badge ${COULEUR_STATUT[h.e.statut as StatutEntretien]}`}>{LIBELLE_STATUT[h.e.statut as StatutEntretien]}</span></td>
+                  <td><Link href={`/performance/entretiens/${h.e.id}`}>Ouvrir</Link></td></tr>))}</tbody>
+            </table></div>)}
+          {objectifsPerso.length > 0 && (
+            <ul className="liste-simple">{objectifsPerso.map((x) => (<li key={x.o.id}><strong>{x.o.intitule}</strong><span>{x.o.avancement} % · échéance {fr(x.o.echeance)}</span><span className="badge bleu">{LIBELLE_OBJECTIF[x.o.statut as StatutObjectif]}</span></li>))}</ul>)}
         </>
       )}
       {histoF && (

@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
+import { useSoumission } from "@/components/soumission";
 import { ajouterOffre, majOffre, statutOffre, nouveauCandidat, majCandidat, deplacer, noter, planifier, clore, tache, type Etat } from "./actions";
 import { SOURCES, TYPES_CONTRAT } from "@/lib/recrutement";
 
@@ -13,8 +14,9 @@ export type Option = { valeur: string; libelle: string };
 
 export function FormulaireOffre({ initial, services, managers }: { initial?: OffreInitiale; services: Option[]; managers: Option[] }) {
   const [e, action, enCours] = useActionState<Etat, FormData>(initial?.id ? majOffre : ajouterOffre, vide);
+  const { ref, surEnvoi } = useSoumission(action, e, false);
   return (
-    <form action={action} className="formulaire large carte">
+    <form ref={ref} onSubmit={surEnvoi} className="formulaire large carte">
       {initial?.id && <input type="hidden" name="id" value={initial.id} />}
       <label>Intitulé du poste<input name="intitule" defaultValue={initial?.intitule} required minLength={3} /></label>
       <div className="trois-colonnes">
@@ -38,8 +40,9 @@ export function StatutOffre({ id, vers, libelle, danger }: { id: number; vers: "
 
 export function FormulaireCandidat({ idOffre }: { idOffre: number }) {
   const [e, action, enCours] = useActionState<Etat, FormData>(nouveauCandidat, vide);
+  const { ref, surEnvoi } = useSoumission(action, e, true);
   return (
-    <form action={action} className="formulaire large carte">
+    <form ref={ref} onSubmit={surEnvoi} className="formulaire large carte">
       <input type="hidden" name="idOffre" value={idOffre} />
       <div className="deux-colonnes"><label>Prénom<input name="prenom" required /></label><label>Nom<input name="nom" required /></label></div>
       <div className="trois-colonnes">
@@ -57,8 +60,9 @@ export function FormulaireCandidat({ idOffre }: { idOffre: number }) {
 
 export function FormulaireFicheCandidat({ id, email, telephone, cvUrl, competences, source }: { id: number; email: string; telephone: string; cvUrl: string; competences: string; source: string }) {
   const [e, action, enCours] = useActionState<Etat, FormData>(majCandidat, vide);
+  const { ref, surEnvoi } = useSoumission(action, e, false);
   return (
-    <form action={action} className="formulaire large">
+    <form ref={ref} onSubmit={surEnvoi} className="formulaire large">
       <input type="hidden" name="id" value={id} />
       <div className="trois-colonnes">
         <label>E-mail<input name="email" type="email" defaultValue={email} /></label>
@@ -97,8 +101,9 @@ export function ActionsDossier({ id, suivante, libelleSuivante, rhSeul, estRH }:
 
 export function FormulaireNote({ id }: { id: number }) {
   const [e, action, enCours] = useActionState<Etat, FormData>(noter, vide);
+  const { ref, surEnvoi } = useSoumission(action, e, true);
   return (
-    <form action={action} className="formulaire large">
+    <form ref={ref} onSubmit={surEnvoi} className="formulaire large">
       <input type="hidden" name="id" value={id} />
       <label>Nouvelle note d'évaluation<textarea name="texte" rows={3} required minLength={3} maxLength={2000} /></label>
       <Message e={e} />
@@ -109,8 +114,9 @@ export function FormulaireNote({ id }: { id: number }) {
 
 export function FormulaireEntretien({ id, interlocuteurs, defaut }: { id: number; interlocuteurs: Option[]; defaut: string }) {
   const [e, action, enCours] = useActionState<Etat, FormData>(planifier, vide);
+  const { ref, surEnvoi } = useSoumission(action, e, false);
   return (
-    <form action={action} className="formulaire large carte">
+    <form ref={ref} onSubmit={surEnvoi} className="formulaire large carte">
       <input type="hidden" name="id" value={id} />
       <div className="trois-colonnes">
         <label>Date<input type="date" name="date" required /></label>

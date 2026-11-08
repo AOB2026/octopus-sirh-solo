@@ -13,8 +13,8 @@ npm run db:migrate   # crée la base locale dans .data/ (aucune installation de 
 npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de connexion
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
-npm test             # 92 tests automatiques (calculs, droits, base en mémoire)
-# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js puis lot9.js (dans cet ordre ; 241 contrôles)
+npm test             # 98 tests automatiques (calculs, droits, base en mémoire)
+# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js, lot9.js puis lot10.js (dans cet ordre ; 268 contrôles)
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
 Santé de l'application : http://localhost:3000/api/health
@@ -143,3 +143,12 @@ Alternative Vercel + Neon : renseigner les mêmes variables, exécuter une fois 
 - **Intégration** : checklist d'accueil générée à l'arrivée, suivi des tâches, fiche d'accueil en PDF.
 - **Statistiques** : délai moyen de recrutement, taux de conversion, entonnoir, sources, recrutements par mois.
 - Un manager ne voit que les offres dont il est responsable ; un collaborateur n'a pas accès au module.
+
+## Lot 10 : entretiens et performance
+
+- **Campagnes** (annuel, professionnel, mi-année) : brouillon → ouverte (un entretien est créé pour chaque collaborateur en poste ayant un manager actif, dans les services visés) → clôturée. Suivi du taux de signature, répartition par statut, note moyenne.
+- **Entretien en deux temps** : le manager renseigne cinq sections, une note globale (1 à 4) et la date, enregistre des brouillons, puis soumet ; le collaborateur voit alors le compte rendu, le signe et peut ajouter un commentaire. Avant la soumission, le collaborateur ne voit rien de l'évaluation. Les RH peuvent rouvrir un entretien (motif obligatoire, signatures effacées).
+- **Objectifs** : fixés par le manager ou les RH (jamais par la personne elle-même), suivis en pourcentage et en statut (en cours, atteint, non atteint, abandonné), alerte de retard ; le collaborateur met à jour sa progression.
+- **Matrice 9-box** (RH et managers pour leur équipe) : performance issue de la note du dernier entretien, potentiel attribué par les RH, filtre par service, liste des personnes non positionnées.
+- **Compte rendu en PDF**, historique des 3 derniers entretiens et objectifs en cours sur la fiche collaborateur, entretiens à conduire ou à signer sur l'accueil et dans le menu.
+- Les formulaires du recrutement et des entretiens conservent la saisie en cas d'erreur (composant `useSoumission`).
