@@ -11,6 +11,7 @@ import { chargerDemoFormation } from "../src/lib/demo/formation";
 import { chargerDemoRecrutement } from "../src/lib/demo/recrutement";
 import { chargerDemoPerformance } from "../src/lib/demo/performance";
 import { importerCollaborateurs } from "../src/lib/import-db";
+import { appliquerMotsDePasseDemo } from "./mdp-demo";
 
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -38,6 +39,7 @@ async function main() {
   if (process.env.DEMO_DATA !== "false") { const f = await chargerDemoFormation(db as never, ref); if (f.charge) console.log("Formation de démonstration chargée."); }
   if (process.env.DEMO_DATA !== "false") { const r = await chargerDemoRecrutement(db as never, ref); if (r.charge) console.log("Recrutement de démonstration chargé."); }
   if (process.env.DEMO_DATA !== "false") { const r = await chargerDemoPerformance(db as never, ref); if (r.charge) console.log("Performance de démonstration chargée."); }
+  if (process.env.DEMO_DATA !== "false" && (await appliquerMotsDePasseDemo(db))) console.log("Mots de passe de démonstration réinitialisés par profil.");
   await pool.end();
 }
 main().catch((e) => { console.error(e); process.exit(1); });
