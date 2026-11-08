@@ -3,6 +3,7 @@ services:
   - type: web
     name: octopus-sirh
     runtime: node
+    plan: free
     buildCommand: npm ci && npm run build
     startCommand: npm run start:prod
     healthCheckPath: /api/health
