@@ -43,6 +43,13 @@
       "when": 1794104338488,
       "tag": "0005_productive_gorgon",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794143488292,
+      "tag": "0006_sudden_sunspot",
+      "breakpoints": true
     }
   ]
 }

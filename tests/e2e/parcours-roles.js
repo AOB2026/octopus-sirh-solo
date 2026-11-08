@@ -104,7 +104,7 @@ const nbLignes = async (page) => page.locator('tbody tr').count();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: '/tmp/mobile-fiche.png', fullPage: true });
     // déconnexion
-    await page.click('text=Déconnexion'); await page.waitForURL('**/login');
+    await page.click('[aria-label="Déconnexion"]'); await page.waitForURL('**/login');
     await page.goto(BASE + '/accueil'); check('Après déconnexion, accès refusé', page.url().endsWith('/login'));
     await ctx.close(); }
 

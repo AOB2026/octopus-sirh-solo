@@ -176,3 +176,14 @@ export const visitesMedicales = pgTable("visites_medicales", {
   idSaisisseur: integer("id_saisisseur").references(() => utilisateurs.id),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Notifications dans l'application (lot 7) : une ligne par destinataire. */
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  idUtilisateur: integer("id_utilisateur").notNull().references(() => utilisateurs.id),
+  titre: text("titre").notNull(),
+  message: text("message"),
+  lien: text("lien"),
+  lue: boolean("lue").notNull().default(false),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});

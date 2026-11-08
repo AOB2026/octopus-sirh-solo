@@ -2,6 +2,7 @@ import { and, eq, gte, inArray, lte, sql, desc, ne, avg, type SQL } from "drizzl
 import type { Db } from "@/db/connect";
 import { collaborateurs, demandesAbsence, mouvementsSolde, journalAudit } from "@/db/schema";
 import { lireDate } from "./import-csv";
+import { notifier, utilisateursDeCollaborateurs, utilisateursRH } from "./notifications-db";
 import { TYPES_ABSENCE, TYPES_AVEC_SOLDE, chevauche, compterJoursOuvres, ajouterJours, frDate, joursOuvresDansBornes, moisDe, semaineDe, type TypeAbsence } from "./gta";
 
 export type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
@@ -52,6 +53,13 @@ export async function soumettreDemande(db: Db, d: {
     commentaire: d.commentaire?.trim() || null, saisiePar: d.saisiePar ?? null,
   }).returning({ id: demandesAbsence.id });
   await db.insert(journalAudit).values({ idUtilisateur: d.idUtilisateur ?? null, action: "absence_soumise", objet: String(cree.id), detail: { type, debut, fin, jours }, parSubstitutionDe: d.saisiePar ? d.idCollaborateur : null });
+  // Notification : le manager (ou, à défaut, les RH) voit apparaître la demande à traiter ; le collaborateur est prévenu d'une saisie par substitution.
+  const [qui] = await db.select({ prenom: collaborateurs.prenom, nom: collaborateurs.nom, idManager: collaborateurs.idManager }).from(collaborateurs).where(eq(collaborateurs.idCollaborateur, d.idCollaborateur));
+  if (qui) {
+    const destinataires = qui.idManager !== null ? await utilisateursDeCollaborateurs(db, [qui.idManager]) : await utilisateursRH(db);
+    await notifier(db, destinataires, { titre: `Demande d'absence à traiter : ${qui.prenom} ${qui.nom}`, message: `${type} du ${frDate(debut)} au ${frDate(fin)} (${jours} j ouvré${jours > 1 ? "s" : ""})`, lien: "/equipe" });
+    if (d.saisiePar) await notifier(db, await utilisateursDeCollaborateurs(db, [d.idCollaborateur]), { titre: "Une absence a été saisie pour vous par les RH", message: `${type} du ${frDate(debut)} au ${frDate(fin)}`, lien: "/absences" });
+  }
   return { ok: true, id: cree.id, jours };
 }
 
@@ -73,6 +81,8 @@ export async function deciderDemande(db: Db, idDemande: number, acteur: Acteur, 
     .where(eq(demandesAbsence.id, idDemande));
   if (!d) return echec("Demande introuvable.");
   if (acteur.idCollaborateur !== null && acteur.idCollaborateur === d.dem.idCollaborateur) return echec("Vous ne pouvez pas décider de votre propre demande.");
+  // Principe des quatre yeux : la personne qui a saisi la demande par substitution ne peut pas la valider elle-même.
+  if (d.dem.saisiePar !== null && d.dem.saisiePar === acteur.idUtilisateur) return echec("Vous avez saisi cette demande à la place du collaborateur : un autre responsable doit la traiter.");
   const estSonManager = acteur.role !== "COLLABORATEUR" && acteur.idCollaborateur !== null && d.idManager === acteur.idCollaborateur;
   if (acteur.role !== "RH_ADMIN" && !estSonManager) return echec("Vous n'avez pas le droit de traiter cette demande.");
   const motifNet = motif?.trim() ?? "";
@@ -104,6 +114,10 @@ export async function deciderDemande(db: Db, idDemande: number, acteur: Acteur, 
     if (e instanceof ErreurMetier) return echec(e.message);
     throw e;
   }
+  await notifier(db, await utilisateursDeCollaborateurs(db, [d.dem.idCollaborateur]), {
+    titre: decision === "validee" ? "Votre demande d'absence a été validée" : "Votre demande d'absence a été refusée",
+    message: `${d.dem.type} du ${frDate(d.dem.dateDebut)} au ${frDate(d.dem.dateFin)}${decision === "refusee" ? ` — motif : ${motifNet}` : ""}`, lien: "/absences",
+  });
   return { ok: true };
 }
 

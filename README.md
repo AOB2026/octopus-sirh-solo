@@ -13,8 +13,8 @@ npm run db:migrate   # crée la base locale dans .data/ (aucune installation de 
 npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de connexion
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
-npm test             # 72 tests automatiques (calculs, droits, base en mémoire)
-# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js puis lot6.js (dans cet ordre ; 156 contrôles)
+npm test             # 80 tests automatiques (calculs, droits, base en mémoire)
+# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js puis lot7.js (dans cet ordre ; 187 contrôles)
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
 Santé de l'application : http://localhost:3000/api/health
@@ -115,3 +115,12 @@ Prérequis : un compte GitHub, un dépôt privé (par exemple `octopus-sirh-solo
 5. Vérifier `https://<service>.onrender.com/api/health` (`"base":"ok"`), se connecter avec `m.durand@entreprise.fr` et le mot de passe choisi, puis changer le mot de passe.
 6. Pour voir des alertes sur les données de test : Réglages → date de référence autour du 10/11/2025.
 Alternative Vercel + Neon : renseigner les mêmes variables, exécuter une fois `npm run db:init-prod` depuis un poste ayant `DATABASE_URL`, `SESSION_SECRET` et `DEMO_PASSWORD`, et déployer le projet sur Vercel.
+
+
+## Lot 7 : design, comptes, notifications, calendrier
+- **Design** : nouveau système visuel (menu latéral, barre du haut, thème clair et sombre mémorisé, mobile avec menu repliable).
+- **Mot de passe oublié** : un administrateur RH ouvre « Comptes », clique sur « Réinitialiser le mot de passe » ; un mot de passe provisoire s'affiche une seule fois et la personne doit le changer à sa prochaine connexion. Déblocage d'un compte verrouillé, désactivation/réactivation, changement de rôle (jamais sur soi-même ; le dernier administrateur actif est protégé). Tout est tracé dans le journal d'audit.
+- **Notifications** dans l'application (cloche) : demande d'absence à traiter, décision, saisie par substitution.
+- **Recherche globale** (personnes, postes, services, compétences) limitée aux fiches visibles par l'utilisateur.
+- **Calendrier des absences** mensuel (équipe pour le manager, entreprise pour les RH, perso pour le collaborateur ; la maladie est masquée aux managers).
+- **Quatre yeux** : le RH qui saisit une absence par substitution ne peut pas la valider lui-même.

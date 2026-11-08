@@ -7,10 +7,26 @@ export const dynamic = "force-dynamic";
 export default async function Login() {
   if (await getSession()) redirect("/accueil");
   return (
-    <main className="etroit">
-      <h1>Connexion à Octopus</h1>
-      <p className="sous-titre">Utilisez votre adresse e-mail professionnelle.</p>
-      <FormulaireConnexion />
-    </main>
+    <div className="page-connexion">
+      <section className="connexion-visuel" aria-label="Présentation">
+        <span className="logo" style={{ width: 44, height: 44, fontSize: "1.3rem" }} aria-hidden="true">O</span>
+        <h1>Octopus</h1>
+        <p>Le SIRH qui réunit le temps et les activités, l'administration du personnel, la paie, la formation, le recrutement et les entretiens.</p>
+        <ul>
+          <li>Absences, congés et calendrier d'équipe</li>
+          <li>Dossier salarié, alertes d'échéances et documents</li>
+          <li>Paie simulée, bulletins PDF et masse salariale</li>
+          <li>Formation, recrutement et performance</li>
+        </ul>
+      </section>
+      <main className="connexion-formulaire">
+        <div>
+          <h1 style={{ fontSize: "1.5rem" }}>Connexion</h1>
+          <p className="sous-titre">Utilisez votre adresse e-mail professionnelle.</p>
+          <FormulaireConnexion />
+          <p className="sous-titre" style={{ marginTop: 18, fontSize: ".84rem" }}>Mot de passe oublié ? Demandez sa réinitialisation à votre service RH : un mot de passe provisoire vous sera remis.</p>
+        </div>
+      </main>
+    </div>
   );
 }

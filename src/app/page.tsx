@@ -16,9 +16,12 @@ async function baseJoignable() {
 }
 
 const MODULES = [
-  { nom: "GTA", texte: "Temps et activités : absences, congés, validation par le manager." },
-  { nom: "Administration du personnel", texte: "Dossier salarié, alertes d'échéances, documents, organigramme." },
+  { nom: "GTA", texte: "Temps et activités : absences, congés, calendrier d'équipe, validation par le manager." },
+  { nom: "Administration du personnel", texte: "Dossier salarié, alertes d'échéances, documents, organigramme, visites médicales." },
   { nom: "Paie", texte: "Variables mensuelles, bulletin simplifié, masse salariale (simulation)." },
+  { nom: "Formation", texte: "Catalogue, sessions, inscriptions, habilitations obligatoires et bilan annuel." },
+  { nom: "Recrutement", texte: "Offres, pipeline Kanban des candidats, entretiens et onboarding." },
+  { nom: "Entretiens & performance", texte: "Campagnes d'entretiens, objectifs, matrice 9-box." },
 ];
 
 export default async function Accueil() {
@@ -49,7 +52,7 @@ export default async function Accueil() {
         <span className={ok ? "pastille ok" : "pastille"} />
         {ok ? "Application et base de données opérationnelles" : "Base de données injoignable"}
       </div>
-      <footer>Version 0.1 · lot 0 (socle technique) · données fictives uniquement</footer>
+      <footer>Octopus · SIRH pédagogique · données fictives uniquement</footer>
     </main>
   );
 }

@@ -1,45 +1,102 @@
 import Link from "next/link";
-import { exigerSession } from "@/lib/session";
+import { exigerSession, type Role } from "@/lib/session";
 import { getDb } from "@/db";
 import { getDateReference } from "@/lib/parametres";
 import { frDate } from "@/lib/gta";
 import { alertesPour } from "@/lib/adp-db";
+import { compterNonLues } from "@/lib/notifications-db";
+import { Icone } from "@/components/icones";
+import { BasculeTheme } from "@/components/bascule-theme";
+import { MenuLien } from "@/components/menu-lien";
 import { deconnexion } from "../actions";
 
 export const dynamic = "force-dynamic";
 
 const LIBELLE = { RH_ADMIN: "Administrateur RH", MANAGER: "Manager", COLLABORATEUR: "Collaborateur" } as const;
 
+type Entree = { href: string; libelle: string; icone: string; roles?: Role[]; pastille?: boolean };
+type Groupe = { titre: string; entrees: Entree[] };
+
+function menu(role: Role): Groupe[] {
+  const g: Groupe[] = [
+    { titre: "Mon espace", entrees: [
+      { href: "/accueil", libelle: "Accueil", icone: "accueil" },
+      { href: "/collaborateurs", libelle: role === "COLLABORATEUR" ? "Mon dossier" : "Collaborateurs", icone: "personnes" },
+      { href: "/absences", libelle: "Absences", icone: "absences" },
+      { href: "/calendrier", libelle: "Calendrier", icone: "calendrier" },
+      { href: "/organigramme", libelle: "Organigramme", icone: "organigramme" },
+    ] },
+    { titre: "Pilotage", entrees: [
+      { href: "/equipe", libelle: role === "RH_ADMIN" ? "Suivi des absences" : "Mon équipe", icone: "equipe", roles: ["MANAGER", "RH_ADMIN"] },
+      { href: "/alertes", libelle: "Alertes", icone: "alertes", roles: ["MANAGER", "RH_ADMIN"], pastille: true },
+      { href: "/effectifs", libelle: "Effectifs", icone: "effectifs", roles: ["RH_ADMIN"] },
+      { href: "/visites", libelle: "Visites médicales", icone: "visites", roles: ["RH_ADMIN"] },
+    ] },
+    { titre: "Paie", entrees: [{ href: "/paie", libelle: "Paie", icone: "paie", roles: ["RH_ADMIN"] }] },
+    { titre: "Administration", entrees: [
+      { href: "/import", libelle: "Import CSV", icone: "import", roles: ["RH_ADMIN"] },
+      { href: "/comptes", libelle: "Comptes", icone: "comptes", roles: ["RH_ADMIN"] },
+      { href: "/reglages", libelle: "Réglages", icone: "reglages", roles: ["RH_ADMIN"] },
+    ] },
+  ];
+  return g.map((x) => ({ ...x, entrees: x.entrees.filter((e) => !e.roles || e.roles.includes(role)) })).filter((x) => x.entrees.length > 0);
+}
+
 export default async function MiseEnPageApp({ children }: { children: React.ReactNode }) {
   const s = await exigerSession();
   const db = await getDb();
   const ref = await getDateReference(db);
   const nbAlertes = s.role === "COLLABORATEUR" ? 0 : (await alertesPour(db, { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role }, ref.date)).length;
+  const nbNotifs = await compterNonLues(db, s.idUtilisateur);
+  const initiales = `${s.prenom[0] ?? ""}${s.nom[0] ?? ""}`.toUpperCase() || "?";
   return (
-    <>
-      {ref.simulee && <div className="bandeau-simulation" role="status">Date de référence simulée : {frDate(ref.date)}</div>}
-      <header className="entete">
-        <Link href="/accueil" className="marque">Octopus</Link>
-        <nav>
-          <Link href="/accueil">Accueil</Link>
-          <Link href="/collaborateurs">{s.role === "COLLABORATEUR" ? "Mon dossier" : "Collaborateurs"}</Link>
-          <Link href="/organigramme">Organigramme</Link>
-          <Link href="/absences">Absences</Link>
-          {s.role !== "COLLABORATEUR" && <Link href="/equipe">{s.role === "RH_ADMIN" ? "Suivi des absences" : "Mon équipe"}</Link>}
-          {s.role !== "COLLABORATEUR" && <Link href="/alertes">Alertes{nbAlertes > 0 && <span className="pastille" aria-label={`${nbAlertes} à traiter`}>{nbAlertes}</span>}</Link>}
-          {s.role === "RH_ADMIN" && <Link href="/effectifs">Effectifs</Link>}
-          {s.role === "RH_ADMIN" && <Link href="/visites">Visites médicales</Link>}
-          {s.role === "RH_ADMIN" && <Link href="/paie">Paie</Link>}
-          {s.role === "RH_ADMIN" && <Link href="/import">Import CSV</Link>}
-          {s.role === "RH_ADMIN" && <Link href="/reglages">Réglages</Link>}
+    <div className="app">
+      <input type="checkbox" id="bascule-menu" aria-label="Afficher le menu" />
+      <aside className="lateral">
+        <Link href="/accueil" className="lateral-marque"><span className="logo" aria-hidden="true">O</span> Octopus</Link>
+        <nav aria-label="Navigation principale">
+          {menu(s.role).map((g) => (
+            <div key={g.titre} style={{ display: "contents" }}>
+              <div className="menu-groupe">{g.titre}</div>
+              {g.entrees.map((e) => (
+                <MenuLien key={e.href} href={e.href}>
+                  <Icone nom={e.icone} />
+                  <span>{e.libelle}</span>
+                  {e.pastille && nbAlertes > 0 && <span className="pastille" aria-label={`${nbAlertes} à traiter`}>{nbAlertes}</span>}
+                </MenuLien>
+              ))}
+            </div>
+          ))}
         </nav>
-        <div className="utilisateur">
-          <span>{s.prenom} {s.nom} · <em>{LIBELLE[s.role]}</em></span>
-          <Link href="/compte">Mon compte</Link>
-          <form action={deconnexion}><button type="submit" className="lien">Déconnexion</button></form>
+        <div className="lateral-pied">
+          Octopus · SIRH pédagogique<br />Convention IDCC 2216 · données fictives
         </div>
-      </header>
-      {children}
-    </>
+      </aside>
+      <label htmlFor="bascule-menu" className="voile-menu" aria-hidden="true" />
+      <div className="zone">
+        {ref.simulee && <div className="bandeau-simulation" role="status">Date de référence simulée : {frDate(ref.date)}</div>}
+        <header className="barre-haut">
+          <label htmlFor="bascule-menu" className="icone-bouton menu-burger" aria-label="Ouvrir le menu"><Icone nom="menu" taille={22} /></label>
+          <form className="recherche-globale" action="/recherche" method="get" role="search">
+            <Icone nom="recherche" />
+            <input type="search" name="q" placeholder="Rechercher une personne, un poste, un service…" aria-label="Recherche globale" />
+          </form>
+          <div className="barre-actions">
+            <Link href="/notifications" className="icone-bouton" aria-label={nbNotifs > 0 ? `${nbNotifs} notification${nbNotifs > 1 ? "s" : ""} non lue${nbNotifs > 1 ? "s" : ""}` : "Notifications"} title="Notifications">
+              <Icone nom="cloche" taille={20} />
+              {nbNotifs > 0 && <span className="compteur">{nbNotifs > 99 ? "99+" : nbNotifs}</span>}
+            </Link>
+            <BasculeTheme />
+            <div className="profil-court">
+              <span className="avatar" aria-hidden="true">{initiales}</span>
+              <div><strong>{s.prenom} {s.nom}</strong><small>{LIBELLE[s.role]}</small></div>
+              <Link href="/compte" className="icone-bouton" aria-label="Mon compte" title="Mon compte"><Icone nom="reglages" taille={19} /></Link>
+              <form action={deconnexion}><button type="submit" className="icone-bouton" aria-label="Déconnexion" title="Déconnexion" style={{ background: "transparent", color: "var(--texte)", border: "1px solid transparent" }}><Icone nom="sortie" taille={19} /></button></form>
+            </div>
+          </div>
+        </header>
+        {children}
+      </div>
+    </div>
   );
 }
