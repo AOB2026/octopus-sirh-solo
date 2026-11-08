@@ -249,3 +249,84 @@ export const habilitationObtentions = pgTable("habilitation_obtentions", {
   idSaisisseur: integer("id_saisisseur").references(() => utilisateurs.id),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ============================== Recrutement (lot 9) ============================== */
+
+/** Offre d'emploi : Brouillon → Publiée → Pourvue (automatique quand tous les postes sont pourvus) ou Annulée. */
+export const offres = pgTable("recrutement_offres", {
+  id: serial("id").primaryKey(),
+  intitule: text("intitule").notNull(),
+  codeService: text("code_service").notNull(),
+  idManager: integer("id_manager").references(() => collaborateurs.idCollaborateur), // manager responsable du recrutement
+  typeContrat: text("type_contrat").notNull(),
+  nbPostes: integer("nb_postes").notNull().default(1),
+  description: text("description"),
+  competences: text("competences"), // séparées par |
+  statut: text("statut").notNull().default("Brouillon"),
+  idCreateur: integer("id_createur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  publieeLe: date("publiee_le"),
+  clotureeLe: date("cloturee_le"),
+});
+
+/** Candidat : étapes nouveau → preselectionne → entretien_planifie → offre_envoyee → integre ; ou refuse (motif). */
+export const candidats = pgTable("recrutement_candidats", {
+  id: serial("id").primaryKey(),
+  idOffre: integer("id_offre").notNull().references(() => offres.id),
+  prenom: text("prenom").notNull(),
+  nom: text("nom").notNull(),
+  email: text("email"),
+  telephone: text("telephone"),
+  source: text("source").notNull().default("Autre"),
+  cvUrl: text("cv_url"),
+  competences: text("competences"), // séparées par |
+  etape: text("etape").notNull().default("nouveau"),
+  motifRefus: text("motif_refus"),
+  dateIntegration: date("date_integration"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  majLe: timestamp("maj_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Notes d'évaluation horodatées (visibles des RH et du manager responsable de l'offre). */
+export const candidatNotes = pgTable("recrutement_notes", {
+  id: serial("id").primaryKey(),
+  idCandidat: integer("id_candidat").notNull().references(() => candidats.id),
+  idAuteur: integer("id_auteur").references(() => utilisateurs.id),
+  texte: text("texte").notNull(),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Historique des changements d'étape. */
+export const candidatHistorique = pgTable("recrutement_historique", {
+  id: serial("id").primaryKey(),
+  idCandidat: integer("id_candidat").notNull().references(() => candidats.id),
+  etapeDe: text("etape_de"),
+  etapeVers: text("etape_vers").notNull(),
+  motif: text("motif"),
+  idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Entretien de recrutement planifié. */
+export const entretiensRecrutement = pgTable("recrutement_entretiens", {
+  id: serial("id").primaryKey(),
+  idCandidat: integer("id_candidat").notNull().references(() => candidats.id),
+  idInterviewer: integer("id_interviewer").references(() => collaborateurs.idCollaborateur),
+  dateEntretien: date("date_entretien").notNull(),
+  heure: text("heure").notNull(), // HH:MM
+  lieu: text("lieu"),
+  statut: text("statut").notNull().default("planifie"), // planifie | realise | annule
+  idPlanificateur: integer("id_planificateur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Checklist d'accueil créée quand un candidat est intégré. */
+export const onboardingTaches = pgTable("recrutement_onboarding", {
+  id: serial("id").primaryKey(),
+  idCandidat: integer("id_candidat").notNull().references(() => candidats.id),
+  libelle: text("libelle").notNull(),
+  responsable: text("responsable").notNull(), // RH | Manager | IT | Collaborateur
+  echeance: date("echeance"),
+  fait: boolean("fait").notNull().default(false),
+  faitLe: date("fait_le"),
+});

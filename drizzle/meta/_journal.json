@@ -57,6 +57,13 @@
       "when": 1794144303507,
       "tag": "0007_stormy_mojo",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794145547253,
+      "tag": "0008_worthless_spectrum",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,7 @@ import { creerConnexion } from "../src/db/connect";
 import { getDateReference } from "../src/lib/parametres";
 import { chargerDemoAbsences } from "../src/lib/demo/absences";
 import { chargerDemoFormation } from "../src/lib/demo/formation";
+import { chargerDemoRecrutement } from "../src/lib/demo/recrutement";
 
 async function main() {
   const db = await creerConnexion();
@@ -13,6 +14,8 @@ async function main() {
   console.log(`Absences fictives créées : ${a.creees} (dont ${a.enAttente} en attente, ${a.cetteSemaine} cette semaine)`);
   const f = await chargerDemoFormation(db, ref);
   console.log(f.charge ? "Formation : catalogue, sessions, inscriptions et habilitations de démonstration créés." : "Formation : données déjà présentes, rien à faire.");
+  const r = await chargerDemoRecrutement(db, ref);
+  console.log(r.charge ? "Recrutement : offres, candidats, entretiens et checklists de démonstration créés." : "Recrutement : données déjà présentes, rien à faire.");
   process.exit(0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -13,8 +13,8 @@ npm run db:migrate   # crée la base locale dans .data/ (aucune installation de 
 npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de connexion
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
-npm test             # 86 tests automatiques (calculs, droits, base en mémoire)
-# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js puis lot8.js (dans cet ordre ; 208 contrôles)
+npm test             # 92 tests automatiques (calculs, droits, base en mémoire)
+# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js puis lot9.js (dans cet ordre ; 241 contrôles)
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
 Santé de l'application : http://localhost:3000/api/health
@@ -133,3 +133,13 @@ Alternative Vercel + Neon : renseigner les mêmes variables, exécuter une fois 
 - **Bilan annuel** (RH) : heures, budget, taux d'accès, répartitions par domaine, service et contrat, export PDF.
 - **Fiche collaborateur** : historique de formation, heures sur 3 ans, écarts de compétences, habilitations.
 - **Données de démonstration** : absences et formation chargées automatiquement au déploiement si les tables sont vides (désactivable avec `DEMO_DATA=false`).
+
+## Lot 9 : recrutement
+
+- **Offres** : Brouillon → Publiée → Pourvue (automatique quand tous les postes sont pris) ou Annulée ; manager responsable, compétences attendues. Publication possible seulement avec un manager et une description.
+- **Pipeline Kanban** en six colonnes (Nouveau, Présélectionné, Entretien planifié, Offre envoyée, Intégré, Refusé) : on avance étape par étape, sans saut ; le refus exige un motif ; l'envoi de l'offre et l'intégration sont réservés aux RH et exigent un entretien réalisé / une date d'arrivée.
+- **Fiche candidat** : adéquation aux compétences de l'offre, notes horodatées (RH et manager responsable uniquement), historique complet, lien vers le CV.
+- **Entretiens** : planification (pas de date passée, pas de double réservation d'un interlocuteur), agenda, rappel des 7 prochains jours sur l'accueil, notifications.
+- **Intégration** : checklist d'accueil générée à l'arrivée, suivi des tâches, fiche d'accueil en PDF.
+- **Statistiques** : délai moyen de recrutement, taux de conversion, entonnoir, sources, recrutements par mois.
+- Un manager ne voit que les offres dont il est responsable ; un collaborateur n'a pas accès au module.

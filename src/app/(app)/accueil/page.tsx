@@ -9,6 +9,7 @@ import { tableauDeBord } from "@/lib/gta-db";
 import { statsEffectifs } from "@/lib/effectifs-db";
 import { alertesHabilitations } from "@/lib/formation-db";
 import { LIBELLE_ETAT } from "@/lib/formation";
+import { entretiensAVenir } from "@/lib/recrutement-db";
 import { frDate } from "@/lib/gta";
 import { Anneau, BarresHorizontales } from "@/components/graphiques";
 
@@ -34,6 +35,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   const urgentes = alertes.filter((a) => a.urgence === "rouge");
   const equipe = s.role === "COLLABORATEUR" ? null : await tableauDeBord(db, rh ? undefined : eq(collaborateurs.idManager, s.idCollaborateur ?? -1), ref.date, rh ? s.idCollaborateur : null);
   const habAlertes = s.role === "COLLABORATEUR" ? [] : await alertesHabilitations(db, acteur, ref.date);
+  const entretiensProches = await entretiensAVenir(db, acteur, ref.date);
   const stats = rh ? await statsEffectifs(db, acteur, ref.date) : null;
 
   return (
@@ -95,6 +97,16 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
           <ul className="liste-simple">
             {alertes.slice(0, 5).map((a) => (
               <li key={a.cle}><span className={`badge ${a.urgence === "rouge" ? "rouge" : a.urgence === "orange" ? "orange" : "vert"}`}>{a.urgence === "rouge" ? "Urgent" : a.urgence === "orange" ? "Bientôt" : "À prévoir"}</span><strong>{a.personne}</strong><span>{a.type === "fin_contrat" ? "Fin de contrat" : a.type === "contrat_echu" ? "Contrat échu" : a.type === "fin_essai" ? "Fin de période d'essai" : "Anniversaire d'ancienneté"} · {frDate(a.echeance)}</span><span className="meta"><Link href={`/collaborateurs/${a.idCollaborateur}`}>Fiche</Link></span></li>
+            ))}
+          </ul>
+        </>
+      )}
+      {entretiensProches.length > 0 && (
+        <>
+          <h2>Entretiens de recrutement cette semaine <span className="badge bleu">{entretiensProches.length}</span></h2>
+          <ul className="liste-simple">
+            {entretiensProches.slice(0, 5).map((x) => (
+              <li key={x.e.id}><strong>{frDate(x.e.dateEntretien)} · {x.e.heure}</strong><span>{x.c.prenom} {x.c.nom} — {x.o.intitule}</span><span className="meta"><Link href={`/recrutement/candidats/${x.c.id}`}>Dossier</Link></span></li>
             ))}
           </ul>
         </>

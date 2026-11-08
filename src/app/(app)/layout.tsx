@@ -6,6 +6,7 @@ import { frDate } from "@/lib/gta";
 import { alertesPour } from "@/lib/adp-db";
 import { compterNonLues } from "@/lib/notifications-db";
 import { alertesHabilitations, listerInscriptions } from "@/lib/formation-db";
+import { compterNouveaux } from "@/lib/recrutement-db";
 import { Icone } from "@/components/icones";
 import { BasculeTheme } from "@/components/bascule-theme";
 import { MenuLien } from "@/components/menu-lien";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 const LIBELLE = { RH_ADMIN: "Administrateur RH", MANAGER: "Manager", COLLABORATEUR: "Collaborateur" } as const;
 
-type Entree = { href: string; libelle: string; icone: string; roles?: Role[]; pastille?: boolean; compteur?: "formation" };
+type Entree = { href: string; libelle: string; icone: string; roles?: Role[]; pastille?: boolean; compteur?: "formation" | "recrutement" };
 type Groupe = { titre: string; entrees: Entree[] };
 
 function menu(role: Role): Groupe[] {
@@ -35,6 +36,7 @@ function menu(role: Role): Groupe[] {
     ] },
     { titre: "Talents", entrees: [
       { href: "/formation", libelle: "Formation", icone: "formation", compteur: "formation" },
+      { href: "/recrutement", libelle: "Recrutement", icone: "recrutement", roles: ["RH_ADMIN", "MANAGER"], compteur: "recrutement" },
     ] },
     { titre: "Paie", entrees: [{ href: "/paie", libelle: "Paie", icone: "paie", roles: ["RH_ADMIN"] }] },
     { titre: "Administration", entrees: [
@@ -57,6 +59,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
   const nbFormation = s.role === "COLLABORATEUR" ? 0 :
     (await listerInscriptions(db, acteurF)).filter((l) => (l.i.statut === "en_attente_manager" && s.idCollaborateur !== null && l.c.idManager === s.idCollaborateur) || (s.role === "RH_ADMIN" && l.i.statut === "validee_manager" && l.i.idCollaborateur !== s.idCollaborateur)).length
     + (await alertesHabilitations(db, acteurF, ref.date)).length;
+  const nbRecrutement = await compterNouveaux(db, acteurF);
   const initiales = `${s.prenom[0] ?? ""}${s.nom[0] ?? ""}`.toUpperCase() || "?";
   return (
     <div className="app">
@@ -72,6 +75,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
                   <Icone nom={e.icone} />
                   <span>{e.libelle}</span>
                   {e.pastille && nbAlertes > 0 && <span className="pastille" aria-label={`${nbAlertes} à traiter`}>{nbAlertes}</span>}
+                  {e.compteur === "recrutement" && nbRecrutement > 0 && <span className="compteur-menu" aria-label={`${nbRecrutement} nouvelle${nbRecrutement > 1 ? "s" : ""} candidature${nbRecrutement > 1 ? "s" : ""}`}>{nbRecrutement}</span>}
                   {e.compteur === "formation" && nbFormation > 0 && <span className="compteur-menu" aria-label={`${nbFormation} à traiter`}>{nbFormation}</span>}
                 </MenuLien>
               ))}
