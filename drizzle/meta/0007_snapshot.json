@@ -1,0 +1,1727 @@
+{
+  "id": "eab59e94-2b98-4607-b533-d3f732753058",
+  "prevId": "c6b24194-5b93-4fe5-bc8e-5213dc42f4d4",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.alertes_suivi": {
+      "name": "alertes_suivi",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cle": {
+          "name": "cle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_utilisateur": {
+          "name": "id_utilisateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "alertes_suivi_cle": {
+          "name": "alertes_suivi_cle",
+          "columns": [
+            {
+              "expression": "cle",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "alertes_suivi_id_utilisateur_utilisateurs_id_fk": {
+          "name": "alertes_suivi_id_utilisateur_utilisateurs_id_fk",
+          "tableFrom": "alertes_suivi",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "id_utilisateur"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.collaborateurs": {
+      "name": "collaborateurs",
+      "schema": "",
+      "columns": {
+        "id_collaborateur": {
+          "name": "id_collaborateur",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nom": {
+          "name": "nom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prenom": {
+          "name": "prenom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_naissance": {
+          "name": "date_naissance",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_embauche": {
+          "name": "date_embauche",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type_contrat": {
+          "name": "type_contrat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_service": {
+          "name": "code_service",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "intitule_poste": {
+          "name": "intitule_poste",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "niveau_classification": {
+          "name": "niveau_classification",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "salaire_brut_mensuel": {
+          "name": "salaire_brut_mensuel",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "taux_temps_travail": {
+          "name": "taux_temps_travail",
+          "type": "numeric(3, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "solde_cp": {
+          "name": "solde_cp",
+          "type": "numeric(6, 1)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "solde_rtt": {
+          "name": "solde_rtt",
+          "type": "numeric(6, 1)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_manager": {
+          "name": "id_manager",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "profil_acces": {
+          "name": "profil_acces",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "niveau_formation": {
+          "name": "niveau_formation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "competences_cles": {
+          "name": "competences_cles",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date_fin_contrat": {
+          "name": "date_fin_contrat",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'en_poste'"
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "modifie_le": {
+          "name": "modifie_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.demandes_absence": {
+      "name": "demandes_absence",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_collaborateur": {
+          "name": "id_collaborateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_debut": {
+          "name": "date_debut",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_fin": {
+          "name": "date_fin",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jours": {
+          "name": "jours",
+          "type": "numeric(5, 1)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "commentaire": {
+          "name": "commentaire",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'soumise'"
+        },
+        "id_decideur": {
+          "name": "id_decideur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motif_decision": {
+          "name": "motif_decision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decide_le": {
+          "name": "decide_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saisie_par": {
+          "name": "saisie_par",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "demandes_absence_id_collaborateur_collaborateurs_id_collaborateur_fk": {
+          "name": "demandes_absence_id_collaborateur_collaborateurs_id_collaborateur_fk",
+          "tableFrom": "demandes_absence",
+          "tableTo": "collaborateurs",
+          "columnsFrom": [
+            "id_collaborateur"
+          ],
+          "columnsTo": [
+            "id_collaborateur"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "demandes_absence_id_decideur_utilisateurs_id_fk": {
+          "name": "demandes_absence_id_decideur_utilisateurs_id_fk",
+          "tableFrom": "demandes_absence",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "id_decideur"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "demandes_absence_saisie_par_utilisateurs_id_fk": {
+          "name": "demandes_absence_saisie_par_utilisateurs_id_fk",
+          "tableFrom": "demandes_absence",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "saisie_par"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.documents": {
+      "name": "documents",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_collaborateur": {
+          "name": "id_collaborateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "categorie": {
+          "name": "categorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nom_fichier": {
+          "name": "nom_fichier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type_mime": {
+          "name": "type_mime",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "taille_octets": {
+          "name": "taille_octets",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contenu": {
+          "name": "contenu",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_document": {
+          "name": "date_document",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "genere": {
+          "name": "genere",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "id_deposant": {
+          "name": "id_deposant",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "documents_id_collaborateur_collaborateurs_id_collaborateur_fk": {
+          "name": "documents_id_collaborateur_collaborateurs_id_collaborateur_fk",
+          "tableFrom": "documents",
+          "tableTo": "collaborateurs",
+          "columnsFrom": [
+            "id_collaborateur"
+          ],
+          "columnsTo": [
+            "id_collaborateur"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "documents_id_deposant_utilisateurs_id_fk": {
+          "name": "documents_id_deposant_utilisateurs_id_fk",
+          "tableFrom": "documents",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "id_deposant"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.formation_inscriptions": {
+      "name": "formation_inscriptions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_session": {
+          "name": "id_session",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_collaborateur": {
+          "name": "id_collaborateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'en_attente_manager'"
+        },
+        "id_demandeur": {
+          "name": "id_demandeur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motif": {
+          "name": "motif",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_decideur": {
+          "name": "id_decideur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "maj_le": {
+          "name": "maj_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "formation_inscriptions_id_session_formation_sessions_id_fk": {
+          "name": "formation_inscriptions_id_session_formation_sessions_id_fk",
+          "tableFrom": "formation_inscriptions",
+          "tableTo": "formation_sessions",
+          "columnsFrom": [
+            "id_session"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "formation_inscriptions_id_collaborateur_collaborateurs_id_collaborateur_fk": {
+          "name": "formation_inscriptions_id_collaborateur_collaborateurs_id_collaborateur_fk",
+          "tableFrom": "formation_inscriptions",
+          "tableTo": "collaborateurs",
+          "columnsFrom": [
+            "id_collaborateur"
+          ],
+          "columnsTo": [
+            "id_collaborateur"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "formation_inscriptions_id_demandeur_utilisateurs_id_fk": {
+          "name": "formation_inscriptions_id_demandeur_utilisateurs_id_fk",
+          "tableFrom": "formation_inscriptions",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "id_demandeur"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "formation_inscriptions_id_decideur_utilisateurs_id_fk": {
+          "name": "formation_inscriptions_id_decideur_utilisateurs_id_fk",
+          "tableFrom": "formation_inscriptions",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "id_decideur"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.formation_sessions": {
+      "name": "formation_sessions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_formation": {
+          "name": "id_formation",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_debut": {
+          "name": "date_debut",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_fin": {
+          "name": "date_fin",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lieu": {
+          "name": "lieu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "places": {
+          "name": "places",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "formation_sessions_id_formation_formations_id_fk": {
+          "name": "formation_sessions_id_formation_formations_id_fk",
+          "tableFrom": "formation_sessions",
+          "tableTo": "formations",
+          "columnsFrom": [
+            "id_formation"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.formations": {
+      "name": "formations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "intitule": {
+          "name": "intitule",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "objectifs": {
+          "name": "objectifs",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "duree_heures": {
+          "name": "duree_heures",
+          "type": "numeric(6, 1)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cout_unitaire": {
+          "name": "cout_unitaire",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "organisme": {
+          "name": "organisme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type_formation": {
+          "name": "type_formation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "domaine": {
+          "name": "domaine",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Planifiée'"
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.habilitation_obtentions": {
+      "name": "habilitation_obtentions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_habilitation": {
+          "name": "id_habilitation",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_collaborateur": {
+          "name": "id_collaborateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_obtention": {
+          "name": "date_obtention",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_expiration": {
+          "name": "date_expiration",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_saisisseur": {
+          "name": "id_saisisseur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "habilitation_obtentions_id_habilitation_habilitations_id_fk": {
+          "name": "habilitation_obtentions_id_habilitation_habilitations_id_fk",
+          "tableFrom": "habilitation_obtentions",
+          "tableTo": "habilitations",
+          "columnsFrom": [
+            "id_habilitation"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "habilitation_obtentions_id_collaborateur_collaborateurs_id_collaborateur_fk": {
+          "name": "habilitation_obtentions_id_collaborateur_collaborateurs_id_collaborateur_fk",
+          "tableFrom": "habilitation_obtentions",
+          "tableTo": "collaborateurs",
+          "columnsFrom": [
+            "id_collaborateur"
+          ],
+          "columnsTo": [
+            "id_collaborateur"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "habilitation_obtentions_id_saisisseur_utilisateurs_id_fk": {
+          "name": "habilitation_obtentions_id_saisisseur_utilisateurs_id_fk",
+          "tableFrom": "habilitation_obtentions",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "id_saisisseur"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.habilitations": {
+      "name": "habilitations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nom": {
+          "name": "nom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "duree_validite_mois": {
+          "name": "duree_validite_mois",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "services": {
+          "name": "services",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "postes": {
+          "name": "postes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actif": {
+          "name": "actif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.journal_audit": {
+      "name": "journal_audit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_utilisateur": {
+          "name": "id_utilisateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "objet": {
+          "name": "objet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail": {
+          "name": "detail",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "par_substitution_de": {
+          "name": "par_substitution_de",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "journal_audit_id_utilisateur_utilisateurs_id_fk": {
+          "name": "journal_audit_id_utilisateur_utilisateurs_id_fk",
+          "tableFrom": "journal_audit",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "id_utilisateur"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.lots_import": {
+      "name": "lots_import",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nom_fichier": {
+          "name": "nom_fichier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lignes_lues": {
+          "name": "lignes_lues",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "lignes_importees": {
+          "name": "lignes_importees",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "lignes_rejetees": {
+          "name": "lignes_rejetees",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "rapport": {
+          "name": "rapport",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.mouvements_solde": {
+      "name": "mouvements_solde",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_collaborateur": {
+          "name": "id_collaborateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type_solde": {
+          "name": "type_solde",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jours": {
+          "name": "jours",
+          "type": "numeric(5, 1)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motif": {
+          "name": "motif",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_demande": {
+          "name": "id_demande",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "mouvements_solde_id_collaborateur_collaborateurs_id_collaborateur_fk": {
+          "name": "mouvements_solde_id_collaborateur_collaborateurs_id_collaborateur_fk",
+          "tableFrom": "mouvements_solde",
+          "tableTo": "collaborateurs",
+          "columnsFrom": [
+            "id_collaborateur"
+          ],
+          "columnsTo": [
+            "id_collaborateur"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "mouvements_solde_id_demande_demandes_absence_id_fk": {
+          "name": "mouvements_solde_id_demande_demandes_absence_id_fk",
+          "tableFrom": "mouvements_solde",
+          "tableTo": "demandes_absence",
+          "columnsFrom": [
+            "id_demande"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.notifications": {
+      "name": "notifications",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_utilisateur": {
+          "name": "id_utilisateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "titre": {
+          "name": "titre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lien": {
+          "name": "lien",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lue": {
+          "name": "lue",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "notifications_id_utilisateur_utilisateurs_id_fk": {
+          "name": "notifications_id_utilisateur_utilisateurs_id_fk",
+          "tableFrom": "notifications",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "id_utilisateur"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.paie_bulletins": {
+      "name": "paie_bulletins",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_periode": {
+          "name": "id_periode",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_collaborateur": {
+          "name": "id_collaborateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_service": {
+          "name": "code_service",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "classification": {
+          "name": "classification",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lignes": {
+          "name": "lignes",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "brut_total": {
+          "name": "brut_total",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cotisations_salariales": {
+          "name": "cotisations_salariales",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mutuelle": {
+          "name": "mutuelle",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "net_a_payer": {
+          "name": "net_a_payer",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cotisations_patronales": {
+          "name": "cotisations_patronales",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cout_employeur": {
+          "name": "cout_employeur",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_document": {
+          "name": "id_document",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "paie_bulletins_cle": {
+          "name": "paie_bulletins_cle",
+          "columns": [
+            {
+              "expression": "id_periode",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id_collaborateur",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "paie_bulletins_id_periode_paie_periodes_id_fk": {
+          "name": "paie_bulletins_id_periode_paie_periodes_id_fk",
+          "tableFrom": "paie_bulletins",
+          "tableTo": "paie_periodes",
+          "columnsFrom": [
+            "id_periode"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "paie_bulletins_id_collaborateur_collaborateurs_id_collaborateur_fk": {
+          "name": "paie_bulletins_id_collaborateur_collaborateurs_id_collaborateur_fk",
+          "tableFrom": "paie_bulletins",
+          "tableTo": "collaborateurs",
+          "columnsFrom": [
+            "id_collaborateur"
+          ],
+          "columnsTo": [
+            "id_collaborateur"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "paie_bulletins_id_document_documents_id_fk": {
+          "name": "paie_bulletins_id_document_documents_id_fk",
+          "tableFrom": "paie_bulletins",
+          "tableTo": "documents",
+          "columnsFrom": [
+            "id_document"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.paie_periodes": {
+      "name": "paie_periodes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "annee": {
+          "name": "annee",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mois": {
+          "name": "mois",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "statut": {
+          "name": "statut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'en_cours'"
+        },
+        "parametres": {
+          "name": "parametres",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "validee_le": {
+          "name": "validee_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "paie_periodes_mois": {
+          "name": "paie_periodes_mois",
+          "columns": [
+            {
+              "expression": "annee",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "mois",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.paie_variables": {
+      "name": "paie_variables",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_periode": {
+          "name": "id_periode",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_collaborateur": {
+          "name": "id_collaborateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hs_nombre": {
+          "name": "hs_nombre",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "hs_majoration": {
+          "name": "hs_majoration",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'25'"
+        },
+        "prime_montant": {
+          "name": "prime_montant",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "prime_libelle": {
+          "name": "prime_libelle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "abs_non_rem_jours": {
+          "name": "abs_non_rem_jours",
+          "type": "numeric(5, 1)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        }
+      },
+      "indexes": {
+        "paie_variables_cle": {
+          "name": "paie_variables_cle",
+          "columns": [
+            {
+              "expression": "id_periode",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id_collaborateur",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "paie_variables_id_periode_paie_periodes_id_fk": {
+          "name": "paie_variables_id_periode_paie_periodes_id_fk",
+          "tableFrom": "paie_variables",
+          "tableTo": "paie_periodes",
+          "columnsFrom": [
+            "id_periode"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "paie_variables_id_collaborateur_collaborateurs_id_collaborateur_fk": {
+          "name": "paie_variables_id_collaborateur_collaborateurs_id_collaborateur_fk",
+          "tableFrom": "paie_variables",
+          "tableTo": "collaborateurs",
+          "columnsFrom": [
+            "id_collaborateur"
+          ],
+          "columnsTo": [
+            "id_collaborateur"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.parametres": {
+      "name": "parametres",
+      "schema": "",
+      "columns": {
+        "cle": {
+          "name": "cle",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "valeur": {
+          "name": "valeur",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.utilisateurs": {
+      "name": "utilisateurs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_collaborateur": {
+          "name": "id_collaborateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mot_de_passe_hash": {
+          "name": "mot_de_passe_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actif": {
+          "name": "actif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "mdp_a_changer": {
+          "name": "mdp_a_changer",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "utilisateurs_id_collaborateur_collaborateurs_id_collaborateur_fk": {
+          "name": "utilisateurs_id_collaborateur_collaborateurs_id_collaborateur_fk",
+          "tableFrom": "utilisateurs",
+          "tableTo": "collaborateurs",
+          "columnsFrom": [
+            "id_collaborateur"
+          ],
+          "columnsTo": [
+            "id_collaborateur"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "utilisateurs_email_unique": {
+          "name": "utilisateurs_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.visites_medicales": {
+      "name": "visites_medicales",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_collaborateur": {
+          "name": "id_collaborateur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_visite": {
+          "name": "date_visite",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_saisisseur": {
+          "name": "id_saisisseur",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cree_le": {
+          "name": "cree_le",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "visites_medicales_id_collaborateur_collaborateurs_id_collaborateur_fk": {
+          "name": "visites_medicales_id_collaborateur_collaborateurs_id_collaborateur_fk",
+          "tableFrom": "visites_medicales",
+          "tableTo": "collaborateurs",
+          "columnsFrom": [
+            "id_collaborateur"
+          ],
+          "columnsTo": [
+            "id_collaborateur"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "visites_medicales_id_saisisseur_utilisateurs_id_fk": {
+          "name": "visites_medicales_id_saisisseur_utilisateurs_id_fk",
+          "tableFrom": "visites_medicales",
+          "tableTo": "utilisateurs",
+          "columnsFrom": [
+            "id_saisisseur"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

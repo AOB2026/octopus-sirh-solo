@@ -165,6 +165,7 @@ footer { margin-top: 32px; color: var(--discret); font-size: .85rem; }
 .etat { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--bord); background: var(--carte); font-size: .9rem; }
 .pastille { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--erreur); }
 .pastille.ok { background: var(--ok); }
+.lateral nav .compteur-menu { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #d9822b; color: #fff; font-size: .72rem; font-weight: 700; text-align: center; }
 .lateral nav .pastille, h2 .pastille, a .pastille { width: auto; height: auto; margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--erreur); color: #fff; font-size: .72rem; font-weight: 700; text-align: center; }
 
 /* ---- Formulaires et boutons ---- */

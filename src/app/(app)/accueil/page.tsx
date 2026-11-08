@@ -7,6 +7,8 @@ import { alertesPour } from "@/lib/adp-db";
 import { getDateReference } from "@/lib/parametres";
 import { tableauDeBord } from "@/lib/gta-db";
 import { statsEffectifs } from "@/lib/effectifs-db";
+import { alertesHabilitations } from "@/lib/formation-db";
+import { LIBELLE_ETAT } from "@/lib/formation";
 import { frDate } from "@/lib/gta";
 import { Anneau, BarresHorizontales } from "@/components/graphiques";
 
@@ -31,6 +33,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   const alertes = s.role === "COLLABORATEUR" ? [] : await alertesPour(db, acteur, ref.date);
   const urgentes = alertes.filter((a) => a.urgence === "rouge");
   const equipe = s.role === "COLLABORATEUR" ? null : await tableauDeBord(db, rh ? undefined : eq(collaborateurs.idManager, s.idCollaborateur ?? -1), ref.date, rh ? s.idCollaborateur : null);
+  const habAlertes = s.role === "COLLABORATEUR" ? [] : await alertesHabilitations(db, acteur, ref.date);
   const stats = rh ? await statsEffectifs(db, acteur, ref.date) : null;
 
   return (
@@ -94,6 +97,17 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
               <li key={a.cle}><span className={`badge ${a.urgence === "rouge" ? "rouge" : a.urgence === "orange" ? "orange" : "vert"}`}>{a.urgence === "rouge" ? "Urgent" : a.urgence === "orange" ? "Bientôt" : "À prévoir"}</span><strong>{a.personne}</strong><span>{a.type === "fin_contrat" ? "Fin de contrat" : a.type === "contrat_echu" ? "Contrat échu" : a.type === "fin_essai" ? "Fin de période d'essai" : "Anniversaire d'ancienneté"} · {frDate(a.echeance)}</span><span className="meta"><Link href={`/collaborateurs/${a.idCollaborateur}`}>Fiche</Link></span></li>
             ))}
           </ul>
+        </>
+      )}
+      {habAlertes.length > 0 && (
+        <>
+          <h2>Habilitations à renouveler <span className="badge rouge">{habAlertes.length}</span></h2>
+          <ul className="liste-simple">
+            {habAlertes.slice(0, 5).map((h) => (
+              <li key={`${h.idHabilitation}-${h.idCollaborateur}`}><span className={`badge ${h.etat === "expiree" ? "rouge" : "orange"}`}>{LIBELLE_ETAT[h.etat]}</span><strong>{h.prenom} {h.nom}</strong><span>{h.habilitation} · expire le {frDate(h.dateExpiration)}</span><span className="meta"><Link href="/formation/habilitations">Voir</Link></span></li>
+            ))}
+          </ul>
+          {habAlertes.length > 5 && <p className="sous-titre"><Link href="/formation/habilitations">Voir les {habAlertes.length} habilitations concernées</Link></p>}
         </>
       )}
       {stats && (

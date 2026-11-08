@@ -3,7 +3,7 @@ import { collaborateurs } from "@/db/schema";
 import type { Session } from "./session";
 
 /** Qui peut voir quelle fiche : RH_ADMIN tout, MANAGER son équipe directe et lui-même, COLLABORATEUR lui-même. */
-export function porteeCollaborateurs(s: Session): SQL | undefined {
+export function porteeCollaborateurs(s: Pick<Session, "role" | "idCollaborateur">): SQL | undefined {
   if (s.role === "RH_ADMIN") return undefined;
   if (s.idCollaborateur === null) return eq(collaborateurs.idCollaborateur, -1);
   if (s.role === "MANAGER") {

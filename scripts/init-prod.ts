@@ -4,7 +4,10 @@ import { readFileSync } from "node:fs";
 import { count } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { collaborateurs } from "../src/db/schema";
+import { collaborateurs, demandesAbsence } from "../src/db/schema";
+import { getDateReference } from "../src/lib/parametres";
+import { chargerDemoAbsences } from "../src/lib/demo/absences";
+import { chargerDemoFormation } from "../src/lib/demo/formation";
 import { importerCollaborateurs } from "../src/lib/import-db";
 
 async function main() {
@@ -26,6 +29,11 @@ async function main() {
   } else {
     console.log(`Base déjà alimentée (${n} collaborateurs) : aucun chargement.`);
   }
+  // Données de démonstration (fictives) : chargées une seule fois par module, jamais écrasées ensuite.
+  const [{ nAbs }] = await db.select({ nAbs: count() }).from(demandesAbsence);
+  const ref = (await getDateReference(db as never)).date;
+  if (Number(n) > 0 && Number(nAbs) === 0 && process.env.DEMO_DATA !== "false") { await chargerDemoAbsences(db as never, ref); console.log("Absences de démonstration chargées."); }
+  if (process.env.DEMO_DATA !== "false") { const f = await chargerDemoFormation(db as never, ref); if (f.charge) console.log("Formation de démonstration chargée."); }
   await pool.end();
 }
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -50,6 +50,13 @@
       "when": 1794143488292,
       "tag": "0006_sudden_sunspot",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794144303507,
+      "tag": "0007_stormy_mojo",
+      "breakpoints": true
     }
   ]
 }

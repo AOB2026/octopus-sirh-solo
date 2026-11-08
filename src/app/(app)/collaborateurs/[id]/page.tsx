@@ -17,6 +17,8 @@ import { bulletinsDe } from "@/lib/paie-db";
 import { libelleMois } from "@/lib/paie";
 import { CourbeNet } from "@/components/graphiques";
 import { ageEnAnnees, ancienneteEnMois, libelleAnciennete } from "@/lib/gta";
+import { historiqueFormation, tableauHabilitations } from "@/lib/formation-db";
+import { LIBELLE_ETAT, LIBELLE_INSCRIPTION, type StatutInscription } from "@/lib/formation";
 
 const fr = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
 const BADGE: Record<string, [string, string]> = { soumise: ["En attente", "badge orange"], validee: ["Validée", "badge vert"], refusee: ["Refusée", "badge rouge"], annulee: ["Annulée", "badge gris"] };
@@ -41,6 +43,8 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
   const etatV = c.typeContrat === "Freelance" || s.role !== "RH_ADMIN" ? null : etatVisite(visites[0] ? { date: visites[0].dateVisite, type: visites[0].type as TypeVisite } : null, ref.date);
   const estSonManager = s.role === "MANAGER" && s.idCollaborateur !== null && s.idCollaborateur !== c.idCollaborateur && c.idManager === s.idCollaborateur;
   const voitDocuments = s.role === "RH_ADMIN" || s.idCollaborateur === c.idCollaborateur || estSonManager;
+  const histoF = await historiqueFormation(db, acteur, c.idCollaborateur, ref.date);
+  const habilitationsPerso = (await tableauHabilitations(db, acteur, ref.date)).filter((h) => h.idCollaborateur === c.idCollaborateur);
   const typeVisible = (t: string) => (s.role === "RH_ADMIN" || s.idCollaborateur === c.idCollaborateur || t !== "Maladie" ? t : "Absence");
   const ligne = (l: string, v: React.ReactNode) => (<div className="champ"><dt>{l}</dt><dd>{v}</dd></div>);
 
@@ -82,6 +86,40 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <>
           <h2>Visite médicale</h2>
           <p>{etatV.derniere ? <>Dernière visite : {fr(etatV.derniere)} ({etatV.type}) · prochaine échéance : {fr(etatV.echeance)}</> : "Aucune visite enregistrée."} <Link href="/visites">Gérer</Link></p>
+        </>
+      )}
+      {histoF && (
+        <>
+          <h2>Formation</h2>
+          <div className="grille" style={{ marginBottom: 12 }}>
+            <div className="kpi"><div className="kpi-valeur">{histoF.heures3ans.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} h</div><div className="kpi-libelle">de formation suivies sur les 3 dernières années</div></div>
+            <div className="kpi ok"><div className="kpi-valeur">{histoF.realisees.length}</div><div className="kpi-libelle">formation{histoF.realisees.length > 1 ? "s" : ""} suivie{histoF.realisees.length > 1 ? "s" : ""}</div></div>
+            <div className="kpi alerte"><div className="kpi-valeur">{histoF.ecarts.length}</div><div className="kpi-libelle">compétence{histoF.ecarts.length > 1 ? "s" : ""} sans formation associée</div></div>
+          </div>
+          {histoF.realisees.length + histoF.aVenir.length + histoF.enAttente.length === 0 ? <p className="sous-titre">Aucune formation enregistrée. <Link href="/formation">Voir le catalogue</Link>.</p> : (
+            <div className="tableau-defilant"><table>
+              <thead><tr><th>Formation</th><th>Date</th><th>Durée</th><th>Organisme</th><th>Domaine</th>{s.role === "RH_ADMIN" && <th>Coût</th>}<th>Statut</th></tr></thead>
+              <tbody>
+                {[...histoF.aVenir.map((l) => ({ ...l, etat: "À venir" })), ...histoF.realisees.map((l) => ({ ...l, etat: "Suivie" })), ...histoF.enAttente.map((l) => ({ ...l, etat: LIBELLE_INSCRIPTION[l.i.statut as StatutInscription] }))].map((l) => (
+                  <tr key={l.i.id}><td><Link href={`/formation/${l.f.id}`}>{l.f.intitule}</Link></td><td>{fr(l.s.dateDebut)}</td><td>{Number(l.f.dureeHeures)} h</td><td>{l.f.organisme}</td><td>{l.f.domaine}</td>
+                    {s.role === "RH_ADMIN" && <td>{Number(l.f.coutUnitaire).toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 })}</td>}
+                    <td><span className={`badge ${l.etat === "Suivie" ? "vert" : l.etat === "À venir" ? "bleu" : "orange"}`}>{l.etat}</span></td></tr>
+                ))}
+              </tbody>
+            </table></div>
+          )}
+          {(histoF.couvertes.length > 0 || histoF.ecarts.length > 0) && (
+            <p style={{ marginTop: 10 }}><strong>Compétences clés et formation :</strong> {histoF.couvertes.map((x) => <span key={x} className="badge vert" style={{ marginRight: 4 }}>{x} ✓</span>)}{histoF.ecarts.map((x) => <span key={x} className="badge orange" style={{ marginRight: 4 }}>{x} : à développer</span>)}</p>
+          )}
+          {habilitationsPerso.length > 0 && (
+            <>
+              <h3 style={{ marginTop: 14 }}>Habilitations obligatoires</h3>
+              <div className="tableau-defilant"><table>
+                <thead><tr><th>Habilitation</th><th>Obtenue le</th><th>Expire le</th><th>Statut</th></tr></thead>
+                <tbody>{habilitationsPerso.map((h) => (<tr key={h.idHabilitation}><td>{h.habilitation}</td><td>{fr(h.dateObtention)}</td><td>{fr(h.dateExpiration)}</td><td><span className={`badge ${h.etat === "valide" ? "vert" : h.etat === "a_renouveler" ? "orange" : h.etat === "expiree" ? "rouge" : "gris"}`}>{LIBELLE_ETAT[h.etat]}</span></td></tr>))}</tbody>
+              </table></div>
+            </>
+          )}
         </>
       )}
       {bulletins.length > 0 && (

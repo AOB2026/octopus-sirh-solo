@@ -187,3 +187,65 @@ export const notifications = pgTable("notifications", {
   lue: boolean("lue").notNull().default(false),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ---------------- Lot 8 : Formation ---------------- */
+
+/** Catalogue : une ligne par formation (interne ou externe). */
+export const formations = pgTable("formations", {
+  id: serial("id").primaryKey(),
+  intitule: text("intitule").notNull(),
+  objectifs: text("objectifs"),
+  dureeHeures: numeric("duree_heures", { precision: 6, scale: 1 }).notNull(),
+  coutUnitaire: numeric("cout_unitaire", { precision: 10, scale: 2 }).notNull().default("0"),
+  organisme: text("organisme").notNull(),
+  typeFormation: text("type_formation").notNull(), // présentiel | distanciel | mixte
+  domaine: text("domaine").notNull(),
+  statut: text("statut").notNull().default("Planifiée"), // Planifiée | En cours | Terminée | Annulée
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Sessions d'une formation : une date et un nombre de places limité. */
+export const formationSessions = pgTable("formation_sessions", {
+  id: serial("id").primaryKey(),
+  idFormation: integer("id_formation").notNull().references(() => formations.id),
+  dateDebut: date("date_debut").notNull(),
+  dateFin: date("date_fin").notNull(),
+  lieu: text("lieu"),
+  places: integer("places").notNull(),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Inscription : en_attente_manager → validee_manager → confirmee (RH) ; ou refusee / annulee (avec motif). */
+export const formationInscriptions = pgTable("formation_inscriptions", {
+  id: serial("id").primaryKey(),
+  idSession: integer("id_session").notNull().references(() => formationSessions.id),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  statut: text("statut").notNull().default("en_attente_manager"),
+  idDemandeur: integer("id_demandeur").references(() => utilisateurs.id),
+  motif: text("motif"), // motif de refus ou d'annulation
+  idDecideur: integer("id_decideur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  majLe: timestamp("maj_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Habilitations obligatoires (SST, CACES, habilitation électrique, RGPD…) et population concernée. */
+export const habilitations = pgTable("habilitations", {
+  id: serial("id").primaryKey(),
+  nom: text("nom").notNull(),
+  dureeValiditeMois: integer("duree_validite_mois").notNull(),
+  services: text("services"), // codes de service séparés par des virgules ; vide = pas de critère de service
+  postes: text("postes"),     // mots-clés d'intitulé de poste séparés par des virgules ; vide = pas de critère de poste
+  actif: boolean("actif").notNull().default(true),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Obtention (ou renouvellement) : l'expiration est calculée à l'enregistrement. La plus récente fait foi. */
+export const habilitationObtentions = pgTable("habilitation_obtentions", {
+  id: serial("id").primaryKey(),
+  idHabilitation: integer("id_habilitation").notNull().references(() => habilitations.id),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  dateObtention: date("date_obtention").notNull(),
+  dateExpiration: date("date_expiration").notNull(),
+  idSaisisseur: integer("id_saisisseur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});

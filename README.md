@@ -13,8 +13,8 @@ npm run db:migrate   # crée la base locale dans .data/ (aucune installation de 
 npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de connexion
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
-npm test             # 80 tests automatiques (calculs, droits, base en mémoire)
-# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js puis lot7.js (dans cet ordre ; 187 contrôles)
+npm test             # 86 tests automatiques (calculs, droits, base en mémoire)
+# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js puis lot8.js (dans cet ordre ; 208 contrôles)
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
 Santé de l'application : http://localhost:3000/api/health
@@ -124,3 +124,12 @@ Alternative Vercel + Neon : renseigner les mêmes variables, exécuter une fois 
 - **Recherche globale** (personnes, postes, services, compétences) limitée aux fiches visibles par l'utilisateur.
 - **Calendrier des absences** mensuel (équipe pour le manager, entreprise pour les RH, perso pour le collaborateur ; la maladie est masquée aux managers).
 - **Quatre yeux** : le RH qui saisit une absence par substitution ne peut pas la valider lui-même.
+
+## Lot 8 : formation
+
+- **Catalogue** filtrable (domaine, type, organisme, durée, statut), fiche formation, sessions avec places, export CSV (coût réservé aux RH).
+- **Inscriptions en deux étapes** : demande → validation du manager → confirmation RH (places revérifiées à la confirmation) ; refus avec motif ; annulation possible jusqu'à 7 jours avant la session ; inscription directe par les RH ou par le manager pour son équipe.
+- **Habilitations** : durée de validité, population concernée (services / postes), états valide / à renouveler (90 jours) / expirée / non obtenue, saisie par les RH ou le manager, alertes sur l'accueil et dans le menu.
+- **Bilan annuel** (RH) : heures, budget, taux d'accès, répartitions par domaine, service et contrat, export PDF.
+- **Fiche collaborateur** : historique de formation, heures sur 3 ans, écarts de compétences, habilitations.
+- **Données de démonstration** : absences et formation chargées automatiquement au déploiement si les tables sont vides (désactivable avec `DEMO_DATA=false`).
