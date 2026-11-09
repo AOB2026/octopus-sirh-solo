@@ -162,3 +162,7 @@ Choix : une sortie est une sortie déclarée (`dateSortie`, `motifSortie`, migra
 ## Lot 12 — Exports Excel et PDF
 
 `/api/export/{collaborateurs|absences|pilotage}?format=xlsx|pdf`. Boutons sur la liste des collaborateurs, le suivi des absences et le tableau de bord direction. Les données sont toujours limitées à la portée de l'utilisateur ; le salaire n'est exporté que pour les RH, la nature « maladie » est masquée aux managers, le tableau de bord est réservé aux RH. Les cellules texte commençant par `=`, `+`, `-` ou `@` sont neutralisées (injection de formule). Chaque export est tracé dans le journal d'activité. Bibliothèque ajoutée : `exceljs`.
+
+## Lot 13 — Calendrier d'équipe unifié
+
+`/calendrier` affiche désormais, sur une même grille mensuelle : absences (validées et en attente), formations (inscriptions actives), entretiens annuels datés et entretiens de recrutement planifiés. Filtre par catégorie (cases à cocher) et par service (RH), agenda textuel du mois sous la grille (lisible au clavier et sur mobile), export iCalendar `/api/calendrier/ics` (30 jours passés, 180 à venir). Portée : RH = toute l'entreprise, manager = son équipe, collaborateur = lui-même ; la nature « maladie » reste masquée aux managers ; les entretiens de recrutement ne sont visibles que des RH, du manager de l'offre et de l'intervieweur.

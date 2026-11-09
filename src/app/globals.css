@@ -312,3 +312,15 @@ tbody tr:hover td { background: var(--surface-2); }
 .neuf-case.n6 { border-color: var(--ok); } .neuf-case.n5 { border-color: var(--ok); }
 .neuf-case.n2 { border-color: var(--alerte); }
 @media (max-width: 720px) { .neuf-box { grid-template-columns: 1fr; } }
+
+/* Calendrier unifié (lot 13) */
+.calendrier .evt.formation { background: #ede9fe; color: #6d28d9; }
+.calendrier .evt.entretien { background: #ccfbf1; color: #0f766e; }
+.calendrier .evt.recrutement { background: #fce7f3; color: #be185d; }
+[data-theme="dark"] .calendrier .evt.formation { background: #3b2a6b; color: #ddd6fe; }
+[data-theme="dark"] .calendrier .evt.entretien { background: #134e4a; color: #99f6e4; }
+[data-theme="dark"] .calendrier .evt.recrutement { background: #5b1f43; color: #fbcfe8; }
+.cases { display: flex; flex-wrap: wrap; gap: 4px 14px; border: 1px solid var(--bord); border-radius: 8px; padding: 4px 10px; }
+.cases legend { font-size: .75rem; color: var(--discret); padding: 0 4px; }
+.cases label { display: inline-flex; align-items: center; gap: 4px; font-size: .85rem; }
+.agenda li { padding: 6px 0; border-bottom: 1px solid var(--bord); }

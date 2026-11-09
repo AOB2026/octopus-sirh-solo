@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { and, eq, gte, inArray, lte, ne, or } from "drizzle-orm";
 import { getDb } from "@/db";
-import { collaborateurs, demandesAbsence } from "@/db/schema";
+import { collaborateurs } from "@/db/schema";
 import { exigerSession } from "@/lib/session";
-import { porteeCollaborateurs } from "@/lib/droits";
+import { CATEGORIES, LIBELLE_CATEGORIE, categoriesDemandees, parJour, trier } from "@/lib/calendrier-equipe";
+import { evenementsEquipe } from "@/lib/calendrier-equipe-db";
 import { getDateReference } from "@/lib/parametres";
 import { grilleMois, moisValide, moisVoisin, cleMois, NOMS_MOIS } from "@/lib/calendrier";
 import { ajouterJours, frDate } from "@/lib/gta";
@@ -11,9 +11,10 @@ import { ajouterJours, frDate } from "@/lib/gta";
 export const dynamic = "force-dynamic";
 const MAX_PAR_JOUR = 3;
 
-export default async function Calendrier({ searchParams }: { searchParams: Promise<{ mois?: string; service?: string }> }) {
+export default async function Calendrier({ searchParams }: { searchParams: Promise<{ mois?: string; service?: string; cat?: string | string[] }> }) {
   const s = await exigerSession();
-  const { mois: m, service = "" } = await searchParams;
+  const { mois: m, service = "", cat } = await searchParams;
+  const cats = Array.isArray(cat) ? cat.join(",") : cat;
   const db = await getDb();
   const ref = await getDateReference(db);
   const { annee, mois } = moisValide(m, ref.date);
@@ -21,40 +22,30 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
   const debut = semaines[0][0].iso, fin = semaines[semaines.length - 1][6].iso;
   const rh = s.role === "RH_ADMIN";
 
-  const equipe = await db.select({ id: collaborateurs.idCollaborateur, nom: collaborateurs.nom, prenom: collaborateurs.prenom, service: collaborateurs.codeService })
-    .from(collaborateurs).where(and(porteeCollaborateurs(s), ne(collaborateurs.statut, "sorti"), service ? eq(collaborateurs.codeService, service) : undefined));
-  const ids = equipe.map((e) => e.id), parId = new Map(equipe.map((e) => [e.id, e]));
-  const demandes = ids.length === 0 ? [] : await db.select().from(demandesAbsence)
-    .where(and(inArray(demandesAbsence.idCollaborateur, ids), or(eq(demandesAbsence.statut, "validee"), eq(demandesAbsence.statut, "soumise")), lte(demandesAbsence.dateDebut, fin), gte(demandesAbsence.dateFin, debut)));
+  const categories = categoriesDemandees(cats);
+  const { evenements, personnes } = await evenementsEquipe(db, s, debut, fin, { service, categories });
   const services = rh ? (await db.selectDistinct({ c: collaborateurs.codeService }).from(collaborateurs)).map((x) => x.c).sort() : [];
-
-  type Evt = { texte: string; classe: string; attente: boolean };
-  const parJour = new Map<string, Evt[]>();
-  for (const d of demandes) {
-    const p = parId.get(d.idCollaborateur); if (!p) continue;
-    const type = !rh && d.type === "Maladie" ? "Absence" : d.type;
-    const classe = type === "CP" ? "cp" : type === "RTT" ? "rtt" : type === "Maladie" ? "maladie" : "autre";
-    for (let j = d.dateDebut < debut ? debut : d.dateDebut; j <= (d.dateFin > fin ? fin : d.dateFin); j = ajouterJours(j, 1)) {
-      const l = parJour.get(j) ?? []; l.push({ texte: `${p.prenom} ${p.nom[0]}. · ${type}`, classe, attente: d.statut === "soumise" }); parJour.set(j, l);
-    }
-  }
+  const parJourEvt = parJour(evenements, debut, fin);
+  const agenda = trier(evenements.filter((e) => e.dateFin >= `${cleMois(annee, mois)}-01` && e.dateDebut <= `${cleMois(annee, mois)}-31`));
   const prec = moisVoisin(annee, mois, -1), suiv = moisVoisin(annee, mois, 1);
-  const lien = (x: { annee: number; mois: number }) => `/calendrier?${new URLSearchParams({ mois: cleMois(x.annee, x.mois), ...(service && { service }) })}`;
-  const titre = s.role === "COLLABORATEUR" ? "Mon calendrier d'absences" : rh ? "Calendrier des absences" : "Calendrier de mon équipe";
+  const lien = (x: { annee: number; mois: number }) => `/calendrier?${new URLSearchParams({ mois: cleMois(x.annee, x.mois), ...(service && { service }), ...(cats && { cat: cats }) })}`;
+  const titre = s.role === "COLLABORATEUR" ? "Mon calendrier" : rh ? "Calendrier de l'entreprise" : "Calendrier de mon équipe";
   return (
     <main>
       <div className="page-entete">
         <h1>{titre}</h1>
         <div className="boutons"><Link className="btn secondaire petit" href={lien(prec)} aria-label="Mois précédent">←</Link><strong style={{ minWidth: 150, textAlign: "center", textTransform: "capitalize" }}>{NOMS_MOIS[mois - 1]} {annee}</strong><Link className="btn secondaire petit" href={lien(suiv)} aria-label="Mois suivant">→</Link></div>
       </div>
-      <p className="sous-titre">{s.role === "COLLABORATEUR" ? "Vos absences validées et en attente." : `${equipe.length} personne${equipe.length > 1 ? "s" : ""} · absences validées (en plein) et demandes en attente (pointillés).`}</p>
-      {rh && (
-        <form className="filtres" method="get">
-          <input type="hidden" name="mois" value={cleMois(annee, mois)} />
-          <select name="service" defaultValue={service} aria-label="Service"><option value="">Tous les services</option>{services.map((c) => <option key={c} value={c}>{c}</option>)}</select>
-          <button type="submit">Filtrer</button>
-        </form>
-      )}
+      <p className="sous-titre">{s.role === "COLLABORATEUR" ? "Vos absences, formations et entretiens." : `${personnes} personne${personnes > 1 ? "s" : ""} · absences, formations, entretiens annuels et entretiens de recrutement. Éléments confirmés en plein, en attente en pointillés.`}</p>
+      <form className="filtres" method="get">
+        <input type="hidden" name="mois" value={cleMois(annee, mois)} />
+        {rh && <select name="service" defaultValue={service} aria-label="Service"><option value="">Tous les services</option>{services.map((c) => <option key={c} value={c}>{c}</option>)}</select>}
+        <fieldset className="cases"><legend>Afficher</legend>
+          {CATEGORIES.map((c) => <label key={c}><input type="checkbox" name="cat" value={c} defaultChecked={categories.includes(c)} /> {LIBELLE_CATEGORIE[c]}</label>)}
+        </fieldset>
+        <button type="submit">Filtrer</button>
+        <a className="btn secondaire petit" href="/api/calendrier/ics">Exporter (.ics)</a>
+      </form>
       <div className="tableau-defilant">
         <table className="calendrier">
           <thead><tr>{["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((j) => <th key={j}>{j}</th>)}</tr></thead>
@@ -62,12 +53,12 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
             {semaines.map((sem) => (
               <tr key={sem[0].iso}>
                 {sem.map((j) => {
-                  const evts = parJour.get(j.iso) ?? [];
-                  const visibles = j.weekend ? [] : evts;
+                  const evts = parJourEvt.get(j.iso) ?? [];
+                  const visibles = j.weekend ? evts.filter((e) => e.categorie !== "absence") : evts;
                   return (
                     <td key={j.iso} className={[!j.dansMois && "hors-mois", (j.weekend || j.ferie) && "ferie", j.iso === ref.date && "aujourdhui"].filter(Boolean).join(" ")} title={j.ferie ? "Jour férié" : undefined}>
                       <span className="jour-num">{Number(j.iso.slice(8))}{j.ferie && <span className="badge gris" style={{ marginLeft: 4 }}>férié</span>}</span>
-                      {visibles.slice(0, MAX_PAR_JOUR).map((e, i) => <span key={i} className={`evt ${e.classe}${e.attente ? " attente" : ""}`} title={`${e.texte}${e.attente ? " (en attente)" : ""}`}>{e.texte}</span>)}
+                      {visibles.slice(0, MAX_PAR_JOUR).map((e, i) => <span key={i} className={`evt ${e.classe}${e.attente ? " attente" : ""}`} title={`${e.detail}${e.attente ? " (en attente)" : ""}`}>{e.texte}</span>)}
                       {visibles.length > MAX_PAR_JOUR && <span className="plus">+{visibles.length - MAX_PAR_JOUR} autre{visibles.length - MAX_PAR_JOUR > 1 ? "s" : ""}</span>}
                     </td>
                   );
@@ -77,7 +68,15 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
           </tbody>
         </table>
       </div>
-      <p className="legende"><span><i style={{ background: "var(--ok)" }} /> Congés payés</span><span><i style={{ background: "var(--accent)" }} /> RTT</span>{rh && <span><i style={{ background: "var(--erreur)" }} /> Maladie</span>}<span><i style={{ background: "var(--alerte)" }} /> Autre</span><span>Période affichée : {frDate(debut)} → {frDate(fin)}</span></p>
+      <p className="legende"><span><i style={{ background: "var(--ok)" }} /> Congés payés</span><span><i style={{ background: "var(--accent)" }} /> RTT</span>{rh && <span><i style={{ background: "var(--erreur)" }} /> Maladie</span>}<span><i style={{ background: "var(--alerte)" }} /> Autre absence</span><span><i style={{ background: "#7c3aed" }} /> Formation</span><span><i style={{ background: "#0d9488" }} /> Entretien annuel</span><span><i style={{ background: "#db2777" }} /> Recrutement</span><span>Période affichée : {frDate(debut)} → {frDate(fin)}</span></p>
+      <section aria-label="Agenda du mois">
+        <h2>Agenda de {NOMS_MOIS[mois - 1]} {annee}</h2>
+        {agenda.length === 0 ? <p className="vide">Aucun événement ce mois-ci.</p> : (
+          <ul className="liste-simple agenda">
+            {agenda.map((e, i) => <li key={i}><strong>{e.dateFin === e.dateDebut ? frDate(e.dateDebut) : `${frDate(e.dateDebut)} → ${frDate(e.dateFin)}`}</strong> <span className={`badge ${e.attente ? "gris" : "vert"}`}>{LIBELLE_CATEGORIE[e.categorie]}</span> {e.detail}{e.attente ? " (en attente)" : ""}</li>)}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }
