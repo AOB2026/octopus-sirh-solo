@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
+import { useSoumission } from "@/components/soumission";
 import { ajouterFormation, majFormation, ajouterSession, inscrire, decider, annuler, ajouterHabilitation, activerHabilitation, saisirObtention, type Etat } from "./actions";
 
 const vide: Etat = {};
@@ -11,8 +12,9 @@ export type FormationInitiale = { id?: number; intitule: string; objectifs: stri
 
 export function FormulaireFormation({ initial, domaines }: { initial?: FormationInitiale; domaines: string[] }) {
   const [e, action, enCours] = useActionState<Etat, FormData>(initial?.id ? majFormation : ajouterFormation, vide);
+  const { ref, surEnvoi } = useSoumission(action, e, false);
   return (
-    <form action={action} className="formulaire large carte">
+    <form ref={ref} onSubmit={surEnvoi} className="formulaire large carte">
       {initial?.id && <input type="hidden" name="id" value={initial.id} />}
       <label>Intitulé<input name="intitule" defaultValue={initial?.intitule} required minLength={3} /></label>
       <label>Objectifs pédagogiques<textarea name="objectifs" defaultValue={initial?.objectifs} rows={3} /></label>
@@ -35,8 +37,9 @@ export function FormulaireFormation({ initial, domaines }: { initial?: Formation
 
 export function FormulaireSession({ idFormation }: { idFormation: number }) {
   const [e, action, enCours] = useActionState<Etat, FormData>(ajouterSession, vide);
+  const { ref, surEnvoi } = useSoumission(action, e, false);
   return (
-    <form action={action} className="formulaire large carte">
+    <form ref={ref} onSubmit={surEnvoi} className="formulaire large carte">
       <input type="hidden" name="idFormation" value={idFormation} />
       <div className="trois-colonnes">
         <label>Début<input type="date" name="dateDebut" required /></label>
@@ -94,8 +97,9 @@ export function AnnulerInscription({ id }: { id: number }) {
 
 export function FormulaireHabilitation() {
   const [e, action, enCours] = useActionState<Etat, FormData>(ajouterHabilitation, vide);
+  const { ref, surEnvoi } = useSoumission(action, e, false);
   return (
-    <form action={action} className="formulaire large carte">
+    <form ref={ref} onSubmit={surEnvoi} className="formulaire large carte">
       <div className="deux-colonnes">
         <label>Nom de l'habilitation<input name="nom" required placeholder="Ex. SST, CACES R489, habilitation électrique" /></label>
         <label>Validité (mois)<input name="duree" type="number" min={1} max={240} required defaultValue={24} /></label>

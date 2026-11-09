@@ -103,7 +103,7 @@ const futur = (j) => { const d = new Date(); d.setDate(d.getDate() + j); return 
   await m.page.goto(BASE + '/recrutement/offres'); check('Manager : liste des offres accessible', !m.page.url().includes('acces=refuse'));
   check('Manager : pas de bouton Nouvelle offre', (await m.page.getByRole('link', { name: 'Nouvelle offre' }).count()) === 0);
   await m.page.goto(BASE + '/recrutement/offres/nouvelle'); check('Manager : création d\'offre interdite', m.page.url().includes('acces=refuse'));
-  await m.page.goto(BASE + urlOffre.replace(BASE, '')); check('Manager : offre d\'un autre manager introuvable', /404|introuvable|could not be found/i.test(await m.page.innerText('body')));
+  await m.page.goto(BASE + urlOffre.replace(BASE, '')); await m.page.waitForFunction(() => /404|introuvable|could not be found/i.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {}); check('Manager : offre d\'un autre manager introuvable', /404|introuvable|could not be found/i.test(await m.page.innerText('body')));
 
   const ok = res.filter(Boolean).length;
   console.log(`\n${ok}/${res.length} vérifications réussies`);

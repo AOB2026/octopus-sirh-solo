@@ -1,6 +1,6 @@
 # Octopus · SIRH pédagogique
 
-SIRH fictif (grande distribution, convention collective IDCC 2216) : socle GTA, Administration du personnel et Paie.
+SIRH fictif (grande distribution, convention collective IDCC 2216) : GTA, administration du personnel, paie, formation, recrutement, entretiens et performance, pilotage direction, exports, calendrier d'équipe, centre de documents, journal d'activité, démarches RH en libre-service et offboarding.
 Projet d'apprentissage réalisé seul, en suivant le cahier des charges du Master 2 SIRH. Données fictives uniquement.
 
 ## Pile technique
@@ -13,11 +13,16 @@ npm run db:migrate   # crée la base locale dans .data/ (aucune installation de 
 npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de connexion
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
-npm test             # 98 tests automatiques (calculs, droits, base en mémoire)
-# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js, lot9.js puis lot10.js (dans cet ordre ; 268 contrôles)
+npm test             # 132 tests automatiques (calculs, droits, base en mémoire)
+# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js (dans cet ordre ; 433 contrôles) ; audit-a11y.js pour l'accessibilité
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
 Santé de l'application : http://localhost:3000/api/health
+
+## Fonctionnalités par profil
+- **Collaborateur** : dossier, absences et soldes, calendrier personnel, bulletins, formations et habilitations, entretiens et objectifs, démarches RH (attestations), notifications.
+- **Manager** : équipe, validation des absences et des formations, calendrier d'équipe, entretiens, recrutement de ses offres, checklist de départ de ses équipiers.
+- **RH** : tout le périmètre, plus tableau de bord direction (effectifs, turnover, absentéisme, masse salariale), exports Excel/PDF/CSV, centre de documents et courriers en lot, journal d'activité, sorties et offboarding, paie, comptes et réglages.
 
 ## Comptes de démonstration
 Mot de passe initial de tous les comptes : `Octopus!2026` (modifiable avec `DEMO_PASSWORD` avant l'import).

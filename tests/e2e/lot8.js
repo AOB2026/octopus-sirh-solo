@@ -33,7 +33,13 @@ async function connecter(browser, email) {
   const txt = await csv.text();
   check('Export CSV du catalogue', csv.status() === 200 && txt.includes(';') && txt.split('\n').length > 5);
 
-  // Création d'une formation
+  // Création d'une formation (d'abord une saisie invalide : la saisie doit être conservée)
+  await rh.page.goto(BASE + '/formation/nouvelle');
+  await rh.page.fill('input[name=intitule]', 'Formation invalide e2e');
+  await rh.page.fill('input[name=dureeHeures]', '-5'); await rh.page.fill('input[name=organisme]', 'Organisme conservé');
+  await rh.page.getByRole('button', { name: /Créer|Enregistrer/ }).first().click();
+  await rh.page.waitForSelector('.erreur', { timeout: 10000 });
+  check('Formation : saisie conservée après une erreur', (await rh.page.inputValue('input[name=organisme]')) === 'Organisme conservé' && (await rh.page.inputValue('input[name=intitule]')) === 'Formation invalide e2e');
   await rh.page.goto(BASE + '/formation/nouvelle');
   await rh.page.fill('input[name=intitule]', 'Gestes et postures — test e2e');
   await rh.page.fill('input[name=dureeHeures]', '7'); await rh.page.fill('input[name=coutUnitaire]', '450'); await rh.page.fill('input[name=organisme]', 'Organisme test');
