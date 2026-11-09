@@ -52,7 +52,7 @@ export async function integrerSolde(db: Db, a: Acteur, id: number, idPeriode: nu
   return { ok: true, lignes: nouvelles.length, total: r.solde.total };
 }
 
-export const TYPES_DOC_FIN = { certificat: "Certificat de travail", attestation: "Attestation employeur pour France Travail", recu: "Reçu pour solde de tout compte" } as const;
+export const TYPES_DOC_FIN = { certificat: "Certificat de travail", attestation: "Attestation employeur pour France Travail", recu: "Reçu pour solde de tout compte", salaire_ijss: "Attestation de salaire pour indemnités journalières" } as const;
 export type TypeDocFin = keyof typeof TYPES_DOC_FIN;
 
 /** Génère et archive un document de fin de contrat dans le dossier du collaborateur. */
@@ -61,7 +61,7 @@ export async function genererDocumentFin(db: Db, a: Acteur, id: number, type: Ty
   if (!(type in TYPES_DOC_FIN)) return echec("Type de document inconnu.");
   const [c] = await db.select().from(collaborateurs).where(eq(collaborateurs.idCollaborateur, id));
   if (!c) return echec("Collaborateur introuvable.");
-  if (!c.dateSortie) return echec("Aucune sortie déclarée : ce document n'est disponible qu'après la déclaration de sortie.");
+  if (type !== "salaire_ijss" && !c.dateSortie) return echec("Aucune sortie déclarée : ce document n'est disponible qu'après la déclaration de sortie.");
   const e = await getEntreprise(db), ep = await getEntreprisePaie(db);
   const [dos] = await db.select().from(paieDossiers).where(eq(paieDossiers.idCollaborateur, id));
   const nom = `${c.prenom} ${c.nom.toUpperCase()}`;
@@ -86,6 +86,18 @@ export async function genererDocumentFin(db: Db, a: Acteur, id: number, type: Ty
     paragraphes.push("Ce reçu est établi en double exemplaire. Conformément à l'article L1234-20 du Code du travail, le salarié peut le dénoncer dans un délai de six mois suivant sa signature ; il n'a plus d'effet libératoire pour les sommes qui y figurent s'il est dénoncé dans ce délai.");
     paragraphes.push("Fait à ______________, le ______________\n\nSignature du salarié, précédée de la mention « Pour solde de tout compte » :");
     corps = paragraphes.join("\n\n");
+  } else if (type === "salaire_ijss") {
+    objet = "Attestation de salaire pour le paiement des indemnités journalières";
+    const bs = await db.select({ brut: paieBulletins.brutTotal, detail: paieBulletins.detail, mois: paiePeriodes.mois, annee: paiePeriodes.annee }).from(paieBulletins).innerJoin(paiePeriodes, eq(paiePeriodes.id, paieBulletins.idPeriode))
+      .where(and(eq(paieBulletins.idCollaborateur, id), eq(paiePeriodes.statut, "validee"))).orderBy(desc(paiePeriodes.annee), desc(paiePeriodes.mois)).limit(3);
+    if (bs.length === 0) return echec("Aucun bulletin validé : l'attestation de salaire repose sur les derniers salaires bruts.");
+    const lignes = bs.reverse().map((b) => `- ${libelleMois(b.annee, b.mois)} : ${eur(N(b.brut))} bruts${(b.detail as ResultatReg | null)?.totaux?.heures ? ` (${(b.detail as ResultatReg).totaux.heures.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} h rémunérées)` : ""}`);
+    corps = [
+      `Employeur : ${e.nom}, ${e.adresse} - SIRET ${ep.siret} - N° URSSAF ${ep.urssaf}.`,
+      `Salarié : ${nom}${dos?.numeroSecu ? ` - n° de Sécurité sociale ${masquerNir(compacter(dos.numeroSecu))}` : ""}. Emploi : ${emploi}. Contrat : ${c.typeContrat}, embauche le ${frDate(c.dateEmbauche)}.`,
+      `Salaires bruts soumis à cotisations des ${lignes.length} derniers mois payés (base de calcul des indemnités journalières) :\n${lignes.join("\n")}`,
+      `Attestation établie à titre pédagogique d'après les bulletins validés du SIRH ; en situation réelle, l'attestation de salaire est transmise à la caisse d'assurance maladie par voie dématérialisée.`,
+    ].join("\n\n");
   } else {
     objet = "Attestation employeur destinée à France Travail";
     const bs = await db.select({ brut: paieBulletins.brutTotal, mois: paiePeriodes.mois, annee: paiePeriodes.annee }).from(paieBulletins).innerJoin(paiePeriodes, eq(paiePeriodes.id, paieBulletins.idPeriode))

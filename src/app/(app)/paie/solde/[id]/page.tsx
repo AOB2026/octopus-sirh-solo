@@ -73,7 +73,7 @@ export default async function Solde({ params, searchParams }: { params: Promise<
           <h2>Documents de fin de contrat</h2>
           <p className="sous-titre">Générés au format PDF et archivés dans le dossier du collaborateur. Le reçu pour solde de tout compte reprend le dernier bulletin validé : générez-le après validation de la paie de sortie.</p>
           <div className="grille">
-            {(Object.keys(TYPES_DOC_FIN) as (keyof typeof TYPES_DOC_FIN)[]).map((t) => (
+            {(Object.keys(TYPES_DOC_FIN) as (keyof typeof TYPES_DOC_FIN)[]).filter((t) => t !== "salaire_ijss").map((t) => (
               <FormulaireAction key={t} action={genererDocFinAction} bouton={`Générer : ${TYPES_DOC_FIN[t]}`} secondaire>
                 <input type="hidden" name="idCollaborateur" value={id} /><input type="hidden" name="type" value={t} />
                 <h3>{TYPES_DOC_FIN[t]}</h3>

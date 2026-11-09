@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { exigerRole } from "@/lib/session";
 import { getDb } from "@/db";
 import { anomaliesEtats, chargerEtats } from "@/lib/paie-etats-db";
-import { ecrituresComptables, fichierSepa, recapCotisations } from "@/lib/paie-etats";
+import { ecrituresComptables, fichierSepa, provisionCp, recapCotisations } from "@/lib/paie-etats";
 
 const eur = (v: number) => v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -17,6 +17,7 @@ export default async function Etats({ params }: { params: Promise<{ id: string }
   const ec = ecrituresComptables(d.bulletins, d.dateFin, d.libelle);
   const sepa = fichierSepa(d.bulletins, d.emp, d.annee, d.mois, d.libelle, new Date());
   const anomalies = anomaliesEtats(d.bulletins);
+  const prov = provisionCp(d.bulletins);
   const lien = (type: string, t: string) => <a className="btn secondaire" href={`/api/paie/etats?periode=${id}&type=${type}`}>{t}</a>;
   return (
     <main>
@@ -40,6 +41,8 @@ export default async function Etats({ params }: { params: Promise<{ id: string }
       </div>
       <h2>Virements de salaires</h2>
       <p>{sepa.nbVirements} virement{sepa.nbVirements > 1 ? "s" : ""} pour un total de <strong>{eur(sepa.total)} €</strong>{sepa.exclus.length > 0 ? ` · ${sepa.exclus.length} exclu${sepa.exclus.length > 1 ? "s" : ""} : ${sepa.exclus.slice(0, 5).map((x) => `${x.nom} (${x.raison})`).join(", ")}${sepa.exclus.length > 5 ? "…" : ""}` : ""}.</p>
+      <h2>Provision pour congés payés</h2>
+      <p>Estimation à <strong>{eur(prov.total)} €</strong> (charges patronales comprises) pour {prov.lignes.length} salarié{prov.lignes.length > 1 ? "s" : ""} ayant un solde de congés, d'après les soldes actuels et le salaire journalier (salaire ÷ 21,67). Détail par salarié dans l'onglet « Provision congés payés » du livre de paie.</p>
       <h2>Écritures comptables</h2>
       <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Écritures comptables (défilement horizontal possible)">
         <table>

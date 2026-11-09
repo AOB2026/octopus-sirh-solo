@@ -5,6 +5,7 @@ import { getDateReference } from "@/lib/parametres";
 import { listerPeriodes } from "@/lib/paie-db";
 import { libelleMois } from "@/lib/paie";
 import { FormulaireOuverture } from "./ouverture";
+import { calculerPeriode, listerDossiers } from "@/lib/paie-reg-db";
 
 export default async function Paie() {
   await exigerRole("RH_ADMIN");
@@ -12,11 +13,23 @@ export default async function Paie() {
   const ref = (await getDateReference(db)).date;
   const periodes = await listerPeriodes(db);
   const [a, m] = ref.split("-").map(Number);
+  const courante = periodes.find((p) => p.annee === a && p.mois === m);
+  const calc = courante?.moteur === "complet" ? await calculerPeriode(db, courante.id) : null;
+  const nbBloq = calc?.lignes.reduce((n, l) => n + l.controles.filter((c) => c.niveau === "erreur").length, 0) ?? 0;
+  const nbVerif = calc?.lignes.filter((l) => l.variables.verifie).length ?? 0;
+  const dossiersIncomplets = (await listerDossiers(db, { idUtilisateur: 0, idCollaborateur: null, role: "RH_ADMIN" })).filter((d) => d.manques.length > 0).length;
   return (
     <main>
       <h1>Paie</h1>
       <p className="sous-titre">Paie complète 2026 (simulation pédagogique d'après les barèmes publiés) ou paie simplifiée. Les freelances ne sont pas payés par ce module.</p>
       <p className="boutons"><Link href="/paie/dossiers">Dossiers de paie</Link><Link href="/paie/retenues">Retenues sur salaire</Link><Link href="/paie/simulateur">Simulateur brut/net</Link><Link href="/paie/reglementaire">Paramètres de la paie complète</Link><Link href="/paie/parametres">Paramètres de la paie simplifiée</Link><Link href="/paie/masse">Masse salariale</Link></p>
+      <h2>Clôture de {libelleMois(a, m)}</h2>
+      <ol className="liste-simple">
+        <li>{courante ? "✔" : "○"} Période ouverte{courante ? ` (${courante.moteur === "complet" ? "paie complète" : "paie simplifiée"})` : " : à ouvrir ci-dessous"}</li>
+        <li>{dossiersIncomplets === 0 ? "✔" : "○"} Dossiers de paie complets{dossiersIncomplets > 0 ? ` : ${dossiersIncomplets} à compléter` : ""} <Link href="/paie/dossiers">Dossiers</Link></li>
+        {calc && courante?.statut === "en_cours" && <li>{nbVerif === calc.lignes.length ? "✔" : "○"} Bulletins vérifiés : {nbVerif}/{calc.lignes.length}{nbBloq > 0 ? ` · ${nbBloq} anomalie${nbBloq > 1 ? "s" : ""} bloquante${nbBloq > 1 ? "s" : ""}` : ""} <Link href={`/paie/${courante.id}`}>Préparer</Link></li>}
+        <li>{courante?.statut === "validee" ? "✔" : "○"} Période validée{courante?.statut === "validee" ? <> · <Link href={`/paie/${courante.id}/etats`}>États de fin de mois</Link></> : ""}</li>
+      </ol>
       <h2>Périodes de paie</h2>
       {periodes.length === 0 ? <p className="sous-titre">Aucune période ouverte.</p> : (
         <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">

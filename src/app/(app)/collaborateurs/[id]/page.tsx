@@ -148,6 +148,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
       {bulletins.length > 0 && (
         <>
           <h2>Bulletins de paie (12 derniers mois)</h2>
+          {s.role === "RH_ADMIN" && c.typeContrat !== "Freelance" && <p className="boutons"><Link href={`/paie/dossiers/${c.idCollaborateur}`}>Dossier de paie</Link></p>}
           <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
             <table>
               <thead><tr><th>Période</th><th>Brut</th><th>Net à payer</th><th></th></tr></thead>

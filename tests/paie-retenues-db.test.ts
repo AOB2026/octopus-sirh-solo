@@ -89,5 +89,6 @@ test("solde de tout compte : sortie requise, intégration au bulletin, documents
     const [doc] = await db.select().from(schema.documents).where(eq(schema.documents.id, (g as unknown as { idDocument: number }).idDocument));
     assert.ok((await PDFDocument.load(doc.contenu)).getPageCount() >= 1);
   }
+  const ij = await genererDocumentFin(db, rh, ID, "salaire_ijss", "2026-03-31"); assert.equal(ij.ok, true, JSON.stringify(ij));
   assert.equal(c.statut, "en_poste");
 });

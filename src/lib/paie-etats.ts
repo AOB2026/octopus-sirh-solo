@@ -4,6 +4,7 @@ import { compacter, ibanValide, bicValide } from "./paie-admin";
 
 export type BulletinEtat = {
   idCollaborateur: number; nom: string; prenom: string; service: string; numeroSecu: string; iban: string; bic: string; modePaiement: string; resultat: ResultatReg;
+  soldeCp?: number; salaireMensuel?: number; // soldes de congés à la date de consultation (non historisés)
 };
 export type EmployeurEtat = { nom: string; siret: string; ape: string; urssaf: string; idcc: string; ibanEntreprise: string; bicEntreprise: string; jourPaiement: number };
 
@@ -164,4 +165,16 @@ export function anomaliesEtats(bs: BulletinEtat[]): string[] {
   if (sansNir) a.push(`${sansNir} salarié${sansNir > 1 ? "s" : ""} sans numéro de Sécurité sociale (nécessaire à la DSN).`);
   if (sansIban) a.push(`${sansIban} salarié${sansIban > 1 ? "s" : ""} sans IBAN : exclus du fichier de virements.`);
   return a;
+}
+
+// ───────────── Provision pour congés payés ─────────────
+export type LigneProvision = { idCollaborateur: number; nom: string; prenom: string; soldeCp: number; indemnite: number; charges: number; total: number };
+/** Estimation de la provision : solde de congés × salaire journalier (salaire ÷ 21,67), majorée du taux de charges patronales observé sur le bulletin. */
+export function provisionCp(bs: BulletinEtat[]): { lignes: LigneProvision[]; total: number } {
+  const lignes = bs.filter((b) => (b.soldeCp ?? 0) > 0 && (b.salaireMensuel ?? 0) > 0).map((b) => {
+    const t = b.resultat.totaux, taux = t.brut > 0 ? t.cotisationsPatronales / t.brut : 0;
+    const indemnite = r2((b.soldeCp ?? 0) * ((b.salaireMensuel ?? 0) / 21.67)), charges = r2(indemnite * taux);
+    return { idCollaborateur: b.idCollaborateur, nom: b.nom, prenom: b.prenom, soldeCp: b.soldeCp ?? 0, indemnite, charges, total: r2(indemnite + charges) };
+  });
+  return { lignes, total: somme(lignes.map((l) => l.total)) };
 }

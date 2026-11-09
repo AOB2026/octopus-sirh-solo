@@ -9,7 +9,7 @@ import * as schema from "../src/db/schema";
 import { importerCollaborateurs } from "../src/lib/import-db";
 import { ouvrirPeriodeComplete, validerPeriodeReg, enregistrerDossier, enregistrerVariablesReg, type VariablesSaisie } from "../src/lib/paie-reg-db";
 import { chargerEtats, produireEtat } from "../src/lib/paie-etats-db";
-import { ecrituresComptables, fichierSepa, recapCotisations, apercuDsn, lignesLivrePaie, texteSepa } from "../src/lib/paie-etats";
+import { provisionCp, ecrituresComptables, fichierSepa, recapCotisations, apercuDsn, lignesLivrePaie, texteSepa } from "../src/lib/paie-etats";
 import { DOSSIER_PAR_DEFAUT } from "../src/lib/paie-admin";
 import { VARIABLES_REG_VIDES } from "../src/lib/paie-reglementaire";
 import type { Acteur } from "../src/lib/gta-db";
@@ -56,6 +56,8 @@ test("états de fin de mois : livre, cotisations par organisme, écritures équi
   assert.match(s.xml, new RegExp(`<CtrlSum>${s.total.toFixed(2)}</CtrlSum>`));
   assert.equal(fichierSepa(d.bulletins, { ...d.emp, ibanEntreprise: "" }, 2026, 3, d.libelle, new Date()).erreurs.length, 1);
   assert.equal(texteSepa("Éloïse O'Brien & Co <x>"), "Eloise O'Brien Co x");
+  const pv = provisionCp(d.bulletins);
+  assert.ok(pv.lignes.length > 10 && pv.total > 0 && pv.lignes.every((l) => Math.abs(l.total - (l.indemnite + l.charges)) < 0.011));
   // DSN
   assert.match(apercuDsn(d.bulletins, d.emp, 2026, 3), /SIMULATION/);
   // fichiers

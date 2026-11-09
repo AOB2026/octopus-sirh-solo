@@ -6,7 +6,7 @@ import { getEntreprise } from "./parametres";
 import { libelleMois, dernierJour } from "./paie";
 import { getEntreprisePaie, type EntreprisePaie } from "./paie-reg-db";
 import { genererXlsx } from "./xlsx";
-import { anomaliesEtats, apercuDsn, ecrituresComptables, fichierSepa, lignesLivrePaie, recapCotisations, type BulletinEtat, type EmployeurEtat } from "./paie-etats";
+import { anomaliesEtats, apercuDsn, ecrituresComptables, fichierSepa, lignesLivrePaie, provisionCp, recapCotisations, type BulletinEtat, type EmployeurEtat } from "./paie-etats";
 import type { ResultatReg } from "./paie-reglementaire";
 
 export const TYPES_ETAT = ["livre", "cotisations", "sepa", "ecritures", "dsn"] as const;
@@ -31,6 +31,7 @@ export async function chargerEtats(db: Db, a: Acteur, idPeriode: number): Promis
     bulletins: l.map(({ b, c, d }) => ({
       idCollaborateur: c.idCollaborateur, nom: c.nom, prenom: c.prenom, service: c.codeService, numeroSecu: d?.numeroSecu ?? "", iban: d?.iban ?? "", bic: d?.bic ?? "",
       modePaiement: d?.modePaiement ?? "virement", resultat: b.detail as ResultatReg,
+      soldeCp: Number(c.soldeCp), salaireMensuel: Math.round(Number(c.salaireBrutMensuel) * Number(c.tauxTempsTravail) * 100) / 100,
     })),
   };
 }
@@ -54,9 +55,11 @@ export async function produireEtat(db: Db, a: Acteur, idPeriode: number, type: T
     const tot: Record<string, string | number | null> = { matricule: null, nom: "TOTAL", prenom: "", service: "" };
     for (const c of colonnes) if (!(c.cle in tot)) tot[c.cle] = Math.round(lignes.reduce((s, l) => s + (l as unknown as Record<string, number>)[c.cle], 0) * 100) / 100;
     const rec = recapCotisations(d.bulletins);
+    const prov = provisionCp(d.bulletins);
     const x = await genererXlsx(`Livre de paie ${d.libelle}`, [
       { nom: "Livre de paie", colonnes, lignes: [...lignes as unknown as Record<string, string | number | null>[], tot] },
       { nom: "Cotisations par organisme", colonnes: [{ titre: "Organisme", cle: "organisme", largeur: 18 }, { titre: "Risque", cle: "risque", largeur: 22 }, { titre: "Cotisation", cle: "libelle", largeur: 60 }, { titre: "Base", cle: "base", format: "euro2" }, { titre: "Part salariale", cle: "sal", format: "euro2" }, { titre: "Part patronale", cle: "pat", format: "euro2" }, { titre: "Total", cle: "total", format: "euro2" }], lignes: rec.lignes as unknown as Record<string, string | number | null>[] },
+      { nom: "Provision congés payés", colonnes: [{ titre: "Matricule", cle: "idCollaborateur", format: "entier" }, { titre: "Nom", cle: "nom", largeur: 20 }, { titre: "Prénom", cle: "prenom", largeur: 18 }, { titre: "Solde de congés (jours)", cle: "soldeCp", format: "decimal" }, { titre: "Indemnité", cle: "indemnite", format: "euro2" }, { titre: "Charges patronales", cle: "charges", format: "euro2" }, { titre: "Provision", cle: "total", format: "euro2" }], lignes: prov.lignes as unknown as Record<string, string | number | null>[] },
     ]);
     return { nom: `livre-de-paie-${suffixe}.xlsx`, type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", contenu: x };
   }

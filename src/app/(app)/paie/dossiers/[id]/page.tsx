@@ -8,7 +8,7 @@ import { elementsDe, lireDossier, LIBELLE_NATURE } from "@/lib/paie-reg-db";
 import { DOSSIER_PAR_DEFAUT, LIBELLE_MODE_PAS, MODES_PAS, formaterIban, formaterNir, manquesDossier } from "@/lib/paie-admin";
 import { categorieDe } from "@/lib/paie-reglementaire";
 import { FormulaireAction } from "@/components/formulaire-action";
-import { ajouterElementPaie, enregistrerDossierPaie, terminerElementPaie } from "../../../paie-reg-actions";
+import { ajouterElementPaie, enregistrerDossierPaie, genererDocFinAction, terminerElementPaie } from "../../../paie-reg-actions";
 import { getDateReference } from "@/lib/parametres";
 import { libelleMois } from "@/lib/paie";
 import type { ResultatReg } from "@/lib/paie-reglementaire";
@@ -81,6 +81,10 @@ export default async function DossierPaie({ params }: { params: Promise<{ id: st
         </>
       )}
       <p className="boutons"><Link href="/paie/retenues">Retenues sur salaire</Link><Link href={`/paie/solde/${id}`}>Solde de tout compte</Link></p>
+      <FormulaireAction action={genererDocFinAction} bouton="Générer l'attestation de salaire (indemnités journalières)" secondaire>
+        <input type="hidden" name="idCollaborateur" value={id} /><input type="hidden" name="type" value="salaire_ijss" />
+        <p className="sous-titre">Attestation à fournir à l'assurance maladie en cas d'arrêt : reprend les salaires bruts des trois derniers bulletins validés. Le PDF est archivé dans le dossier du collaborateur.</p>
+      </FormulaireAction>
       <h2>Éléments récurrents</h2>
       <p className="sous-titre">Appliqués automatiquement à chaque bulletin sur la période de validité (prime mensuelle, avantage en nature, retenue régulière…).</p>
       {els.length === 0 ? <p className="sous-titre">Aucun élément récurrent.</p> : (

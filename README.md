@@ -14,7 +14,7 @@ npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de c
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
 npm test             # 135 tests automatiques (calculs, droits, base en mémoire)
-# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js, lot23.js à lot25.js (dans cet ordre ; 433 contrôles) ; audit-a11y.js pour l'accessibilité
+# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js, lot23.js à lot25.js (dans cet ordre ; 435 contrôles) ; audit-a11y.js pour l'accessibilité
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
 Santé de l'application : http://localhost:3000/api/health
@@ -236,4 +236,4 @@ Deux moteurs coexistent, choisis à l'ouverture de chaque période (`paie_period
 
 **Limites assumées** : simulation pédagogique, taux à vérifier avant tout usage réel ; réduction générale calculée mois par mois, sans régularisation annuelle ; prévoyance, mutuelle, SIRET, URSSAF et IBAN de l'entreprise **fictifs** ; salaire de référence des indemnités de rupture = salaire mensuel (pas de moyenne des 12 derniers mois), pas de forfait social sur les indemnités ; l'aperçu DSN n'est pas un fichier transmissible ; pas de personnes à charge dans le barème de saisie.
 
-Migrations 0014 et 0015 (additives). Tests : `tests/paie-reglementaire.test.ts`, `paie-reg-db.test.ts`, `paie-solde.test.ts`, `paie-retenues-db.test.ts`, `paie-etats.test.ts` ; e2e `lot23.js` (25), `lot24.js` (10), `lot25.js` (14).
+Migrations 0014 et 0015 (additives). Tests : `tests/paie-reglementaire.test.ts`, `paie-reg-db.test.ts`, `paie-solde.test.ts`, `paie-retenues-db.test.ts`, `paie-etats.test.ts` ; e2e `lot23.js` (25), `lot24.js` (10), `lot25.js` (16).

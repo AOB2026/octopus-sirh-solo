@@ -47,6 +47,11 @@ const main = async (p) => (await p.locator('main').innerText()).replace(/\s+/g, 
   await p.goto(BASE + '/paie/dossiers/1004');
   t = await main(p);
   check('Dossier de paie : historique des bulletins avec cumuls', /Historique de paie/.test(t) && /juin 2026/i.test(t) && /Cumuls 2026/.test(t));
+  await p.goto(BASE + '/paie');
+  check('Paie : panneau de clôture du mois', /Clôture de/.test(await main(p)) && /Dossiers de paie complets/.test(await main(p)));
+  await p.goto(BASE + '/paie/dossiers/1004');
+  await p.getByRole('button', { name: /Générer l'attestation de salaire/ }).click(); await p.getByText('Document généré').first().waitFor();
+  check('Attestation de salaire (IJSS) générée', true);
   // droits
   const col = await connecter(browser, 'j.noel@entreprise.fr');
   const r = await col.page.request.get(`${BASE}/api/paie/etats?periode=${idPer}&type=livre`);
