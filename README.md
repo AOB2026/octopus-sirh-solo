@@ -13,8 +13,8 @@ npm run db:migrate   # crée la base locale dans .data/ (aucune installation de 
 npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de connexion
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
-npm test             # 132 tests automatiques (calculs, droits, base en mémoire)
-# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js (dans cet ordre ; 433 contrôles) ; audit-a11y.js pour l'accessibilité
+npm test             # 135 tests automatiques (calculs, droits, base en mémoire)
+# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js (dans cet ordre ; 374 contrôles) ; audit-a11y.js pour l'accessibilité
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
 Santé de l'application : http://localhost:3000/api/health
@@ -198,3 +198,13 @@ Un collaborateur demande une attestation de travail, une attestation de salaire 
 ## Lot 19 — Événements RH dans le calendrier
 
 Nouvelle catégorie « Événements RH » dans le calendrier unifié : anniversaires d'ancienneté marquants (1 an, puis tous les 5 ans ; le 29 février est ramené au 28 les années non bissextiles), fins de période d'essai et fins de contrat à durée déterminée, dans la portée de chacun (RH : tous ; manager : son équipe ; collaborateur : lui-même). Les alertes de l'accueil continuent de signaler ces échéances à venir.
+
+## Lot 21 — Compétences et GPEC
+
+Page `/competences` (RH : toute l'entreprise ; manager : son équipe) :
+- cartographie des compétences (graphique + carte de chaleur compétence × service) ;
+- recherche « qui maîtrise… ? » (insensible à la casse et aux accents) ;
+- compétences critiques (une seule personne) ;
+- RH uniquement : personnes de 60 ans et plus, compétences détenues seulement par des personnes proches de la retraite, et suggestions de mobilité interne pour chaque offre publiée (profils couvrant au moins 50 % des compétences demandées).
+
+Aucune migration. Tests : `tests/competences.test.ts` (3) et `tests/e2e/lot21.js` (12).

@@ -351,3 +351,5 @@ tbody tr:hover td { background: var(--surface-2); }
 .checklist li { gap: 8px 12px; } .ligne-tache { display: inline; }
 .calendrier .evt.rh { background: #fef3c7; color: #92400e; }
 [data-theme="dark"] .calendrier .evt.rh { background: #5a3a05; color: #fde68a; }
+.carte-chaleur th[scope="row"] { text-align: left; white-space: nowrap; }
+.carte-chaleur td { text-align: center; min-width: 44px; }

@@ -40,6 +40,7 @@ function menu(role: Role): Groupe[] {
       { href: "/visites", libelle: "Visites médicales", icone: "visites", roles: ["RH_ADMIN"] },
     ] },
     { titre: "Talents", entrees: [
+      { href: "/competences", libelle: "Compétences", icone: "personnes", roles: ["RH_ADMIN", "MANAGER"] },
       { href: "/formation", libelle: "Formation", icone: "formation", compteur: "formation" },
       { href: "/performance", libelle: "Entretiens", icone: "entretiens", compteur: "performance" },
       { href: "/recrutement", libelle: "Recrutement", icone: "recrutement", roles: ["RH_ADMIN", "MANAGER"], compteur: "recrutement" },
