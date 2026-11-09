@@ -326,7 +326,7 @@ export async function validerPeriodeReg(db: Db, a: Acteur, idPeriode: number): P
   const p = calc.periode, debut = premierJour(p.annee, p.mois), fin = dernierJour(p.annee, p.mois);
   const avertissements = calc.lignes.reduce((n, l) => n + l.controles.length, 0);
   try {
-    return await db.transaction(async (tx) => {
+    const res = await db.transaction(async (tx) => {
       const pris = await tx.update(paiePeriodes).set({ statut: "validee", valideeLe: new Date(), parametres: { moteur: "complet", param, emp } }).where(and(eq(paiePeriodes.id, idPeriode), eq(paiePeriodes.statut, "en_cours"))).returning();
       if (!pris.length) throw new Erreur("Période introuvable ou déjà validée.");
       for (const l of calc.lignes) {
@@ -352,6 +352,15 @@ export async function validerPeriodeReg(db: Db, a: Acteur, idPeriode: number): P
       await tx.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "paie_periode_validee", objet: String(idPeriode), detail: { bulletins: calc.lignes.length, moteur: "complet", avertissements } });
       return { ok: true as const, bulletins: calc.lignes.length, avertissements };
     });
+    // Information des salariés (hors transaction : un échec de notification ne doit jamais annuler la paie)
+    try {
+      const { notifier, utilisateursDeCollaborateurs } = await import("./notifications-db");
+      for (const l of calc.lignes) {
+        const us = await utilisateursDeCollaborateurs(db, [l.c.idCollaborateur]);
+        if (us.length) await notifier(db, us, { titre: `Votre bulletin de paie de ${libelleMois(p.annee, p.mois)} est disponible`, lien: `/collaborateurs/${l.c.idCollaborateur}` });
+      }
+    } catch { /* sans effet sur la paie */ }
+    return res;
   } catch (e) {
     if (e instanceof Erreur) return echec(e.message);
     throw e;

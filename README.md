@@ -236,4 +236,6 @@ Deux moteurs coexistent, choisis à l'ouverture de chaque période (`paie_period
 
 **Limites assumées** : simulation pédagogique, taux à vérifier avant tout usage réel ; réduction générale calculée mois par mois, sans régularisation annuelle ; prévoyance, mutuelle, SIRET, URSSAF et IBAN de l'entreprise **fictifs** ; salaire de référence des indemnités de rupture = salaire mensuel (pas de moyenne des 12 derniers mois), pas de forfait social sur les indemnités ; l'aperçu DSN n'est pas un fichier transmissible ; pas de personnes à charge dans le barème de saisie.
 
+Les salariés reçoivent une notification à la validation de leur bulletin.
+
 Migrations 0014 et 0015 (additives). Tests : `tests/paie-reglementaire.test.ts`, `paie-reg-db.test.ts`, `paie-solde.test.ts`, `paie-retenues-db.test.ts`, `paie-etats.test.ts` ; e2e `lot23.js` (25), `lot24.js` (10), `lot25.js` (16).

@@ -34,6 +34,8 @@ test("états de fin de mois : livre, cotisations par organisme, écritures équi
   assert.equal(await chargerEtats(db, rh, id), null); // période non validée
   assert.equal((await validerPeriodeReg(db, rh, id)).ok, true);
   assert.equal(await chargerEtats(db, col, id), null); // droits
+  const notifs = await db.select().from(schema.notifications).where(eq(schema.notifications.idUtilisateur, col.idUtilisateur));
+  assert.ok(notifs.some((n) => /bulletin de paie de/.test(n.titre)), "le salarié est prévenu");
   const d = (await chargerEtats(db, rh, id))!;
   assert.ok(d.bulletins.length > 50);
   // livre de paie : total des lignes = somme des bulletins
