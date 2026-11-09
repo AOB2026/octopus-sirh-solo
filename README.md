@@ -14,7 +14,7 @@ npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de c
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
 npm test             # 135 tests automatiques (calculs, droits, base en mémoire)
-# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js (dans cet ordre ; 374 contrôles) ; audit-a11y.js pour l'accessibilité
+# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js (dans cet ordre ; 384 contrôles) ; audit-a11y.js pour l'accessibilité
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
 Santé de l'application : http://localhost:3000/api/health
@@ -208,3 +208,11 @@ Page `/competences` (RH : toute l'entreprise ; manager : son équipe) :
 - RH uniquement : personnes de 60 ans et plus, compétences détenues seulement par des personnes proches de la retraite, et suggestions de mobilité interne pour chaque offre publiée (profils couvrant au moins 50 % des compétences demandées).
 
 Aucune migration. Tests : `tests/competences.test.ts` (3) et `tests/e2e/lot21.js` (12).
+
+## Lot 22 — Application installable (PWA) et widgets d'accueil
+
+- **Installable sur téléphone et ordinateur** : manifeste (`/manifest.webmanifest`), icônes (dont icône adaptative), mode plein écran, raccourcis « Poser une absence » et « Calendrier ». Sur mobile : menu du navigateur puis « Ajouter à l'écran d'accueil ».
+- **Service worker** (`public/sw.js`) : met en cache uniquement les fichiers statiques (icônes, scripts, styles). **Aucune page ni donnée RH n'est conservée sur l'appareil** ; hors connexion, une page d'information s'affiche (`public/hors-ligne.html`).
+- **Accueil** : widget « À venir dans les 14 jours » (absences, formations, entretiens, événements RH selon la portée de chacun) et, pour les RH uniquement, indicateurs sur 12 mois (turnover, absentéisme, masse salariale, fins de contrat).
+
+Aucune migration. Test : `tests/e2e/lot22.js` (10 contrôles).

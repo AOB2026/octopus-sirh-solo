@@ -11,7 +11,10 @@ import { alertesHabilitations } from "@/lib/formation-db";
 import { LIBELLE_ETAT } from "@/lib/formation";
 import { entretiensAVenir } from "@/lib/recrutement-db";
 import { entretiensATraiter } from "@/lib/performance-db";
-import { frDate } from "@/lib/gta";
+import { ajouterJours, frDate } from "@/lib/gta";
+import { evenementsEquipe } from "@/lib/calendrier-equipe-db";
+import { trier } from "@/lib/calendrier-equipe";
+import { tableauDirection } from "@/lib/pilotage-db";
 import { Anneau, BarresHorizontales } from "@/components/graphiques";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +42,8 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   const perf = await entretiensATraiter(db, acteur);
   const entretiensProches = await entretiensAVenir(db, acteur, ref.date);
   const stats = rh ? await statsEffectifs(db, acteur, ref.date) : null;
+  const pilotage = rh ? await tableauDirection(db, acteur, ref.date) : null;
+  const aVenir = trier((await evenementsEquipe(db, s, ref.date, ajouterJours(ref.date, 14))).evenements).slice(0, 8);
 
   return (
     <main>
@@ -131,6 +136,27 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
             ))}
           </ul>
           {habAlertes.length > 5 && <p className="sous-titre"><Link href="/formation/habilitations">Voir les {habAlertes.length} habilitations concernées</Link></p>}
+        </>
+      )}
+      {pilotage && (
+        <>
+          <h2>Indicateurs RH sur 12 mois <span className="meta"><Link href="/pilotage">Tableau de bord complet</Link></span></h2>
+          <div className="grille">
+            <div className="kpi"><div className="kpi-valeur">{n1(pilotage.turnover)} %</div><div className="kpi-libelle">turnover</div><div className="kpi-detail">{pilotage.entrees12} entrée{pilotage.entrees12 > 1 ? "s" : ""} · {pilotage.sorties12} sortie{pilotage.sorties12 > 1 ? "s" : ""}</div></div>
+            <div className="kpi"><div className="kpi-valeur">{n1(pilotage.absenteisme)} %</div><div className="kpi-libelle">absentéisme</div><div className="kpi-detail">{pilotage.joursAbsence} jours d'absence</div></div>
+            <div className="kpi"><div className="kpi-valeur">{pilotage.masseBrute.toLocaleString("fr-FR")} €</div><div className="kpi-libelle">masse salariale brute mensuelle</div></div>
+            <div className={`kpi ${pilotage.contratsEchus + pilotage.finsContrat60j > 0 ? "alerte" : ""}`}><div className="kpi-valeur">{pilotage.finsContrat60j}</div><div className="kpi-libelle">fin{pilotage.finsContrat60j > 1 ? "s" : ""} de contrat sous 60 jours</div><div className="kpi-detail">{pilotage.contratsEchus} contrat{pilotage.contratsEchus > 1 ? "s" : ""} échu{pilotage.contratsEchus > 1 ? "s" : ""}</div></div>
+          </div>
+        </>
+      )}
+      {aVenir.length > 0 && (
+        <>
+          <h2>À venir dans les 14 jours <span className="meta"><Link href="/calendrier">Calendrier</Link></span></h2>
+          <ul className="liste-simple">
+            {aVenir.map((e, i) => (
+              <li key={`${e.categorie}-${e.dateDebut}-${i}`}><strong>{frDate(e.dateDebut)}{e.heure ? ` · ${e.heure}` : ""}</strong><span>{e.detail}{e.attente ? " (à confirmer)" : ""}</span></li>
+            ))}
+          </ul>
         </>
       )}
       {stats && (
