@@ -99,6 +99,13 @@
       "when": 1794210773510,
       "tag": "0013_cold_pride",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794262833198,
+      "tag": "0014_chemical_black_tarantula",
+      "breakpoints": true
     }
   ]
 }

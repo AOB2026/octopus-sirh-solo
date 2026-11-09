@@ -38,13 +38,13 @@ export async function personnesPayables(db: Db, annee: number, mois: number) {
   )).orderBy(asc(collaborateurs.nom), asc(collaborateurs.prenom));
 }
 
-export async function ouvrirPeriode(db: Db, a: Acteur, annee: number, mois: number): Promise<Resultat<{ id: number }>> {
+export async function ouvrirPeriode(db: Db, a: Acteur, annee: number, mois: number, moteur: "simplifie" | "complet" = "simplifie"): Promise<Resultat<{ id: number }>> {
   if (!rh(a)) return echec("Seuls les RH peuvent ouvrir une période de paie.");
   if (!Number.isInteger(annee) || annee < 2000 || annee > 2100 || !Number.isInteger(mois) || mois < 1 || mois > 12) return echec("Mois ou année invalide.");
   const [ex] = await db.select().from(paiePeriodes).where(and(eq(paiePeriodes.annee, annee), eq(paiePeriodes.mois, mois)));
   if (ex) return echec(`La période ${libelleMois(annee, mois)} existe déjà (${ex.statut === "validee" ? "validée" : "en cours"}).`);
-  const [c] = await db.insert(paiePeriodes).values({ annee, mois }).returning({ id: paiePeriodes.id });
-  await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "paie_periode_ouverte", objet: String(c.id), detail: { annee, mois } });
+  const [c] = await db.insert(paiePeriodes).values({ annee, mois, moteur }).returning({ id: paiePeriodes.id });
+  await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "paie_periode_ouverte", objet: String(c.id), detail: { annee, mois, moteur } });
   return { ok: true, id: c.id };
 }
 
@@ -68,6 +68,7 @@ export async function enregistrerVariables(db: Db, a: Acteur, idPeriode: number,
   const [p] = await db.select().from(paiePeriodes).where(eq(paiePeriodes.id, idPeriode));
   if (!p) return echec("Période introuvable.");
   if (p.statut !== "en_cours") return echec("Cette période est validée : les variables ne sont plus modifiables.");
+  if (p.moteur === "complet") return echec("Cette période utilise la paie complète : saisir les variables par agent.");
   const payables = await personnesPayables(db, p.annee, p.mois);
   if (!payables.some((c) => c.idCollaborateur === idCollaborateur)) return echec("Ce collaborateur n'est pas payé sur cette période.");
   const dans = (x: number, min: number, max: number) => Number.isFinite(x) && x >= min && x <= max;
@@ -88,6 +89,7 @@ export async function importerAbsencesGta(db: Db, a: Acteur, idPeriode: number):
   const [p] = await db.select().from(paiePeriodes).where(eq(paiePeriodes.id, idPeriode));
   if (!p) return echec("Période introuvable.");
   if (p.statut !== "en_cours") return echec("Cette période est validée.");
+  if (p.moteur === "complet") return echec("Cette période utilise la paie complète.");
   const debut = premierJour(p.annee, p.mois), fin = dernierJour(p.annee, p.mois);
   const payables = new Set((await personnesPayables(db, p.annee, p.mois)).map((c) => c.idCollaborateur));
   const dem = await db.select().from(demandesAbsence).where(and(eq(demandesAbsence.type, "Absence non rémunérée"), eq(demandesAbsence.statut, "validee"), lte(demandesAbsence.dateDebut, fin), gte(demandesAbsence.dateFin, debut)));
@@ -114,6 +116,7 @@ export async function validerPeriode(db: Db, a: Acteur, idPeriode: number): Prom
       const pris = await tx.update(paiePeriodes).set({ statut: "validee", valideeLe: new Date(), parametres: param }).where(and(eq(paiePeriodes.id, idPeriode), eq(paiePeriodes.statut, "en_cours"))).returning();
       if (!pris.length) throw new Erreur("Période introuvable ou déjà validée.");
       const p = pris[0];
+      if (p.moteur === "complet") throw new Erreur("Cette période utilise la paie complète.");
       const debut = premierJour(p.annee, p.mois), fin = dernierJour(p.annee, p.mois);
       const jo = compterJoursOuvres(debut, fin);
       const personnes = await personnesPayables(tx as unknown as Db, p.annee, p.mois);

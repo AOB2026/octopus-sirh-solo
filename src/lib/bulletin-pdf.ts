@@ -9,7 +9,7 @@ export type DonneesBulletin = {
   lignes: Ligne[]; brutTotal: number; netAPayer: number; cotisationsPatronales: number; coutEmployeur: number;
 };
 
-const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
+export const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
 export const euros = (n: number | null) => (n === null ? "" : n.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, " "));
 const nb = (n: number | null) => (n === null ? "" : String(Math.round(n * 100) / 100).replace(".", ","));
 

@@ -136,6 +136,7 @@ export const paiePeriodes = pgTable("paie_periodes", {
   mois: integer("mois").notNull(),
   statut: text("statut").notNull().default("en_cours"), // en_cours | validee
   parametres: jsonb("parametres"), // copie des paramètres au moment de la validation
+  moteur: text("moteur").notNull().default("simplifie"), // simplifie | complet (lot 24)
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
   valideeLe: timestamp("validee_le", { withTimezone: true }),
 }, (t) => [uniqueIndex("paie_periodes_mois").on(t.annee, t.mois)]);
@@ -167,7 +168,60 @@ export const paieBulletins = pgTable("paie_bulletins", {
   cotisationsPatronales: numeric("cotisations_patronales", { precision: 10, scale: 2 }).notNull(),
   coutEmployeur: numeric("cout_employeur", { precision: 10, scale: 2 }).notNull(),
   idDocument: integer("id_document").references(() => documents.id),
+  moteur: text("moteur").notNull().default("simplifie"),
+  detail: jsonb("detail"), // bulletin complet (moteur réglementaire) : rémunération, cotisations, net, cumuls
 }, (t) => [uniqueIndex("paie_bulletins_cle").on(t.idPeriode, t.idCollaborateur)]);
+
+/** Dossier de paie d'un salarié (lot 24) : données administratives nécessaires au bulletin et au virement. Réservé aux RH. */
+export const paieDossiers = pgTable("paie_dossiers", {
+  idCollaborateur: integer("id_collaborateur").primaryKey().references(() => collaborateurs.idCollaborateur),
+  numeroSecu: text("numero_secu"),
+  iban: text("iban"),
+  bic: text("bic"),
+  modePaiement: text("mode_paiement").notNull().default("virement"), // virement | cheque
+  pasMode: text("pas_mode").notNull().default("neutre"), // personnalise | neutre | individualise | aucun
+  pasTaux: numeric("pas_taux", { precision: 5, scale: 2 }).notNull().default("0"),
+  mutuelle: text("mutuelle").notNull().default("affilie"), // affilie | dispense
+  motifDispense: text("motif_dispense"),
+  prevoyance: boolean("prevoyance").notNull().default(true),
+  abonnementTransport: numeric("abonnement_transport", { precision: 8, scale: 2 }).notNull().default("0"),
+  titresRestaurant: boolean("titres_restaurant").notNull().default(true),
+  situationFamiliale: text("situation_familiale"),
+  categorie: text("categorie"), // forcer la catégorie (cadre, non_cadre, apprenti, stagiaire) ; vide = déduite du contrat et de la classification
+  modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Éléments de rémunération récurrents d'un salarié (primes fixes, avantages, retenues mensuelles). */
+export const paieElements = pgTable("paie_elements", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  libelle: text("libelle").notNull(),
+  nature: text("nature").notNull(), // gain_soumis | gain_non_soumis | retenue_brute | retenue_nette | avantage_nature
+  mode: text("mode").notNull().default("montant"), // montant | pourcentage_base
+  valeur: numeric("valeur", { precision: 10, scale: 2 }).notNull(),
+  dateDebut: date("date_debut").notNull(),
+  dateFin: date("date_fin"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Variables du mois (moteur réglementaire) : heures, absences, lignes ponctuelles. */
+export const paieVariablesReg = pgTable("paie_variables_reg", {
+  id: serial("id").primaryKey(),
+  idPeriode: integer("id_periode").notNull().references(() => paiePeriodes.id),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  hs25: numeric("hs_25", { precision: 6, scale: 2 }).notNull().default("0"),
+  hs50: numeric("hs_50", { precision: 6, scale: 2 }).notNull().default("0"),
+  hc10: numeric("hc_10", { precision: 6, scale: 2 }).notNull().default("0"),
+  hc25: numeric("hc_25", { precision: 6, scale: 2 }).notNull().default("0"),
+  absNonRemJours: numeric("abs_non_rem_jours", { precision: 5, scale: 1 }).notNull().default("0"),
+  maladieJoursOuvres: numeric("maladie_jours_ouvres", { precision: 5, scale: 1 }).notNull().default("0"),
+  maladieJoursIndemnises: numeric("maladie_jours_indemnises", { precision: 5, scale: 1 }).notNull().default("0"),
+  maladieCarence: numeric("maladie_carence", { precision: 5, scale: 1 }).notNull().default("0"),
+  maladieMaintienPct: numeric("maladie_maintien_pct", { precision: 5, scale: 2 }),
+  lignes: jsonb("lignes").notNull().default([]), // [{ nature, libelle, montant }]
+  verifie: boolean("verifie").notNull().default(false),
+  commentaire: text("commentaire"),
+}, (t) => [uniqueIndex("paie_variables_reg_cle").on(t.idPeriode, t.idCollaborateur)]);
 
 /** Visites médicales (suivi des dates uniquement, jamais le contenu médical). */
 export const visitesMedicales = pgTable("visites_medicales", {
