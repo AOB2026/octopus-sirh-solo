@@ -39,7 +39,7 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
       </form>
       <p className="sous-titre">{j.total} événement{j.total > 1 ? "s" : ""}</p>
       {j.lignes.length === 0 ? <p className="vide">Aucun événement ne correspond.</p> : (
-        <div className="tableau-defilant"><table>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
           <thead><tr><th>Date</th><th>Auteur</th><th>Action</th><th>Objet</th><th>Détail</th></tr></thead>
           <tbody>{j.lignes.map((x) => (
             <tr key={x.id}>

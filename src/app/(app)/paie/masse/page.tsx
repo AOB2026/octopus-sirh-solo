@@ -12,7 +12,7 @@ function Tableau({ titre, lignes, colCle }: { titre: string; lignes: Groupe[]; c
   return (
     <>
       <h2>{titre}</h2>
-      <div className="tableau-defilant"><table>
+      <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
         <thead><tr><th>{colCle}</th><th>Effectif</th><th>Masse brute</th><th>Coût employeur</th><th>Salaire brut moyen</th></tr></thead>
         <tbody>{lignes.map((g) => <tr key={g.cle}><td>{g.cle}</td><td>{g.effectif}</td><td>{eur(g.brut)} €</td><td>{eur(g.cout)} €</td><td>{eur(g.moyenneBrut)} €</td></tr>)}</tbody>
       </table></div>

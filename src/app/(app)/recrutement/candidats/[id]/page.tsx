@@ -51,7 +51,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
 
       {(etape === "preselectionne" || etape === "entretien_planifie") && active && (<><h2>Planifier un entretien</h2><FormulaireEntretien id={c.id} interlocuteurs={interlocuteurs} defaut={String(o.idManager ?? interlocuteurs[0]?.valeur ?? "")} /></>)}
       {entretiens.length > 0 && (<><h2>Entretiens</h2>
-        <div className="tableau-defilant"><table><thead><tr><th>Date</th><th>Heure</th><th>Interlocuteur</th><th>Lieu</th><th>Statut</th><th></th></tr></thead>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table><thead><tr><th>Date</th><th>Heure</th><th>Interlocuteur</th><th>Lieu</th><th>Statut</th><th></th></tr></thead>
           <tbody>{entretiens.map((e) => (
             <tr key={e.e.id}><td>{frDate(e.e.dateEntretien)}</td><td>{e.e.heure}</td><td>{e.interviewer ? `${e.interviewer.prenom} ${e.interviewer.nom}` : "—"}</td><td>{e.e.lieu ?? "—"}</td>
               <td><span className={`badge ${e.e.statut === "realise" ? "vert" : e.e.statut === "annule" ? "gris" : "orange"}`}>{e.e.statut === "realise" ? "Réalisé" : e.e.statut === "annule" ? "Annulé" : "Planifié"}</span></td>
@@ -67,7 +67,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
       {taches.length > 0 && (<>
         <h2>Intégration ({faites}/{taches.length}) {c.dateIntegration && <small style={{ color: "var(--discret)", fontWeight: 400 }}>arrivée le {frDate(c.dateIntegration)}</small>}</h2>
         <div className="boutons" style={{ marginBottom: 10 }}><a className="btn secondaire" href={`/api/recrutement/onboarding/${c.id}`}>Télécharger la fiche d'accueil (PDF)</a></div>
-        <div className="tableau-defilant"><table><thead><tr><th>Tâche</th><th>Responsable</th><th>Échéance</th><th>État</th></tr></thead>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table><thead><tr><th>Tâche</th><th>Responsable</th><th>Échéance</th><th>État</th></tr></thead>
           <tbody>{taches.map((t) => (
             <tr key={t.id}><td>{t.libelle}</td><td>{t.responsable}</td>
               <td>{t.echeance ? <>{frDate(t.echeance)}{!t.fait && t.echeance < ref && <> <span className="badge rouge">En retard</span></>}</> : "—"}</td>

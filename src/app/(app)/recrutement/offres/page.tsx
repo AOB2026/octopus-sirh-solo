@@ -26,7 +26,7 @@ export default async function Offres({ searchParams }: { searchParams: Promise<{
         <button type="submit" className="secondaire">Filtrer</button>
       </form>
       {liste.length === 0 ? <div className="vide">Aucune offre.</div> : (
-        <div className="tableau-defilant"><table>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
           <thead><tr><th>Poste</th><th>Service</th><th>Manager</th><th>Contrat</th><th>Postes</th><th>Candidats</th><th>Publiée le</th><th>Statut</th></tr></thead>
           <tbody>{liste.map((l) => (
             <tr key={l.o.id}>

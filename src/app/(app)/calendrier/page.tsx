@@ -46,7 +46,7 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
         <button type="submit">Filtrer</button>
         <a className="btn secondaire petit" href="/api/calendrier/ics">Exporter (.ics)</a>
       </form>
-      <div className="tableau-defilant">
+      <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
         <table className="calendrier">
           <thead><tr>{["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((j) => <th key={j}>{j}</th>)}</tr></thead>
           <tbody>

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 function Tableau({ l, colonne }: { l: VueEntretien[]; colonne: "collaborateur" | "manager" }) {
   return (
-    <div className="tableau-defilant"><table>
+    <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
       <thead><tr><th>{colonne === "collaborateur" ? "Collaborateur" : "Campagne"}</th><th>Type</th><th>Échéance</th><th>Note</th><th>Statut</th><th></th></tr></thead>
       <tbody>{l.map((x) => (
         <tr key={x.e.id}>

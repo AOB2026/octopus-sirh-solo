@@ -36,7 +36,7 @@ export default async function MesAbsences() {
       <FormulaireAbsence soldeCp={Number(c.soldeCp)} soldeRtt={Number(c.soldeRtt)} enAttenteCp={attCp} enAttenteRtt={attRtt} freelance={freelance} dateRef={ref.date} />
       <h2>Historique des 12 derniers mois</h2>
       {histo.length === 0 ? <p className="sous-titre">Aucune absence sur la période.</p> : (
-        <div className="tableau-defilant">
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
           <table>
             <thead><tr><th>Type</th><th>Du</th><th>Au</th><th>Jours</th><th>Statut</th><th>Décision</th><th></th></tr></thead>
             <tbody>

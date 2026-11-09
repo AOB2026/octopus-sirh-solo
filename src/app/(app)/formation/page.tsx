@@ -37,7 +37,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
       </form>
       <p className="sous-titre">{liste.length} formation{liste.length > 1 ? "s" : ""}</p>
       {liste.length === 0 ? <div className="vide">Aucune formation ne correspond à ces critères.</div> : (
-        <div className="tableau-defilant"><table>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
           <thead><tr><th>Formation</th><th>Domaine</th><th>Type</th><th>Durée</th>{rh && <th>Coût</th>}<th>Organisme</th><th>Prochaine session</th><th>Statut</th></tr></thead>
           <tbody>
             {liste.map((f) => {

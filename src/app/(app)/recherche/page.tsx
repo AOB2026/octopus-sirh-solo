@@ -17,7 +17,7 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
         <>
           <h2 style={{ marginTop: 8 }}>Personnes ({personnes.length}{personnes.length === 30 ? "+" : ""})</h2>
           {personnes.length === 0 ? <div className="vide">Aucun résultat pour « {q} ».</div> : (
-            <div className="tableau-defilant"><table>
+            <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
               <thead><tr><th>Nom</th><th>Poste</th><th>Service</th><th>Contrat</th></tr></thead>
               <tbody>{personnes.map((p) => <tr key={p.id}><td><Link href={`/collaborateurs/${p.id}`}>{p.nom} {p.prenom}</Link><br /><small style={{ color: "var(--discret)" }}>{p.email}</small></td><td>{p.poste}</td><td>{p.service}</td><td>{p.contrat}</td></tr>)}</tbody>
             </table></div>

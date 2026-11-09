@@ -48,7 +48,7 @@ export function FormulaireImport() {
                 <label><input type="checkbox" checked={seulementErreurs} onChange={(e) => setSeulementErreurs(e.target.checked)} /> Afficher seulement les erreurs</label>
                 <button type="button" onClick={telecharger}>Télécharger le rapport</button>
               </div>
-              <div className="tableau-defilant">
+              <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
                 <table>
                   <thead><tr><th>Ligne</th><th>Collaborateur</th><th>Colonne</th><th>Gravité</th><th>Message</th></tr></thead>
                   <tbody>

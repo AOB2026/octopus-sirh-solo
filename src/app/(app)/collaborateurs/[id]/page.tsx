@@ -75,7 +75,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
       </dl>
       <h2>Absences des 12 derniers mois</h2>
       {absences.length === 0 ? <p className="sous-titre">Aucune absence sur la période.</p> : (
-        <div className="tableau-defilant">
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
           <table>
             <thead><tr><th>Type</th><th>Du</th><th>Au</th><th>Jours</th><th>Statut</th></tr></thead>
             <tbody>
@@ -97,7 +97,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <>
           <h2>Entretiens et objectifs</h2>
           {histoE.length > 0 && (
-            <div className="tableau-defilant"><table>
+            <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
               <thead><tr><th>Entretien</th><th>Année</th><th>Note</th><th>Statut</th><th></th></tr></thead>
               <tbody>{histoE.map((h) => (
                 <tr key={h.e.id}><td>{LIBELLE_TYPE[h.camp.typeEntretien as TypeEntretien]}</td><td>{h.camp.annee}</td><td>{libelleNote(h.e.noteGlobale)}</td>
@@ -117,7 +117,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
             <div className="kpi alerte"><div className="kpi-valeur">{histoF.ecarts.length}</div><div className="kpi-libelle">compétence{histoF.ecarts.length > 1 ? "s" : ""} sans formation associée</div></div>
           </div>
           {histoF.realisees.length + histoF.aVenir.length + histoF.enAttente.length === 0 ? <p className="sous-titre">Aucune formation enregistrée. <Link href="/formation">Voir le catalogue</Link>.</p> : (
-            <div className="tableau-defilant"><table>
+            <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
               <thead><tr><th>Formation</th><th>Date</th><th>Durée</th><th>Organisme</th><th>Domaine</th>{s.role === "RH_ADMIN" && <th>Coût</th>}<th>Statut</th></tr></thead>
               <tbody>
                 {[...histoF.aVenir.map((l) => ({ ...l, etat: "À venir" })), ...histoF.realisees.map((l) => ({ ...l, etat: "Suivie" })), ...histoF.enAttente.map((l) => ({ ...l, etat: LIBELLE_INSCRIPTION[l.i.statut as StatutInscription] }))].map((l) => (
@@ -134,7 +134,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
           {habilitationsPerso.length > 0 && (
             <>
               <h3 style={{ marginTop: 14 }}>Habilitations obligatoires</h3>
-              <div className="tableau-defilant"><table>
+              <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
                 <thead><tr><th>Habilitation</th><th>Obtenue le</th><th>Expire le</th><th>Statut</th></tr></thead>
                 <tbody>{habilitationsPerso.map((h) => (<tr key={h.idHabilitation}><td>{h.habilitation}</td><td>{fr(h.dateObtention)}</td><td>{fr(h.dateExpiration)}</td><td><span className={`badge ${h.etat === "valide" ? "vert" : h.etat === "a_renouveler" ? "orange" : h.etat === "expiree" ? "rouge" : "gris"}`}>{LIBELLE_ETAT[h.etat]}</span></td></tr>))}</tbody>
               </table></div>
@@ -145,7 +145,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
       {bulletins.length > 0 && (
         <>
           <h2>Bulletins de paie (12 derniers mois)</h2>
-          <div className="tableau-defilant">
+          <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
             <table>
               <thead><tr><th>Période</th><th>Brut</th><th>Net à payer</th><th></th></tr></thead>
               <tbody>
@@ -164,7 +164,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
         <>
           <h2>Documents du dossier</h2>
           {docs.length === 0 ? <p className="sous-titre">Aucun document dans ce dossier.</p> : (
-            <div className="tableau-defilant">
+            <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
               <table>
                 <thead><tr><th>Document</th><th>Catégorie</th><th>Date du document</th><th>Ajouté le</th><th>Taille</th><th></th></tr></thead>
                 <tbody>

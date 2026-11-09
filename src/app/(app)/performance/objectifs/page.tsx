@@ -27,7 +27,7 @@ export default async function Objectifs() {
       <OngletsPerformance actif="objectifs" role={s.role} />
       <p className="sous-titre">{liste.length} objectif{liste.length > 1 ? "s" : ""}{enRetard > 0 ? ` · ${enRetard} en retard` : ""}</p>
       {liste.length === 0 ? <div className="vide">Aucun objectif pour le moment.</div> : (
-        <div className="tableau-defilant"><table>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
           <thead><tr><th>Collaborateur</th><th>Objectif</th><th>Échéance</th><th>Progression</th><th>Mise à jour</th></tr></thead>
           <tbody>{liste.map((x) => {
             const retard = objectifEnRetard(x.o, ref);

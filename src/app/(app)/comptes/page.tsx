@@ -37,7 +37,7 @@ export default async function Comptes({ searchParams }: { searchParams: Promise<
         <select name="etat" defaultValue={etat} aria-label="État"><option value="">Tous les états</option><option value="actif">Actifs</option><option value="inactif">Désactivés</option><option value="a_changer">Mot de passe à changer</option></select>
         <button type="submit">Filtrer</button>
       </form>
-      <div className="tableau-defilant">
+      <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
         <table>
           <thead><tr><th>Personne</th><th>Rôle</th><th>État</th><th>Actions</th></tr></thead>
           <tbody>

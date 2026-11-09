@@ -43,7 +43,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
 
       <h2>Sessions</h2>
       {f.sessions.length === 0 ? <div className="vide">Aucune session planifiée pour le moment.</div> : (
-        <div className="tableau-defilant"><table>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
           <thead><tr><th>Dates</th><th>Lieu</th><th>Places</th><th>Statut</th><th>Inscription</th></tr></thead>
           <tbody>
             {f.sessions.map((x) => {
@@ -65,7 +65,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
       {inscriptions.length > 0 && (
         <>
           <h2>{rh ? "Inscriptions" : s.role === "MANAGER" ? "Inscriptions de mon équipe" : "Mes inscriptions"}</h2>
-          <div className="tableau-defilant"><table>
+          <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
             <thead><tr><th>Personne</th><th>Session</th><th>Statut</th><th></th></tr></thead>
             <tbody>
               {inscriptions.map((l) => (

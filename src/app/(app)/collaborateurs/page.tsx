@@ -53,7 +53,7 @@ export default async function Liste({ searchParams }: { searchParams: Promise<{ 
         <button type="submit">Filtrer</button>
       </form>
       <p className="sous-titre">{total} résultat{total > 1 ? "s" : ""}</p>
-      <div className="tableau-defilant">
+      <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
         <table>
           <thead><tr><th>N°</th><th>Nom</th><th>Service</th><th>Poste</th><th>Contrat</th></tr></thead>
           <tbody>

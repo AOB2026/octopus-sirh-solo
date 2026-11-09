@@ -43,7 +43,7 @@ export default async function Habilitations({ searchParams }: { searchParams: Pr
         <button type="submit">Filtrer</button>
       </form>
       {lignes.length === 0 ? <div className="vide">{habs.length === 0 ? "Aucune habilitation n'est paramétrée." : "Aucune ligne ne correspond à ces critères."}</div> : (
-        <div className="tableau-defilant"><table>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
           <thead><tr><th>Personne</th><th>Habilitation</th><th>Obtenue le</th><th>Expire le</th><th>Statut</th>{peutSaisir && <th>Nouvelle obtention</th>}</tr></thead>
           <tbody>{lignes.slice(0, 200).map((l) => (
             <tr key={`${l.idHabilitation}-${l.idCollaborateur}`}>
@@ -59,7 +59,7 @@ export default async function Habilitations({ searchParams }: { searchParams: Pr
       {rh && (
         <>
           <h2>Paramétrage des habilitations</h2>
-          <div className="tableau-defilant"><table>
+          <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
             <thead><tr><th>Habilitation</th><th>Validité</th><th>Population concernée</th><th>État</th><th></th></tr></thead>
             <tbody>{habs.map((h) => (
               <tr key={h.id}><td><strong>{h.nom}</strong></td><td>{h.dureeValiditeMois} mois</td>

@@ -47,7 +47,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
 
       <h2>Candidatures ({cands.length})</h2>
       {cands.length === 0 ? <div className="vide">Aucune candidature pour cette offre.</div> : (
-        <div className="tableau-defilant"><table>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
           <thead><tr><th>Candidat</th><th>Source</th><th>Adéquation</th><th>Étape</th></tr></thead>
           <tbody>{cands.map((c) => (
             <tr key={c.c.id}>

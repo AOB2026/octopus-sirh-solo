@@ -19,7 +19,7 @@ export default async function Paie() {
       <p className="boutons"><Link href="/paie/parametres">Paramètres de paie</Link><Link href="/paie/masse">Masse salariale</Link></p>
       <h2>Périodes de paie</h2>
       {periodes.length === 0 ? <p className="sous-titre">Aucune période ouverte.</p> : (
-        <div className="tableau-defilant">
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
           <table>
             <thead><tr><th>Période</th><th>Statut</th><th></th></tr></thead>
             <tbody>

@@ -46,13 +46,13 @@ export default async function Talents({ searchParams }: { searchParams: Promise<
       <p className="estimation">Axe vertical : potentiel (du plus faible en bas au plus fort en haut). Axe horizontal : performance (de gauche à droite).</p>
       <h2>Personnes non positionnées ({m.nonEvalues.length})</h2>
       {m.nonEvalues.length === 0 ? <div className="vide">Tout le monde est positionné.</div> : (
-        <div className="tableau-defilant"><table>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
           <thead><tr><th>Collaborateur</th><th>Raison</th>{rh && <th>Potentiel</th>}</tr></thead>
           <tbody>{m.nonEvalues.map((p) => (<tr key={p.id}><td>{p.prenom} {p.nom}</td><td>{p.raison}</td>{rh && <td><PotentielSelect id={p.id} niveau={pots.get(p.id) ?? null} /></td>}</tr>))}</tbody>
         </table></div>)}
       {rh && m.positionnes.length > 0 && (<>
         <h2>Ajuster le potentiel</h2>
-        <div className="tableau-defilant"><table><thead><tr><th>Collaborateur</th><th>Note</th><th>Potentiel</th></tr></thead>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table><thead><tr><th>Collaborateur</th><th>Note</th><th>Potentiel</th></tr></thead>
           <tbody>{m.positionnes.map((p) => (<tr key={p.id}><td>{p.prenom} {p.nom}</td><td>{p.note}/4</td><td><PotentielSelect id={p.id} niveau={p.potentiel} /></td></tr>))}</tbody></table></div></>)}
     </main>
   );

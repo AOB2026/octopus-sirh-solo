@@ -41,7 +41,7 @@ export default async function Bilan({ searchParams }: { searchParams: Promise<{ 
           </div>
           <h2>Par service</h2>
           <BarresHorizontales titre="Inscriptions par service" donnees={b.parService.map((d) => ({ cle: d.cle, n: d.n }))} />
-          <div className="tableau-defilant"><table>
+          <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
             <thead><tr><th>Domaine</th><th>Inscriptions</th><th>Heures</th><th>Budget</th></tr></thead>
             <tbody>{b.parDomaine.map((d) => <tr key={d.cle}><td>{d.cle}</td><td>{d.n}</td><td>{n1(d.heures)} h</td><td>{euros(d.budget)}</td></tr>)}</tbody>
           </table></div>

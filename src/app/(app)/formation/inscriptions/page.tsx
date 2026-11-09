@@ -31,7 +31,7 @@ export default async function Inscriptions({ searchParams }: { searchParams: Pro
         <>
           <h2 style={{ marginTop: 0 }}>À traiter {aTraiter.length > 0 && <span className="badge rouge">{aTraiter.length}</span>}</h2>
           {aTraiter.length === 0 ? <div className="vide">Aucune demande en attente de votre décision.</div> : (
-            <div className="tableau-defilant"><table>
+            <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
               <thead><tr><th>Personne</th><th>Formation</th><th>Session</th><th>Étape</th><th>Décision</th></tr></thead>
               <tbody>{aTraiter.map((l) => (
                 <tr key={l.i.id}>
@@ -52,7 +52,7 @@ export default async function Inscriptions({ searchParams }: { searchParams: Pro
         <button type="submit">Filtrer</button>
       </form>
       {liste.length === 0 ? <div className="vide">Aucune inscription. <Link href="/formation">Parcourir le catalogue</Link>.</div> : (
-        <div className="tableau-defilant"><table>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
           <thead><tr><th>Personne</th><th>Formation</th><th>Session</th><th>Statut</th><th></th></tr></thead>
           <tbody>{liste.map((l) => (
             <tr key={l.i.id}>

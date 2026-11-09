@@ -40,7 +40,7 @@ export default async function Alertes({ searchParams }: { searchParams: Promise<
       {liste.length === 0 ? (
         <p className="sous-titre">{vue === "suivies" ? "Aucune alerte traitée pour le moment." : "Aucune échéance à traiter à cette date."}{s.role === "RH_ADMIN" && !vue ? " Les dates du fichier de test sont anciennes : ajustez la date de référence dans les Réglages pour voir des alertes." : ""}</p>
       ) : (
-        <div className="tableau-defilant">
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
           <table>
             <thead><tr><th>Urgence</th><th>Type</th><th>Collaborateur</th><th>Échéance</th><th>Détail</th><th></th></tr></thead>
             <tbody>

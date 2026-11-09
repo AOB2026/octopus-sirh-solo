@@ -30,10 +30,10 @@ export default async function Effectifs() {
       <BarresHorizontales titre="Effectif par service" donnees={st.parService} />
       <div className="deux-graphiques">
         <div><h2>Ancienneté moyenne par service</h2>
-          <div className="tableau-defilant"><table><thead><tr><th>Service</th><th>Effectif</th><th>Ancienneté moyenne</th></tr></thead>
+          <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table><thead><tr><th>Service</th><th>Effectif</th><th>Ancienneté moyenne</th></tr></thead>
             <tbody>{st.ancienneteParService.map((x) => <tr key={x.cle}><td>{x.cle}</td><td>{x.n}</td><td>{n1(x.moyenneAnnees)} ans</td></tr>)}</tbody></table></div></div>
         <div><h2>Ancienneté moyenne par classification</h2>
-          <div className="tableau-defilant"><table><thead><tr><th>Classification</th><th>Effectif</th><th>Ancienneté moyenne</th></tr></thead>
+          <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table><thead><tr><th>Classification</th><th>Effectif</th><th>Ancienneté moyenne</th></tr></thead>
             <tbody>{st.ancienneteParClassification.map((x) => <tr key={x.cle}><td>{x.cle}</td><td>{x.n}</td><td>{n1(x.moyenneAnnees)} ans</td></tr>)}</tbody></table></div></div>
       </div>
     </main>

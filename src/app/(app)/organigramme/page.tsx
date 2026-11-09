@@ -17,7 +17,8 @@ function Branche({ n, liens }: { n: Arbre; liens: Set<number> }) {
   if (n.enfants.length === 0) return <li>{contenu}</li>;
   return (
     <li>
-      <details open={true}><summary>{contenu}</summary>
+      <details open={true}><summary aria-label={`Replier ou déplier l'équipe de ${n.prenom} ${n.nom}`} />
+        {contenu}
         <ul>{n.enfants.map((e) => <Branche key={e.id} n={e} liens={liens} />)}</ul>
       </details>
     </li>

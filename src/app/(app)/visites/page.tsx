@@ -33,7 +33,7 @@ export default async function Visites({ searchParams }: { searchParams: Promise<
         <Link href="/visites?vue=toutes" aria-current={vue === "toutes" ? "page" : undefined}>Toutes ({toutes.length})</Link>
         <a href="/api/visites/export">Exporter pour la médecine du travail (CSV)</a>
       </p>
-      <div className="tableau-defilant">
+      <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
         <table>
           <thead><tr><th>Collaborateur</th><th>Service</th><th>Dernière visite</th><th>Échéance</th><th>Situation</th><th>Enregistrer une visite</th></tr></thead>
           <tbody>

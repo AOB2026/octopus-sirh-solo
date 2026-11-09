@@ -30,7 +30,7 @@ export default async function Bibliotheque({ searchParams }: { searchParams: Pro
         <button type="submit">Filtrer</button>
       </form>
       {b.lignes.length === 0 ? <p className="vide">Aucun document ne correspond.</p> : (
-        <div className="tableau-defilant"><table>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
           <thead><tr><th>Document</th><th>Collaborateur</th><th>Service</th><th>Catégorie</th><th>Ajouté le</th><th>Taille</th></tr></thead>
           <tbody>{b.lignes.map((d) => (
             <tr key={d.id}>

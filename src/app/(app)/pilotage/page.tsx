@@ -49,7 +49,7 @@ export default async function Pilotage() {
         <div><h2>Types de contrat</h2><Anneau titre="Répartition des effectifs actifs par type de contrat" donnees={p.parContrat.map((g) => ({ cle: g.cle, n: g.n }))} /></div>
       </div>
       <h2>Par service</h2>
-      <div className="tableau-defilant"><table><thead><tr><th>Service</th><th>Effectif</th><th>Masse brute / mois</th><th>Âge moyen</th><th>Ancienneté</th><th>Absentéisme</th><th>Départs 12 mois</th></tr></thead>
+      <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table><thead><tr><th>Service</th><th>Effectif</th><th>Masse brute / mois</th><th>Âge moyen</th><th>Ancienneté</th><th>Absentéisme</th><th>Départs 12 mois</th></tr></thead>
         <tbody>{p.parService.map((g) => <tr key={g.cle}><td>{g.cle}</td><td>{g.n}</td><td>{eur(g.masse)}</td><td>{n1(g.age)} ans</td><td>{n1(g.anciennete)} ans</td><td>{n1(g.absenteisme)} %</td><td>{g.departs}</td></tr>)}</tbody></table></div>
     </main>
   );

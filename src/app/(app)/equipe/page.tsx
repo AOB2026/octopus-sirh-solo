@@ -37,7 +37,7 @@ export default async function Equipe() {
 
       <h2>Demandes à traiter</h2>
       {t.enAttente.length === 0 ? <p className="sous-titre">Aucune demande en attente.</p> : (
-        <div className="tableau-defilant">
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
           <table>
             <thead><tr><th>Collaborateur</th><th>Type</th><th>Période</th><th>Jours</th><th>Commentaire</th><th>Décision</th></tr></thead>
             <tbody>
@@ -56,7 +56,7 @@ export default async function Equipe() {
 
       <h2>Qui est absent cette semaine ?</h2>
       {t.absentsSemaine.length === 0 ? <p className="sous-titre">Personne n'est absent.</p> : (
-        <div className="tableau-defilant">
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
           <table>
             <thead><tr><th>Collaborateur</th>{rh && <th>Service</th>}<th>Type</th><th>Période</th></tr></thead>
             <tbody>
@@ -70,7 +70,7 @@ export default async function Equipe() {
 
       <h2>Jours d'absence ce mois-ci</h2>
       {t.joursMois.length === 0 ? <p className="sous-titre">Aucune absence validée ce mois-ci.</p> : (
-        <div className="tableau-defilant">
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
           <table>
             <thead><tr><th>Collaborateur</th><th>Jours ouvrés d'absence</th></tr></thead>
             <tbody>

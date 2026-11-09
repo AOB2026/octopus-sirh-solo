@@ -20,7 +20,7 @@ export default async function Campagnes() {
       <div className="page-entete"><h1>Entretiens et performance</h1></div>
       <OngletsPerformance actif="campagnes" role={s.role} />
       {liste.length === 0 ? <div className="vide">Aucune campagne. Créez la première ci-dessous.</div> : (
-        <div className="tableau-defilant"><table>
+        <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)"><table>
           <thead><tr><th>Campagne</th><th>Type</th><th>Période</th><th>Entretiens</th><th>Signés</th><th>Statut</th></tr></thead>
           <tbody>{liste.map((x) => (
             <tr key={x.c.id}>

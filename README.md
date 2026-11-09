@@ -177,3 +177,7 @@ Choix : une sortie est une sortie déclarée (`dateSortie`, `motifSortie`, migra
 ## Lot 15 — Journal d'activité (`/journal`, RH)
 
 Consultation du journal d'audit : synthèse (événements 24 h / 7 j, connexions et échecs, téléchargements, exports), filtres par catégorie, action, auteur, période et recherche libre, pagination (50 par page), libellés en français, détail résumé (les champs sensibles — mot de passe, hash, contenu — ne sont jamais affichés), export CSV du résultat filtré (5 000 lignes maximum, formules neutralisées). L'export du journal est lui-même tracé. Réservé aux RH (manager et collaborateur : accès refusé). Les bornes de dates utilisent l'heure de Paris hiver (UTC+1).
+
+## Lot 16 — Accessibilité et affichage mobile
+
+Audit automatisé avec axe-core (WCAG 2.1 A et AA) sur 56 combinaisons page × profil × format (bureau 1 280 px, mobile 375 px) : `node tests/e2e/audit-a11y.js` (option `--strict` pour échouer au premier écart). Corrections : lien d'évitement « Aller au contenu » ; contrastes (pastille de compteur, éléments en attente du calendrier sans transparence) ; bouton de menu mobile nommé ; tableaux défilants atteignables au clavier (`tabindex`, région nommée) ; organigramme repliable au clavier sans contrôles imbriqués ; cibles tactiles de 44 px minimum sur écran tactile ; respect de `prefers-reduced-motion` ; thème sombre vérifié. Aucun débordement horizontal de page en mobile. Test automatisé : `tests/e2e/lot16.js`.

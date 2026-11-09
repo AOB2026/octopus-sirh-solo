@@ -30,7 +30,7 @@ export default async function Periode({ params, searchParams }: { params: Promis
       {validee && Number.isInteger(Number(valide)) && Number(valide) > 0 && <p className="succes" role="status">Période validée : {Number(valide)} bulletins générés et archivés dans les dossiers.</p>}
       {!validee && <ActionsPeriode idPeriode={id} />}
       {validee && <p className="boutons"><Link href={`/paie/masse?annee=${p.annee}&mois=${p.mois}`}>Voir la masse salariale</Link><a href={`/api/paie/export?annee=${p.annee}&mois=${p.mois}`}>Exporter le CSV comptabilité</a></p>}
-      <div className="tableau-defilant">
+      <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
         <table>
           <thead>
             {validee ? <tr><th>Collaborateur</th><th>Service</th><th>Brut</th><th>Cotisations sal.</th><th>Net à payer</th><th>Coût employeur</th><th>Bulletin</th></tr>

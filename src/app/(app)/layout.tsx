@@ -70,6 +70,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
   const initiales = `${s.prenom[0] ?? ""}${s.nom[0] ?? ""}`.toUpperCase() || "?";
   return (
     <div className="app">
+      <a className="lien-evitement" href="#contenu">Aller au contenu</a>
       <input type="checkbox" id="bascule-menu" aria-label="Afficher le menu" />
       <aside className="lateral">
         <Link href="/accueil" className="lateral-marque"><span className="logo" aria-hidden="true">O</span> Octopus</Link>
@@ -98,7 +99,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
       <div className="zone">
         {ref.simulee && <div className="bandeau-simulation" role="status">Date de référence simulée : {frDate(ref.date)}</div>}
         <header className="barre-haut">
-          <label htmlFor="bascule-menu" className="icone-bouton menu-burger" aria-label="Ouvrir le menu"><Icone nom="menu" taille={22} /></label>
+          <label htmlFor="bascule-menu" className="icone-bouton menu-burger"><Icone nom="menu" taille={22} /><span className="sr-only">Ouvrir le menu</span></label>
           <form className="recherche-globale" action="/recherche" method="get" role="search">
             <Icone nom="recherche" />
             <input type="search" name="q" placeholder="Rechercher une personne, un poste, un service…" aria-label="Recherche globale" />
@@ -117,6 +118,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
             </div>
           </div>
         </header>
+        <span id="contenu" tabIndex={-1} />
         {children}
       </div>
     </div>
