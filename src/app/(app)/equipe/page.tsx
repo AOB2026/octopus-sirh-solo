@@ -27,6 +27,7 @@ export default async function Equipe() {
         {t.equipe.length} personne{t.equipe.length > 1 ? "s" : ""} · semaine du {frDate(t.semaine.debut)} au {frDate(t.semaine.fin)} · date de référence : {frDate(ref.date)}
       </p>
       {rh && <p className="boutons"><a href="/substitution">Saisir une absence pour un collaborateur</a></p>}
+      <p className="boutons"><a href="/api/export/absences?format=xlsx">Exporter en Excel</a> <a href="/api/export/absences?format=pdf">Exporter en PDF</a></p>
       <div className="grille">
         <div className="carte"><h2>{t.enAttente.length}</h2><p>demande{t.enAttente.length > 1 ? "s" : ""} en attente</p></div>
         <div className="carte"><h2>{t.absentsSemaine.length}</h2><p>absence{t.absentsSemaine.length > 1 ? "s" : ""} cette semaine</p></div>

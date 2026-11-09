@@ -158,3 +158,7 @@ Alternative Vercel + Neon : renseigner les mêmes variables, exécuter une fois 
 Indicateurs sur 12 mois glissants : effectif actif et variation annuelle, turnover, taux d'absentéisme (maladie, absence non rémunérée, autres ; les CP et RTT sont exclus), masse salariale brute estimée et coût employeur, salaire, âge et ancienneté moyens, points d'attention, graphiques mensuels, tableau par service, export CSV.
 
 Choix : une sortie est une sortie déclarée (`dateSortie`, `motifSortie`, migration 0010) ou la fin d'un contrat à échéance (CDD, stage, alternance, freelance) dont la date est dépassée. La page « Effectifs » conserve son comptage historique. Les RH déclarent ou annulent une sortie depuis la fiche du collaborateur (tracé dans le journal d'audit).
+
+## Lot 12 — Exports Excel et PDF
+
+`/api/export/{collaborateurs|absences|pilotage}?format=xlsx|pdf`. Boutons sur la liste des collaborateurs, le suivi des absences et le tableau de bord direction. Les données sont toujours limitées à la portée de l'utilisateur ; le salaire n'est exporté que pour les RH, la nature « maladie » est masquée aux managers, le tableau de bord est réservé aux RH. Les cellules texte commençant par `=`, `+`, `-` ou `@` sont neutralisées (injection de formule). Chaque export est tracé dans le journal d'activité. Bibliothèque ajoutée : `exceljs`.

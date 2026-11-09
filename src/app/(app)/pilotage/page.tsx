@@ -23,7 +23,7 @@ export default async function Pilotage() {
     <main>
       <h1>Tableau de bord direction</h1>
       <p className="sous-titre">Indicateurs RH sur 12 mois glissants au {frDate(ref.date)}{ref.simulee ? " (date simulée)" : ""}. Une sortie est une sortie déclarée ou la fin d'un contrat à échéance. La masse salariale est estimée à partir des salaires bruts contractuels.</p>
-      <p className="boutons"><a href="/api/pilotage/csv">Exporter en CSV</a></p>
+      <p className="boutons"><a href="/api/export/pilotage?format=xlsx">Exporter en Excel</a> <a href="/api/export/pilotage?format=pdf">Exporter en PDF</a> <a href="/api/pilotage/csv">Exporter en CSV</a></p>
       <div className="grille">
         <section className="carte kpi"><h2>Effectif actif</h2><p className="chiffre">{p.effectif}</p><p>{p.variationEffectif === null ? "" : `${p.variationEffectif > 0 ? "+" : ""}${n1(p.variationEffectif)} % sur un an`}</p></section>
         <section className="carte kpi"><h2>Turnover</h2><p className="chiffre">{n1(p.turnover)} %</p><p>{p.entrees12} entrées, {p.sorties12} sorties</p></section>

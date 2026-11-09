@@ -33,6 +33,7 @@ export default async function Liste({ searchParams }: { searchParams: Promise<{ 
   return (
     <main>
       <h1>{s.role === "COLLABORATEUR" ? "Mon dossier" : "Collaborateurs"}</h1>
+      <p className="boutons"><a href="/api/export/collaborateurs?format=xlsx">Exporter en Excel</a> <a href="/api/export/collaborateurs?format=pdf">Exporter en PDF</a></p>
       <form className="filtres" method="get">
         <input name="q" defaultValue={q} placeholder="Rechercher par nom ou prénom" aria-label="Recherche" />
         <select name="service" defaultValue={service} aria-label="Service">
