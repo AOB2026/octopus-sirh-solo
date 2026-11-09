@@ -17,6 +17,7 @@ import { bulletinsDe } from "@/lib/paie-db";
 import { libelleMois } from "@/lib/paie";
 import { CourbeNet } from "@/components/graphiques";
 import { ageEnAnnees, ancienneteEnMois, libelleAnciennete } from "@/lib/gta";
+import { FormulaireSortie } from "../../pilotage/formulaires";
 import { historiqueFormation, tableauHabilitations } from "@/lib/formation-db";
 import { historiqueEntretiens, listerObjectifs } from "@/lib/performance-db";
 import { COULEUR_STATUT, LIBELLE_OBJECTIF, LIBELLE_STATUT, LIBELLE_TYPE, libelleNote, type StatutEntretien, type StatutObjectif, type TypeEntretien } from "@/lib/performance";
@@ -184,6 +185,13 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
             </div>
           )}
           {(s.role === "RH_ADMIN" || estSonManager) && <FormulairesDocuments peutGenerer={s.role === "RH_ADMIN"} idCollaborateur={c.idCollaborateur} categories={s.role === "RH_ADMIN" ? [...CATEGORIES_DOCUMENT] : [...CATEGORIES_MANAGER]} types={Object.entries(TYPES_DOCUMENT).map(([k, v]) => [k, v.libelle] as [string, string])} />}
+        </>
+      )}
+      {s.role === "RH_ADMIN" && (
+        <>
+          <h2>Sortie du collaborateur</h2>
+          {c.dateSortie && <p className="sous-titre">Sortie déclarée le {fr(c.dateSortie)}{c.motifSortie ? ` — ${c.motifSortie}` : ""}.</p>}
+          <FormulaireSortie id={c.idCollaborateur} sortieDeclaree={!!c.dateSortie} />
         </>
       )}
     </main>

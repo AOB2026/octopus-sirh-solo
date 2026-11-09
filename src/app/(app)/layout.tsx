@@ -32,6 +32,7 @@ function menu(role: Role): Groupe[] {
     { titre: "Pilotage", entrees: [
       { href: "/equipe", libelle: role === "RH_ADMIN" ? "Suivi des absences" : "Mon équipe", icone: "equipe", roles: ["MANAGER", "RH_ADMIN"] },
       { href: "/alertes", libelle: "Alertes", icone: "alertes", roles: ["MANAGER", "RH_ADMIN"], pastille: true },
+      { href: "/pilotage", libelle: "Tableau de bord", icone: "effectifs", roles: ["RH_ADMIN"] },
       { href: "/effectifs", libelle: "Effectifs", icone: "effectifs", roles: ["RH_ADMIN"] },
       { href: "/visites", libelle: "Visites médicales", icone: "visites", roles: ["RH_ADMIN"] },
     ] },

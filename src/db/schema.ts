@@ -28,6 +28,8 @@ export const collaborateurs = pgTable("collaborateurs", {
   competencesCles: text("competences_cles"), // séparées par |
   dateFinContrat: date("date_fin_contrat"),
   statut: text("statut").notNull().default("en_poste"), // en_poste | sorti
+  dateSortie: date("date_sortie"), // renseignée quand une sortie est déclarée (lot 11)
+  motifSortie: text("motif_sortie"),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
   modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -71,6 +71,13 @@
       "when": 1794146229395,
       "tag": "0009_bumpy_eddie_brock",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794205170943,
+      "tag": "0010_complete_nightshade",
+      "breakpoints": true
     }
   ]
 }

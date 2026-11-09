@@ -152,3 +152,9 @@ Alternative Vercel + Neon : renseigner les mêmes variables, exécuter une fois 
 - **Matrice 9-box** (RH et managers pour leur équipe) : performance issue de la note du dernier entretien, potentiel attribué par les RH, filtre par service, liste des personnes non positionnées.
 - **Compte rendu en PDF**, historique des 3 derniers entretiens et objectifs en cours sur la fiche collaborateur, entretiens à conduire ou à signer sur l'accueil et dans le menu.
 - Les formulaires du recrutement et des entretiens conservent la saisie en cas d'erreur (composant `useSoumission`).
+
+## Lot 11 — Tableau de bord direction (`/pilotage`, RH)
+
+Indicateurs sur 12 mois glissants : effectif actif et variation annuelle, turnover, taux d'absentéisme (maladie, absence non rémunérée, autres ; les CP et RTT sont exclus), masse salariale brute estimée et coût employeur, salaire, âge et ancienneté moyens, points d'attention, graphiques mensuels, tableau par service, export CSV.
+
+Choix : une sortie est une sortie déclarée (`dateSortie`, `motifSortie`, migration 0010) ou la fin d'un contrat à échéance (CDD, stage, alternance, freelance) dont la date est dépassée. La page « Effectifs » conserve son comptage historique. Les RH déclarent ou annulent une sortie depuis la fiche du collaborateur (tracé dans le journal d'audit).
