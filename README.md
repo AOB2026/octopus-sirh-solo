@@ -14,7 +14,7 @@ npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de c
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
 npm test             # 135 tests automatiques (calculs, droits, base en mémoire)
-# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js (dans cet ordre ; 384 contrôles) ; audit-a11y.js pour l'accessibilité
+# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js, lot23.js à lot25.js (dans cet ordre ; 433 contrôles) ; audit-a11y.js pour l'accessibilité
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
 Santé de l'application : http://localhost:3000/api/health
@@ -216,3 +216,24 @@ Aucune migration. Tests : `tests/competences.test.ts` (3) et `tests/e2e/lot21.js
 - **Accueil** : widget « À venir dans les 14 jours » (absences, formations, entretiens, événements RH selon la portée de chacun) et, pour les RH uniquement, indicateurs sur 12 mois (turnover, absentéisme, masse salariale, fins de contrat).
 
 Aucune migration. Test : `tests/e2e/lot22.js` (10 contrôles).
+
+
+## Lots 23 à 28 — Paie complète 2026 (`/paie`, RH)
+
+Deux moteurs coexistent, choisis à l'ouverture de chaque période (`paie_periodes.moteur`) : la **paie simplifiée** (cotisations forfaitaires, inchangée, les périodes déjà validées restent intactes) et la **paie complète 2026**, utilisée par défaut. Une période complète ne peut pas être traitée par les fonctions de la paie simplifiée, et réciproquement.
+
+**Moteur réglementaire** (`src/lib/paie-reglementaire.ts`, fonctions pures, testées à la main sur des cas chiffrés) :
+- Cotisations ligne par ligne, groupées par risque et par organisme : maladie, vieillesse plafonnée/déplafonnée, allocations familiales, accidents du travail, CSA, FNAL (selon l'effectif), versement mobilité, assurance chômage et AGS, Agirc-Arrco tranches 1 et 2, contribution d'équilibre général et technique, APEC et prévoyance cadres, prévoyance complémentaire et mutuelle (taux et forfaits **fictifs**), formation, taxe d'apprentissage, effort construction, dialogue social, forfait social. CSG déductible et non déductible et CRDS sur 98,25 % du brut (réintégration de la part patronale prévoyance/mutuelle).
+- Réduction générale dégressive unique (formule 2026, SMIC retenu gelé comme le prévoit la règle), heures supplémentaires (majorations, réduction salariale de 11,31 %, déduction forfaitaire patronale, exonération fiscale plafonnée), heures complémentaires, absences non rémunérées, maladie (carence de 3 jours, indemnités journalières plafonnées à 1,4 SMIC, maintien de salaire employeur paramétrable), entrées et sorties en cours de mois, temps partiel, apprentis et stagiaires (franchises spécifiques), éléments non soumis, avantages en nature, titres-restaurant, remboursement de transport à 50 %.
+- Prélèvement à la source : taux neutre (grille applicable au 1er mai 2026), personnalisé, individualisé ou aucun. Net imposable, montant net social, net à payer, coût employeur, **cumuls annuels** reconstitués d'un mois sur l'autre.
+- Paramètres modifiables dans Paie > Paramètres de la paie complète (plafond de Sécurité sociale 4 005 €, SMIC, taux, etc.) ; les périodes validées conservent les paramètres du jour de la validation.
+
+**Écrans** : dossiers de paie (NIR et IBAN contrôlés par leur clé, BIC, mode de paiement, PAS, mutuelle, titres-restaurant, éléments récurrents) ; préparation de la période (contrôles bloquants et avertissements, case « vérifié », import des absences et arrêts maladie depuis la GTA) ; saisie par agent avec aperçu complet du bulletin recalculé ; validation atomique ; bulletin PDF détaillé multi-pages archivé dans le dossier du salarié ; historique et cumuls par salarié ; simulateur du brut au net.
+
+**Volet administratif (lot 26)** : retenues sur salaire (acomptes, avances, saisies, oppositions, pensions alimentaires) prélevées automatiquement dans l'ordre de priorité, avec le **barème 2026 de quotité saisissable** et le minimum insaisissable de 651,69 € ; solde de tout compte calculé selon le motif de sortie (congés payés, préavis non effectué, indemnité légale de licenciement ou de rupture conventionnelle, indemnité de fin de CDD, départ à la retraite) et intégré au bulletin de sortie ; certificat de travail, attestation employeur pour France Travail et reçu pour solde de tout compte générés en PDF.
+
+**États de fin de mois (lot 27, `/paie/[période]/etats`)** : livre de paie Excel, récapitulatif des cotisations à payer par organisme, fichier de virements SEPA (`pain.001.001.03`, IBAN contrôlés, exclusions listées), écritures comptables (journal équilibré, comptes 641, 645, 421, 431, 437, 4421), aperçu DSN.
+
+**Limites assumées** : simulation pédagogique, taux à vérifier avant tout usage réel ; réduction générale calculée mois par mois, sans régularisation annuelle ; prévoyance, mutuelle, SIRET, URSSAF et IBAN de l'entreprise **fictifs** ; salaire de référence des indemnités de rupture = salaire mensuel (pas de moyenne des 12 derniers mois), pas de forfait social sur les indemnités ; l'aperçu DSN n'est pas un fichier transmissible ; pas de personnes à charge dans le barème de saisie.
+
+Migrations 0014 et 0015 (additives). Tests : `tests/paie-reglementaire.test.ts`, `paie-reg-db.test.ts`, `paie-solde.test.ts`, `paie-retenues-db.test.ts`, `paie-etats.test.ts` ; e2e `lot23.js` (25), `lot24.js` (10), `lot25.js` (14).
