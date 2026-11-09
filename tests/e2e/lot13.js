@@ -11,6 +11,12 @@ async function connecter(browser, email) {
 (async () => {
   const browser = await chromium.launch();
   const rh = await connecter(browser, 'm.durand@entreprise.fr');
+  let nbRH = 0;
+  for (const m of ['2026-09', '2027-02', '2026-10', '2026-11', '2026-12', '2027-01', '2027-03', '2027-04']) {
+    await rh.page.goto(BASE + '/calendrier?mois=' + m + '&cat=evenement_rh');
+    nbRH = await rh.page.locator('table.calendrier .evt.rh').count(); if (nbRH > 0) break;
+  }
+  check('Événements RH (anniversaires, fins de contrat) dans le calendrier', nbRH > 0);
   // trouver un mois contenant des formations : on parcourt quelques mois autour de la date de référence
   let trouve = null;
   for (const m of ['2026-11', '2026-12', '2027-01', '2026-10', '2027-02']) {
@@ -20,7 +26,7 @@ async function connecter(browser, email) {
   check('Calendrier : des formations apparaissent', !!trouve, trouve || 'aucun mois');
   check('Titre RH', /Calendrier de l'entreprise/.test(await rh.page.locator('h1').innerText()));
   check('Filtre formation : seulement des formations', (await rh.page.locator('table.calendrier .evt:not(.formation)').count()) === 0);
-  check('Cases à cocher des catégories', (await rh.page.locator('fieldset.cases input[type=checkbox]').count()) === 4);
+  check('Cases à cocher des catégories', (await rh.page.locator('fieldset.cases input[type=checkbox]').count()) === 5);
   check('Agenda du mois (liste lisible sans grille)', (await rh.page.locator('section[aria-label="Agenda du mois"] li').count()) > 0);
   await rh.page.goto(BASE + '/calendrier?mois=' + (trouve || '2026-11'));
   const toutes = await rh.page.locator('table.calendrier .evt').count();
@@ -30,9 +36,10 @@ async function connecter(browser, email) {
   await rh.page.locator('fieldset.cases input[value=formation]').uncheck();
   await rh.page.locator('fieldset.cases input[value=entretien]').uncheck();
   await rh.page.locator('fieldset.cases input[value=recrutement]').uncheck();
+  await rh.page.locator('fieldset.cases input[value=evenement_rh]').uncheck();
   await rh.page.getByRole('button', { name: 'Filtrer' }).click();
   await rh.page.waitForLoadState('networkidle');
-  check('Tout décoché : retour à toutes les catégories', (await rh.page.locator('fieldset.cases input:checked').count()) === 4);
+  check('Tout décoché : retour à toutes les catégories', (await rh.page.locator('fieldset.cases input:checked').count()) === 5);
   const r = await rh.ctx.request.get(BASE + '/api/calendrier/ics');
   const ics = await r.text();
   check('Export .ics', r.status() === 200 && /text\/calendar/.test(r.headers()['content-type']) && ics.startsWith('BEGIN:VCALENDAR') && /BEGIN:VEVENT/.test(ics), `${ics.length} octets`);

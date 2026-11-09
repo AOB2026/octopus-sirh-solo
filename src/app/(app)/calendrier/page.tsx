@@ -68,7 +68,7 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
           </tbody>
         </table>
       </div>
-      <p className="legende"><span><i style={{ background: "var(--ok)" }} /> Congés payés</span><span><i style={{ background: "var(--accent)" }} /> RTT</span>{rh && <span><i style={{ background: "var(--erreur)" }} /> Maladie</span>}<span><i style={{ background: "var(--alerte)" }} /> Autre absence</span><span><i style={{ background: "#7c3aed" }} /> Formation</span><span><i style={{ background: "#0d9488" }} /> Entretien annuel</span><span><i style={{ background: "#db2777" }} /> Recrutement</span><span>Période affichée : {frDate(debut)} → {frDate(fin)}</span></p>
+      <p className="legende"><span><i style={{ background: "var(--ok)" }} /> Congés payés</span><span><i style={{ background: "var(--accent)" }} /> RTT</span>{rh && <span><i style={{ background: "var(--erreur)" }} /> Maladie</span>}<span><i style={{ background: "var(--alerte)" }} /> Autre absence</span><span><i style={{ background: "#7c3aed" }} /> Formation</span><span><i style={{ background: "#0d9488" }} /> Entretien annuel</span><span><i style={{ background: "#db2777" }} /> Recrutement</span><span><i style={{ background: "#b45309" }} /> Événement RH</span><span>Période affichée : {frDate(debut)} → {frDate(fin)}</span></p>
       <section aria-label="Agenda du mois">
         <h2>Agenda de {NOMS_MOIS[mois - 1]} {annee}</h2>
         {agenda.length === 0 ? <p className="vide">Aucun événement ce mois-ci.</p> : (

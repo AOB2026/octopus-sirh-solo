@@ -1,9 +1,9 @@
 import { ajouterJours } from "./gta";
 
 /** Calendrier d'équipe unifié : fonctions pures (regroupement par jour, filtres, export iCalendar). */
-export const CATEGORIES = ["absence", "formation", "entretien", "recrutement"] as const;
+export const CATEGORIES = ["absence", "formation", "entretien", "recrutement", "evenement_rh"] as const;
 export type Categorie = (typeof CATEGORIES)[number];
-export const LIBELLE_CATEGORIE: Record<Categorie, string> = { absence: "Absences", formation: "Formations", entretien: "Entretiens annuels", recrutement: "Entretiens de recrutement" };
+export const LIBELLE_CATEGORIE: Record<Categorie, string> = { absence: "Absences", formation: "Formations", entretien: "Entretiens annuels", recrutement: "Entretiens de recrutement", evenement_rh: "Événements RH (ancienneté, fins d'essai et de contrat)" };
 
 export type Evenement = {
   categorie: Categorie;

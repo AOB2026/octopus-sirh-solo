@@ -4,6 +4,7 @@ import { candidats, collaborateurs, demandesAbsence, entretiensPerf, entretiensR
 import type { Session } from "./session";
 import { porteeCollaborateurs } from "./droits";
 import { ACTIVES } from "./formation";
+import { evenementsRH } from "./evenements-rh";
 import { categoriesDemandees, type Categorie, type Evenement } from "./calendrier-equipe";
 
 /**
@@ -14,7 +15,7 @@ import { categoriesDemandees, type Categorie, type Evenement } from "./calendrie
 export async function evenementsEquipe(db: Db, s: Session, debut: string, fin: string, opts: { service?: string; categories?: Categorie[] } = {}): Promise<{ evenements: Evenement[]; personnes: number }> {
   const cats = opts.categories ?? categoriesDemandees(undefined);
   const rh = s.role === "RH_ADMIN";
-  const equipe = await db.select({ id: collaborateurs.idCollaborateur, nom: collaborateurs.nom, prenom: collaborateurs.prenom })
+  const equipe = await db.select({ id: collaborateurs.idCollaborateur, nom: collaborateurs.nom, prenom: collaborateurs.prenom, typeContrat: collaborateurs.typeContrat, niveauClassification: collaborateurs.niveauClassification, dateEmbauche: collaborateurs.dateEmbauche, dateFinContrat: collaborateurs.dateFinContrat })
     .from(collaborateurs).where(and(porteeCollaborateurs(s), ne(collaborateurs.statut, "sorti"), opts.service ? eq(collaborateurs.codeService, opts.service) : undefined));
   const ids = equipe.map((e) => e.id), parId = new Map(equipe.map((e) => [e.id, e]));
   const nom = (id: number) => { const p = parId.get(id); return p ? `${p.prenom} ${p.nom}` : ""; };
@@ -38,6 +39,7 @@ export async function evenementsEquipe(db: Db, s: Session, debut: string, fin: s
     const l = await db.select().from(entretiensPerf).where(and(inArray(entretiensPerf.idCollaborateur, ids), gte(entretiensPerf.dateEntretien, debut), lte(entretiensPerf.dateEntretien, fin)));
     for (const x of l) if (x.dateEntretien) evts.push({ categorie: "entretien", classe: "entretien", dateDebut: x.dateEntretien, dateFin: x.dateEntretien, texte: `${court(x.idCollaborateur)} · entretien`, detail: `${nom(x.idCollaborateur)} : entretien annuel`, attente: x.statut === "brouillon" });
   }
+  if (cats.includes("evenement_rh")) for (const p of equipe) evts.push(...evenementsRH({ ...p }, debut, fin));
   if (cats.includes("recrutement")) {
     const l = await db.select({ e: entretiensRecrutement, prenom: candidats.prenom, nom: candidats.nom, offre: offres.intitule, mgr: offres.idManager })
       .from(entretiensRecrutement).innerJoin(candidats, eq(candidats.id, entretiensRecrutement.idCandidat)).innerJoin(offres, eq(offres.id, candidats.idOffre))

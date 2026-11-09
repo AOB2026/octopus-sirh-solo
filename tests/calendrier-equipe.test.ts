@@ -20,9 +20,9 @@ const REF = "2026-11-08";
 const ev = (o: Partial<Evenement>): Evenement => ({ categorie: "absence", classe: "cp", dateDebut: "2026-11-02", dateFin: "2026-11-04", texte: "A", detail: "Alice : CP", attente: false, ...o });
 
 test("catégories : filtre l'URL, ignore les valeurs inconnues", () => {
-  assert.equal(categoriesDemandees(undefined).length, 4);
+  assert.equal(categoriesDemandees(undefined).length, 5);
   assert.deepEqual(categoriesDemandees("formation,absence"), ["formation", "absence"]);
-  assert.equal(categoriesDemandees("nimporte,quoi").length, 4);
+  assert.equal(categoriesDemandees("nimporte,quoi").length, 5);
 });
 
 test("répartition par jour, recadrée sur la fenêtre", () => {
@@ -76,4 +76,24 @@ test("maladie : masquée au manager pour son équipe", async () => {
   assert.ok(!/Maladie/.test(l[0].detail + l[0].texte) && l[0].detail.includes("Absence"));
   const rh = (await evenementsEquipe(db, await session(db, "RH_ADMIN"), "2030-03-01", "2030-03-31")).evenements;
   assert.ok(/Maladie/.test(rh[0].detail));
+});
+
+import { anniversaire, estJalon, evenementsRH } from "../src/lib/evenements-rh";
+test("événements RH : jalons, 29 février, fin d'essai, fin de contrat", () => {
+  assert.deepEqual([1, 2, 4, 5, 7, 10, 15].map(estJalon), [true, false, false, true, false, true, true]);
+  assert.equal(anniversaire("2020-02-29", 2023), "2023-02-28");
+  assert.equal(anniversaire("2020-02-29", 2024), "2024-02-29");
+  const f = { id: 1, prenom: "Léa", nom: "Martin", typeContrat: "CDD", niveauClassification: "AM-5", dateEmbauche: "2021-11-15", dateFinContrat: "2026-12-31" };
+  const e = evenementsRH(f, "2026-11-01", "2026-12-31");
+  assert.ok(e.some((x) => x.dateDebut === "2026-11-15" && /5 ans/.test(x.detail)));
+  assert.ok(e.some((x) => x.dateDebut === "2026-12-31" && /fin de contrat/.test(x.detail)));
+  assert.equal(evenementsRH(f, "2026-01-01", "2026-03-31").length, 0);
+  assert.equal(evenementsRH({ ...f, dateEmbauche: "2025-11-15", dateFinContrat: null }, "2026-11-01", "2026-11-30").some((x) => /1 an /.test(x.detail)), true);
+});
+test("RH : événements RH présents dans le calendrier unifié", async () => {
+  const db = await base();
+  const l = (await evenementsEquipe(db, await session(db, "RH_ADMIN"), "2026-01-01", "2027-12-31", { categories: ["evenement_rh"] })).evenements;
+  assert.ok(l.length > 5 && l.every((x) => x.categorie === "evenement_rh"));
+  const moi = (await evenementsEquipe(db, await session(db, "COLLABORATEUR"), "2000-01-01", "2030-12-31", { categories: ["evenement_rh"] })).evenements;
+  assert.ok(moi.every((x) => x.detail.length > 0) && moi.length < l.length + 50);
 });

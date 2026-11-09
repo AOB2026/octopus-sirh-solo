@@ -349,3 +349,5 @@ tbody tr:hover td { background: var(--surface-2); }
   .liste-cases label, .cases label { min-height: 40px; }
 }
 .checklist li { gap: 8px 12px; } .ligne-tache { display: inline; }
+.calendrier .evt.rh { background: #fef3c7; color: #92400e; }
+[data-theme="dark"] .calendrier .evt.rh { background: #5a3a05; color: #fde68a; }

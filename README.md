@@ -189,3 +189,7 @@ Un collaborateur demande une attestation de travail, une attestation de salaire 
 ## Lot 18 — Offboarding (`/sorties`, RH)
 
 À la déclaration d'une sortie (fiche du collaborateur), une checklist de départ de 7 tâches est créée avec responsable et échéance : entretien de départ (RH), transmission des dossiers (manager), restitution du matériel (collaborateur), désactivation des accès (IT), solde de tout compte, documents de fin de contrat, désactivation du compte Octopus. Les RH cochent toutes les tâches ; le manager direct voit la checklist de son équipier et coche celles qui lui sont attribuées. La page « Sorties et départs » liste les départs à venir et effectués avec leur avancement, et signale les contrats à durée déterminée arrivés à échéance mais encore « en poste » (à régulariser). Un modèle « Convocation à l'entretien de départ » est ajouté au centre de documents. L'annulation d'une sortie supprime la checklist. Migration 0013.
+
+## Lot 19 — Événements RH dans le calendrier
+
+Nouvelle catégorie « Événements RH » dans le calendrier unifié : anniversaires d'ancienneté marquants (1 an, puis tous les 5 ans ; le 29 février est ramené au 28 les années non bissextiles), fins de période d'essai et fins de contrat à durée déterminée, dans la portée de chacun (RH : tous ; manager : son équipe ; collaborateur : lui-même). Les alertes de l'accueil continuent de signaler ces échéances à venir.
