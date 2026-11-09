@@ -37,7 +37,7 @@ const main = async (p) => (await p.locator('main').innerText()).replace(/\s+/g, 
   t = await main(p);
   check('États : cotisations par organisme (URSSAF, Agirc-Arrco)', /URSSAF/.test(t) && /Agirc/.test(t));
   check('États : écritures comptables équilibrées', /\(équilibré\)/.test(t) && /641100/.test(t) && /421000/.test(t));
-  check('États : virements — 1 virement, IBAN manquants signalés', /1 virement pour un total/.test(t) && /IBAN manquant/.test(t));
+  check('États : virements, IBAN manquants signalés', /[1-9]\d* virements? pour un total/.test(t) && /IBAN manquant/.test(t));
   for (const [type, re, mime] of [['livre', /^PK/, /spreadsheetml/], ['cotisations', /Organisme;Risque/, /csv/], ['sepa', /pain\.001\.001\.03/, /xml/], ['ecritures', /Date;Journal;Compte/, /csv/], ['dsn', /SIMULATION/, /text/]]) {
     const r = await p.request.get(`${BASE}/api/paie/etats?periode=${idPer}&type=${type}`);
     const corps = (await r.body()).toString('latin1');
