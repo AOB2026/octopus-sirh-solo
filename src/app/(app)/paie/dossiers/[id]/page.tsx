@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { desc, eq, and } from "drizzle-orm";
 import { exigerRole } from "@/lib/session";
 import { getDb } from "@/db";
-import { collaborateurs } from "@/db/schema";
+import { collaborateurs, paieBulletins, paiePeriodes } from "@/db/schema";
 import { elementsDe, lireDossier, LIBELLE_NATURE } from "@/lib/paie-reg-db";
 import { DOSSIER_PAR_DEFAUT, LIBELLE_MODE_PAS, MODES_PAS, formaterIban, formaterNir, manquesDossier } from "@/lib/paie-admin";
 import { categorieDe } from "@/lib/paie-reglementaire";
 import { FormulaireAction } from "@/components/formulaire-action";
 import { ajouterElementPaie, enregistrerDossierPaie, terminerElementPaie } from "../../../paie-reg-actions";
 import { getDateReference } from "@/lib/parametres";
+import { libelleMois } from "@/lib/paie";
+import type { ResultatReg } from "@/lib/paie-reglementaire";
 
 const n = (x: number) => (x === 0 ? "" : String(x).replace(".", ","));
 
@@ -26,6 +28,11 @@ export default async function DossierPaie({ params }: { params: Promise<{ id: st
   const els = await elementsDe(db, a, id);
   const aujourdhui = (await getDateReference(db)).date;
   const manques = manquesDossier(d);
+  const histo = await db.select({ b: paieBulletins, annee: paiePeriodes.annee, mois: paiePeriodes.mois }).from(paieBulletins).innerJoin(paiePeriodes, eq(paiePeriodes.id, paieBulletins.idPeriode))
+    .where(and(eq(paieBulletins.idCollaborateur, id), eq(paiePeriodes.statut, "validee"))).orderBy(desc(paiePeriodes.annee), desc(paiePeriodes.mois)).limit(24);
+  const chrono = [...histo].reverse();
+  const maxNet = Math.max(1, ...chrono.map((h) => Number(h.b.netAPayer)));
+  const cumul = (histo[0]?.b.detail as ResultatReg | null)?.cumuls;
   return (
     <main>
       <p><Link href="/paie/dossiers">← Dossiers de paie</Link></p>
@@ -58,6 +65,22 @@ export default async function DossierPaie({ params }: { params: Promise<{ id: st
         <label className="case"><input type="checkbox" name="titresRestaurant" defaultChecked={v.titresRestaurant} /> Bénéficie des titres-restaurant</label>
       </FormulaireAction>
 
+      <h2>Historique de paie</h2>
+      {histo.length === 0 ? <p className="sous-titre">Aucun bulletin validé pour ce salarié.</p> : (
+        <>
+          <svg role="img" aria-label={`Net à payer des ${chrono.length} derniers bulletins`} viewBox={`0 0 ${Math.max(chrono.length, 6) * 40} 90`} style={{ width: "100%", maxWidth: 560, height: "auto" }}>
+            {chrono.map((h, i) => { const hh = (Number(h.b.netAPayer) / maxNet) * 60; return <g key={i}><rect x={i * 40 + 6} y={70 - hh} width={28} height={hh} fill="var(--accent)" rx={2} /><text x={i * 40 + 20} y={84} textAnchor="middle" fontSize={9} fill="var(--discret)">{String(h.mois).padStart(2, "0")}/{String(h.annee).slice(2)}</text></g>; })}
+          </svg>
+          <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Bulletins (défilement horizontal possible)">
+            <table>
+              <thead><tr><th>Période</th><th>Brut</th><th>Cotisations sal.</th><th>Net à payer</th><th>Coût employeur</th><th>Bulletin</th></tr></thead>
+              <tbody>{histo.map((h) => <tr key={h.b.id}><td>{libelleMois(h.annee, h.mois)}</td><td>{Number(h.b.brutTotal).toLocaleString("fr-FR", { minimumFractionDigits: 2 })}</td><td>{Number(h.b.cotisationsSalariales).toLocaleString("fr-FR", { minimumFractionDigits: 2 })}</td><td><strong>{Number(h.b.netAPayer).toLocaleString("fr-FR", { minimumFractionDigits: 2 })}</strong></td><td>{Number(h.b.coutEmployeur).toLocaleString("fr-FR", { minimumFractionDigits: 2 })}</td><td>{h.b.idDocument && <a href={`/api/documents/${h.b.idDocument}`}>PDF</a>}</td></tr>)}</tbody>
+            </table>
+          </div>
+          {cumul && <p className="sous-titre">Cumuls {histo[0].annee} : brut {cumul.brut.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} € · net imposable {cumul.netImposable.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} € · prélèvement à la source {cumul.pas.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} € · net payé {cumul.netAPayer.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €.</p>}
+        </>
+      )}
+      <p className="boutons"><Link href="/paie/retenues">Retenues sur salaire</Link><Link href={`/paie/solde/${id}`}>Solde de tout compte</Link></p>
       <h2>Éléments récurrents</h2>
       <p className="sous-titre">Appliqués automatiquement à chaque bulletin sur la période de validité (prime mensuelle, avantage en nature, retenue régulière…).</p>
       {els.length === 0 ? <p className="sous-titre">Aucun élément récurrent.</p> : (

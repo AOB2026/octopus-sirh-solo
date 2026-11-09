@@ -1,12 +1,12 @@
 import ExcelJS from "exceljs";
 
-export type ColonneExport = { titre: string; cle: string; largeur?: number; format?: "texte" | "entier" | "decimal" | "euro" | "pourcent" };
+export type ColonneExport = { titre: string; cle: string; largeur?: number; format?: "texte" | "entier" | "decimal" | "euro" | "euro2" | "pourcent" };
 export type FeuilleExport = { nom: string; colonnes: ColonneExport[]; lignes: Record<string, string | number | null>[] };
 
 /** Neutralise l'injection de formule : une cellule texte ne doit jamais commencer par = + - @ tabulation ou retour chariot. */
 export const neutreTexte = (s: string) => (/^[=+\-@\t\r]/.test(s) ? `'${s}` : s);
 
-const FORMATS = { entier: "0", decimal: "#,##0.0", euro: '#,##0 "€"', pourcent: '0.0"%"' } as const;
+const FORMATS = { entier: "0", decimal: "#,##0.0", euro: '#,##0 "€"', euro2: '#,##0.00 "€"', pourcent: '0.0"%"' } as const;
 
 export async function genererXlsx(titre: string, feuilles: FeuilleExport[]): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
