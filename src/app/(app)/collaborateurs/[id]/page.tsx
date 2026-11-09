@@ -17,6 +17,8 @@ import { bulletinsDe } from "@/lib/paie-db";
 import { libelleMois } from "@/lib/paie";
 import { CourbeNet } from "@/components/graphiques";
 import { ageEnAnnees, ancienneteEnMois, libelleAnciennete } from "@/lib/gta";
+import { checklistDepart } from "@/lib/offboarding-db";
+import { ChecklistDepart } from "../../sorties/checklist";
 import { FormulaireSortie } from "../../pilotage/formulaires";
 import { historiqueFormation, tableauHabilitations } from "@/lib/formation-db";
 import { historiqueEntretiens, listerObjectifs } from "@/lib/performance-db";
@@ -42,6 +44,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
   const docs = await listerDocuments(db, acteur, c.idCollaborateur);
   const bulletins = await bulletinsDe(db, acteur, c.idCollaborateur, 12);
   const eur = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const depart = c.dateSortie ? await checklistDepart(db, acteur, c.idCollaborateur) : [];
   const visites = await historiqueVisites(db, acteur, c.idCollaborateur);
   const etatV = c.typeContrat === "Freelance" || s.role !== "RH_ADMIN" ? null : etatVisite(visites[0] ? { date: visites[0].dateVisite, type: visites[0].type as TypeVisite } : null, ref.date);
   const estSonManager = s.role === "MANAGER" && s.idCollaborateur !== null && s.idCollaborateur !== c.idCollaborateur && c.idManager === s.idCollaborateur;
@@ -192,6 +195,12 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
           <h2>Sortie du collaborateur</h2>
           {c.dateSortie && <p className="sous-titre">Sortie déclarée le {fr(c.dateSortie)}{c.motifSortie ? ` — ${c.motifSortie}` : ""}.</p>}
           <FormulaireSortie id={c.idCollaborateur} sortieDeclaree={!!c.dateSortie} />
+        </>
+      )}
+      {depart.length > 0 && (
+        <>
+          <h2>Checklist de départ</h2>
+          <ChecklistDepart idCollaborateur={c.idCollaborateur} dateRef={ref.date} taches={depart.map((t) => ({ id: t.id, libelle: t.libelle, responsable: t.responsable, echeance: t.echeance, fait: t.fait, editable: s.role === "RH_ADMIN" || t.responsable === "Manager" }))} />
         </>
       )}
     </main>

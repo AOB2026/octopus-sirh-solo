@@ -4,6 +4,7 @@ import { collaborateurs, demandesAbsence, journalAudit } from "@/db/schema";
 import { ajouterJours } from "./gta";
 import type { Acteur } from "./gta-db";
 import { getParamPaie } from "./paie-db";
+import { creerChecklistDepart, supprimerChecklistDepart } from "./offboarding-db";
 import { calculerPilotage, MOTIFS_SORTIE, type Fiche } from "./pilotage";
 
 type Res<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
@@ -30,6 +31,7 @@ export async function declarerSortie(db: Db, a: Acteur, id: number, dateSortie: 
   if (dateSortie < c.dateEmbauche) return echec("La date de sortie ne peut pas précéder la date d'embauche.");
   if (dateSortie > ajouterJours(ref, 730)) return echec("Date de sortie trop lointaine (2 ans maximum).");
   await db.update(collaborateurs).set({ dateSortie, motifSortie: motif, statut: dateSortie <= ref ? "sorti" : c.statut, modifieLe: new Date() }).where(eq(collaborateurs.idCollaborateur, id));
+  await creerChecklistDepart(db, id, dateSortie);
   await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "sortie_declaree", objet: String(id), detail: { dateSortie, motif } });
   return { ok: true };
 }
@@ -39,6 +41,7 @@ export async function annulerSortie(db: Db, a: Acteur, id: number): Promise<Res>
   const [c] = await db.select().from(collaborateurs).where(eq(collaborateurs.idCollaborateur, id));
   if (!c || !c.dateSortie) return echec("Aucune sortie déclarée.");
   await db.update(collaborateurs).set({ dateSortie: null, motifSortie: null, statut: "en_poste", modifieLe: new Date() }).where(eq(collaborateurs.idCollaborateur, id));
+  await supprimerChecklistDepart(db, id);
   await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "sortie_annulee", objet: String(id), detail: { dateSortie: c.dateSortie } });
   return { ok: true };
 }

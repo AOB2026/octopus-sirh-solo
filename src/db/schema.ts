@@ -422,3 +422,17 @@ export const demandesAdmin = pgTable("demandes_admin", {
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
   traiteLe: timestamp("traite_le", { withTimezone: true }),
 });
+
+/* ============================== Offboarding (lot 18) ============================== */
+
+/** Checklist de départ créée quand une sortie est déclarée. */
+export const offboardingTaches = pgTable("offboarding_taches", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  libelle: text("libelle").notNull(),
+  responsable: text("responsable").notNull(), // RH | Manager | IT | Collaborateur
+  echeance: date("echeance"),
+  fait: boolean("fait").notNull().default(false),
+  faitLe: date("fait_le"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});

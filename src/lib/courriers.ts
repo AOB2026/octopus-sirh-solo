@@ -53,6 +53,8 @@ export const MODELES_DEFAUT: { code: string; libelle: string; objet: string; cor
     corps: "{{prenom}},\n\nNous vous rappelons que votre visite médicale est prévue le {{date_evenement}}, {{lieu}}.\n\nMerci de vous y présenter ; cette visite est obligatoire. En cas d'empêchement, prévenez sans délai la Direction des Ressources Humaines.\n\n{{precision}}" },
   { code: "changement_poste", libelle: "Notification de changement de poste", objet: "Évolution de vos fonctions",
     corps: "{{prenom}},\n\nNous vous confirmons votre évolution au sein de {{entreprise}}. Votre nouveau poste est le suivant : {{precision}}, avec effet au {{date_evenement}}.\n\nVous occupiez jusqu'ici le poste de {{poste}} (service {{service}}). Les autres dispositions de votre contrat {{contrat}} demeurent inchangées.\n\nNous vous félicitons pour cette évolution." },
+  { code: "convocation_depart", libelle: "Convocation à l'entretien de départ", objet: "Convocation à votre entretien de départ",
+    corps: "{{prenom}},\n\nAvant la fin de votre contrat {{contrat}}, nous vous proposons un entretien de départ le {{date_evenement}}, {{lieu}}.\n\nCet échange, confidentiel, nous permettra de recueillir votre retour d'expérience au sein de {{entreprise}} et de préparer les formalités de fin de contrat.\n\n{{precision}}" },
   { code: "attestation_presence", libelle: "Attestation de présence en formation", objet: "Attestation de présence en formation",
     corps: "Nous attestons que {{nom_complet}}, {{poste}}, a suivi la formation suivante : {{precision}}, le {{date_evenement}}, {{lieu}}.\n\nCette attestation est délivrée pour servir et valoir ce que de droit." },
 ];

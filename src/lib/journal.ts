@@ -18,6 +18,7 @@ const A: Record<string, [string, CategorieJournal]> = {
   entretien_soumis: ["Entretien soumis", "Entretiens et performance"], entretien_signe: ["Entretien signé", "Entretiens et performance"], entretien_rouvert: ["Entretien rouvert", "Entretiens et performance"],
   objectif_cree: ["Objectif créé", "Entretiens et performance"], potentiel_defini: ["Potentiel défini", "Entretiens et performance"],
   demande_admin_creee: ["Démarche RH déposée", "Documents"], demande_admin_traitee: ["Démarche RH traitée", "Documents"], demande_admin_refusee: ["Démarche RH refusée", "Documents"], demande_admin_annulee: ["Démarche RH annulée", "Documents"],
+  offboarding_tache: ["Tâche de départ mise à jour", "Administration"],
   export: ["Export de données", "Exports et imports"], import_csv: ["Import CSV", "Exports et imports"], pilotage_export_csv: ["Export CSV du pilotage", "Exports et imports"], visites_export_csv: ["Export CSV des visites", "Exports et imports"],
   visite_medicale_enregistree: ["Visite médicale enregistrée", "Administration"], sortie_declaree: ["Sortie déclarée", "Administration"], sortie_annulee: ["Sortie annulée", "Administration"], journal_export: ["Export du journal", "Exports et imports"],
 };

@@ -348,3 +348,4 @@ tbody tr:hover td { background: var(--surface-2); }
   .onglets a { padding: 12px 14px; }
   .liste-cases label, .cases label { min-height: 40px; }
 }
+.checklist li { gap: 8px 12px; } .ligne-tache { display: inline; }
