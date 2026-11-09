@@ -2,6 +2,7 @@
 // absences, puis formation (catalogue, sessions, inscriptions, habilitations). Relatif à la date de référence (ou à aujourd'hui).
 import { creerConnexion } from "../src/db/connect";
 import { getDateReference } from "../src/lib/parametres";
+import { assurerModelesDefaut } from "../src/lib/courriers-db";
 import { chargerDemoAbsences } from "../src/lib/demo/absences";
 import { chargerDemoFormation } from "../src/lib/demo/formation";
 import { chargerDemoRecrutement } from "../src/lib/demo/recrutement";
@@ -19,6 +20,7 @@ async function main() {
   console.log(r.charge ? "Recrutement : offres, candidats, entretiens et checklists de démonstration créés." : "Recrutement : données déjà présentes, rien à faire.");
   const p = await chargerDemoPerformance(db, ref);
   console.log(p.charge ? "Performance : campagnes, entretiens, objectifs et potentiels de démonstration créés." : "Performance : données déjà présentes, rien à faire.");
+  console.log(`Modèles de courriers créés : ${await assurerModelesDefaut(db)}.`);
   process.exit(0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

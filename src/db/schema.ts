@@ -392,3 +392,17 @@ export const potentiels = pgTable("perf_potentiels", {
   idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
   majLe: timestamp("maj_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ============================== Centre de documents RH (lot 14) ============================== */
+
+/** Modèle de courrier avec variables {{prenom}}, {{poste}}… ; les modèles « système » sont fournis par défaut et ne peuvent pas être supprimés. */
+export const modelesCourrier = pgTable("modeles_courrier", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  libelle: text("libelle").notNull(),
+  objet: text("objet").notNull(),
+  corps: text("corps").notNull(),
+  systeme: boolean("systeme").notNull().default(false),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
+});

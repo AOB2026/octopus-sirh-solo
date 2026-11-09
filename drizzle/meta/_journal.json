@@ -78,6 +78,13 @@
       "when": 1794205170943,
       "tag": "0010_complete_nightshade",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794207545777,
+      "tag": "0011_chief_phalanx",
+      "breakpoints": true
     }
   ]
 }

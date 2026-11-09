@@ -43,6 +43,7 @@ function menu(role: Role): Groupe[] {
     ] },
     { titre: "Paie", entrees: [{ href: "/paie", libelle: "Paie", icone: "paie", roles: ["RH_ADMIN"] }] },
     { titre: "Administration", entrees: [
+      { href: "/documents", libelle: "Centre de documents", icone: "dossier", roles: ["RH_ADMIN"] },
       { href: "/import", libelle: "Import CSV", icone: "import", roles: ["RH_ADMIN"] },
       { href: "/comptes", libelle: "Comptes", icone: "comptes", roles: ["RH_ADMIN"] },
       { href: "/reglages", libelle: "Réglages", icone: "reglages", roles: ["RH_ADMIN"] },

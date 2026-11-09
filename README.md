@@ -166,3 +166,10 @@ Choix : une sortie est une sortie déclarée (`dateSortie`, `motifSortie`, migra
 ## Lot 13 — Calendrier d'équipe unifié
 
 `/calendrier` affiche désormais, sur une même grille mensuelle : absences (validées et en attente), formations (inscriptions actives), entretiens annuels datés et entretiens de recrutement planifiés. Filtre par catégorie (cases à cocher) et par service (RH), agenda textuel du mois sous la grille (lisible au clavier et sur mobile), export iCalendar `/api/calendrier/ics` (30 jours passés, 180 à venir). Portée : RH = toute l'entreprise, manager = son équipe, collaborateur = lui-même ; la nature « maladie » reste masquée aux managers ; les entretiens de recrutement ne sont visibles que des RH, du manager de l'offre et de l'intervieweur.
+
+## Lot 14 — Centre de documents RH (`/documents`, RH)
+
+- **Bibliothèque** : tous les documents des dossiers, avec recherche, filtres (catégorie, service, déposé/généré), pagination et téléchargement ; chaque téléchargement est tracé.
+- **Modèles de courriers** : 6 modèles fournis (accueil, convocation à l'entretien annuel, accusé de réception de démission, rappel de visite médicale, changement de poste, attestation de présence en formation), modifiables, et création de modèles personnalisés. Variables `{{prenom}}`, `{{poste}}`, `{{date_embauche}}`, `{{anciennete}}`… (liste dans l'écran) plus trois champs libres (`{{date_evenement}}`, `{{lieu}}`, `{{precision}}`). Les variables inconnues sont refusées. Les modèles fournis ne sont créés qu'une fois et ne sont jamais écrasés (migration 0011, création au démarrage).
+- **Génération** : choix d'un modèle et de destinataires (filtre par service, sélection multiple, 200 maximum), aperçu PDF, puis génération d'un PDF personnalisé par personne, archivé dans son dossier (catégorie « Courrier »).
+- Les attestations existantes (travail, salaire, fin d'essai, avenant, convocation, fin de contrat) restent disponibles depuis la fiche du collaborateur.
