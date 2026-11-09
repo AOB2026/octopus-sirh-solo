@@ -46,6 +46,7 @@ function menu(role: Role): Groupe[] {
       { href: "/documents", libelle: "Centre de documents", icone: "dossier", roles: ["RH_ADMIN"] },
       { href: "/import", libelle: "Import CSV", icone: "import", roles: ["RH_ADMIN"] },
       { href: "/comptes", libelle: "Comptes", icone: "comptes", roles: ["RH_ADMIN"] },
+      { href: "/journal", libelle: "Journal d'activité", icone: "comptes", roles: ["RH_ADMIN"] },
       { href: "/reglages", libelle: "Réglages", icone: "reglages", roles: ["RH_ADMIN"] },
     ] },
   ];

@@ -1,0 +1,40 @@
+/** Journal d'activité : libellés, catégories et résumé lisible du détail. Fonctions pures. */
+export const CATEGORIES_JOURNAL = ["Connexions et sécurité", "Absences", "Documents", "Paie", "Recrutement", "Formation", "Entretiens et performance", "Exports et imports", "Administration", "Autre"] as const;
+export type CategorieJournal = (typeof CATEGORIES_JOURNAL)[number];
+
+const A: Record<string, [string, CategorieJournal]> = {
+  connexion: ["Connexion", "Connexions et sécurité"], connexion_echec: ["Échec de connexion", "Connexions et sécurité"], session_creee: ["Session de formation créée", "Formation"],
+  compte_debloque: ["Compte débloqué", "Connexions et sécurité"], mdp_change: ["Mot de passe modifié", "Connexions et sécurité"], mdp_changement_refuse: ["Changement de mot de passe refusé", "Connexions et sécurité"],
+  mdp_reinitialise: ["Mot de passe réinitialisé", "Connexions et sécurité"], role_modifie: ["Rôle modifié", "Administration"],
+  absence_soumise: ["Demande d'absence soumise", "Absences"], absence_annulee: ["Demande d'absence annulée", "Absences"], absence_validee: ["Absence validée", "Absences"], absence_refusee: ["Absence refusée", "Absences"],
+  document_depose: ["Document déposé", "Documents"], document_genere: ["Document généré", "Documents"], document_supprime: ["Document supprimé", "Documents"], document_telecharge: ["Document téléchargé", "Documents"],
+  courrier_genere: ["Courrier généré", "Documents"], modele_courrier_cree: ["Modèle de courrier créé", "Documents"], modele_courrier_modifie: ["Modèle de courrier modifié", "Documents"], modele_courrier_supprime: ["Modèle de courrier supprimé", "Documents"],
+  paie_export_csv: ["Export CSV de la paie", "Paie"], paie_import_gta: ["Import des variables GTA", "Paie"], paie_parametres_modifies: ["Paramètres de paie modifiés", "Paie"], paie_periode_ouverte: ["Période de paie ouverte", "Paie"], paie_periode_validee: ["Période de paie validée", "Paie"],
+  formation_creee: ["Formation créée", "Formation"], formation_modifiee: ["Formation modifiée", "Formation"], habilitation_creee: ["Habilitation créée", "Formation"], habilitation_obtenue: ["Habilitation obtenue", "Formation"],
+  inscription_demandee: ["Inscription à une formation demandée", "Formation"], inscription_annulee: ["Inscription à une formation annulée", "Formation"],
+  offre_creee: ["Offre créée", "Recrutement"], offre_modifiee: ["Offre modifiée", "Recrutement"], offre_statut: ["Statut d'offre modifié", "Recrutement"], candidat_ajoute: ["Candidat ajouté", "Recrutement"], candidat_etape: ["Candidat changé d'étape", "Recrutement"],
+  candidat_integre: ["Candidat intégré", "Recrutement"], candidat_refuse: ["Candidat refusé", "Recrutement"], entretien_planifie: ["Entretien de recrutement planifié", "Recrutement"],
+  campagne_creee: ["Campagne d'entretiens créée", "Entretiens et performance"], campagne_ouverte: ["Campagne ouverte", "Entretiens et performance"], campagne_cloturee: ["Campagne clôturée", "Entretiens et performance"],
+  entretien_soumis: ["Entretien soumis", "Entretiens et performance"], entretien_signe: ["Entretien signé", "Entretiens et performance"], entretien_rouvert: ["Entretien rouvert", "Entretiens et performance"],
+  objectif_cree: ["Objectif créé", "Entretiens et performance"], potentiel_defini: ["Potentiel défini", "Entretiens et performance"],
+  export: ["Export de données", "Exports et imports"], import_csv: ["Import CSV", "Exports et imports"], pilotage_export_csv: ["Export CSV du pilotage", "Exports et imports"], visites_export_csv: ["Export CSV des visites", "Exports et imports"],
+  visite_medicale_enregistree: ["Visite médicale enregistrée", "Administration"], sortie_declaree: ["Sortie déclarée", "Administration"], sortie_annulee: ["Sortie annulée", "Administration"], journal_export: ["Export du journal", "Exports et imports"],
+};
+
+export const libelleAction = (a: string) => A[a]?.[0] ?? (a.startsWith("entretien_") ? "Entretien de performance" : a.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()));
+export const categorieAction = (a: string): CategorieJournal => A[a]?.[1] ?? (a.startsWith("entretien_") ? "Entretiens et performance" : "Autre");
+export const actionsConnues = Object.keys(A);
+export const actionsDeCategorie = (c: string): string[] => Object.entries(A).filter(([, v]) => v[1] === c).map(([k]) => k);
+
+const SENSIBLE = /mot.?de.?passe|mdp|hash|token|secret|contenu/i;
+/** Résumé du détail JSON : « clé : valeur » séparés par des virgules, sans clé sensible, tronqué. */
+export function resumerDetail(d: unknown, max = 160): string {
+  if (d === null || d === undefined) return "";
+  if (typeof d !== "object") return String(d).slice(0, max);
+  const parts = Object.entries(d as Record<string, unknown>).filter(([k, v]) => !SENSIBLE.test(k) && v !== null && v !== undefined && v !== "")
+    .map(([k, v]) => `${k.replace(/_/g, " ")} : ${typeof v === "object" ? JSON.stringify(v) : String(v)}`);
+  const s = parts.join(", ");
+  return s.length > max ? s.slice(0, max - 1) + "…" : s;
+}
+
+export const horodatage = (d: Date) => d.toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
