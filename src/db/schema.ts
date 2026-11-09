@@ -204,6 +204,30 @@ export const paieElements = pgTable("paie_elements", {
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Retenues sur le net (lot 26) : acomptes, avances, saisies sur salaire, oppositions, pensions alimentaires. Prélevées mois après mois jusqu'à épuisement. */
+export const paieRetenues = pgTable("paie_retenues", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  type: text("type").notNull(), // acompte | avance | saisie | opposition | pension
+  libelle: text("libelle").notNull(),
+  creancier: text("creancier"),
+  reference: text("reference"),
+  montantTotal: numeric("montant_total", { precision: 10, scale: 2 }).notNull(),
+  mensualite: numeric("mensualite", { precision: 10, scale: 2 }), // null = prélevé en une fois dès que possible
+  reste: numeric("reste", { precision: 10, scale: 2 }).notNull(),
+  dateDebut: date("date_debut").notNull(),
+  statut: text("statut").notNull().default("actif"), // actif | soldee | annulee
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Prélèvements effectivement opérés sur les bulletins validés (traçabilité du solde des retenues). */
+export const paieRetenuesPrelevements = pgTable("paie_retenues_prelevements", {
+  id: serial("id").primaryKey(),
+  idRetenue: integer("id_retenue").notNull().references(() => paieRetenues.id),
+  idPeriode: integer("id_periode").notNull().references(() => paiePeriodes.id),
+  montant: numeric("montant", { precision: 10, scale: 2 }).notNull(),
+}, (t) => [uniqueIndex("paie_retenues_prel_cle").on(t.idRetenue, t.idPeriode)]);
+
 /** Variables du mois (moteur réglementaire) : heures, absences, lignes ponctuelles. */
 export const paieVariablesReg = pgTable("paie_variables_reg", {
   id: serial("id").primaryKey(),

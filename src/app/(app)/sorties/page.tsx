@@ -16,7 +16,7 @@ function Tableau({ l }: { l: L[] }) {
         <tr key={x.id}>
           <td>{x.prenom} {x.nom}<br /><small style={{ color: "var(--discret)" }}>{x.poste}</small></td><td>{x.service}</td><td>{frDate(x.dateSortie)}</td><td>{x.motif || "—"}</td>
           <td>{x.total === 0 ? "—" : <>{x.faites}/{x.total} <span className={`badge ${x.pct === 100 ? "vert" : x.enRetard ? "rouge" : "orange"}`}>{x.pct} %</span>{x.enRetard > 0 && <small> · {x.enRetard} en retard</small>}</>}</td>
-          <td><Link className="btn secondaire petit" href={`/collaborateurs/${x.id}`}>Ouvrir le dossier</Link></td>
+          <td><Link className="btn secondaire petit" href={`/collaborateurs/${x.id}`}>Ouvrir le dossier</Link> <Link className="btn secondaire petit" href={`/paie/solde/${x.id}`}>Solde de tout compte</Link></td>
         </tr>))}</tbody>
     </table></div>
   );

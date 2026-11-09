@@ -16,7 +16,7 @@ export default async function Paie() {
     <main>
       <h1>Paie</h1>
       <p className="sous-titre">Paie complète 2026 (simulation pédagogique d'après les barèmes publiés) ou paie simplifiée. Les freelances ne sont pas payés par ce module.</p>
-      <p className="boutons"><Link href="/paie/dossiers">Dossiers de paie</Link><Link href="/paie/reglementaire">Paramètres de la paie complète</Link><Link href="/paie/parametres">Paramètres de la paie simplifiée</Link><Link href="/paie/masse">Masse salariale</Link></p>
+      <p className="boutons"><Link href="/paie/dossiers">Dossiers de paie</Link><Link href="/paie/retenues">Retenues sur salaire</Link><Link href="/paie/reglementaire">Paramètres de la paie complète</Link><Link href="/paie/parametres">Paramètres de la paie simplifiée</Link><Link href="/paie/masse">Masse salariale</Link></p>
       <h2>Périodes de paie</h2>
       {periodes.length === 0 ? <p className="sous-titre">Aucune période ouverte.</p> : (
         <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">

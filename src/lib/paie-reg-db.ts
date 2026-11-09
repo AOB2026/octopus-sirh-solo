@@ -11,6 +11,8 @@ import {
 } from "./paie-reglementaire";
 import { DOSSIER_PAR_DEFAUT, formaterIban, manquesDossier, verifierDossier, compacter, type DossierPaie } from "./paie-admin";
 import { genererBulletinRegPdf } from "./bulletin-reg-pdf";
+import { appliquerRetenues, type RetenueAppliquee } from "./paie-solde";
+import { enregistrerPrelevements, retenuesActives } from "./paie-retenues-db";
 
 const echec = (erreur: string): { ok: false; erreur: string } => ({ ok: false, erreur });
 const N = (v: unknown) => Number(v);
@@ -164,7 +166,7 @@ const lireVars = (v?: typeof paieVariablesReg.$inferSelect): VariablesSaisie => 
 export type Controle = { niveau: "erreur" | "avertissement"; message: string };
 export type LigneAgent = {
   c: typeof collaborateurs.$inferSelect; dossier: DossierPaie | null; categorie: SalarieReg["categorie"]; elements: ElementRecurrent[]; variables: VariablesSaisie;
-  resultat: ResultatReg; controles: Controle[]; netPrecedent: number | null;
+  resultat: ResultatReg; controles: Controle[]; netPrecedent: number | null; retenues: RetenueAppliquee[];
 };
 
 function controler(l: Omit<LigneAgent, "controles">, vars: VariablesSaisie, p: ParamReg): Controle[] {
@@ -208,6 +210,7 @@ export async function calculerPeriode(db: Db, idPeriode: number, param?: ParamRe
     .where(and(inArray(paieBulletins.idCollaborateur, ids), eq(paiePeriodes.statut, "validee"), or(lt(paiePeriodes.annee, periode.annee), and(eq(paiePeriodes.annee, periode.annee), lt(paiePeriodes.mois, periode.mois)))))
     .orderBy(asc(paiePeriodes.annee), asc(paiePeriodes.mois));
   for (const b of tous) netsPrec.set(b.id, N(b.net));
+  const actives = await retenuesActives(db, ids, fin);
 
   const lignes: LigneAgent[] = personnes.map((c) => {
     const dos = versDossier(dossiers.get(c.idCollaborateur));
@@ -223,8 +226,12 @@ export async function calculerPeriode(db: Db, idPeriode: number, param?: ParamRe
       abonnementTransport: dos?.abonnementTransport ?? 0, tickets: dos ? dos.titresRestaurant : categorie !== "stagiaire", soldeCp: N(c.soldeCp), soldeRtt: N(c.soldeRtt),
     };
     const cumuls: Cumuls = (dernierParPersonne.get(c.idCollaborateur)?.detail as { cumuls?: Cumuls } | null)?.cumuls ?? CUMULS_VIDES;
-    const resultat = calculerBulletinReg({ annee: periode.annee, mois: periode.mois, debut, fin, salarie, recurrents: elements, variables, cumuls }, p);
-    const base = { c, dossier: dos, categorie, elements, variables, resultat, netPrecedent: netsPrec.get(c.idCollaborateur) ?? null };
+    const entree = { annee: periode.annee, mois: periode.mois, debut, fin, salarie, recurrents: elements, variables, cumuls };
+    let resultat = calculerBulletinReg(entree, p);
+    // Retenues sur le net (acomptes, avances, saisies, pensions) : montants plafonnés selon le net disponible et la quotité saisissable
+    const retenues = appliquerRetenues(actives.get(c.idCollaborateur) ?? [], resultat.totaux.netAPayer);
+    if (retenues.length) resultat = calculerBulletinReg({ ...entree, variables: { ...variables, lignes: [...variables.lignes, ...retenues.map((x) => ({ nature: "retenue_nette" as NatureElement, libelle: x.libelle, montant: x.montant }))] } }, p);
+    const base = { c, dossier: dos, categorie, elements, variables, resultat, netPrecedent: netsPrec.get(c.idCollaborateur) ?? null, retenues };
     return { ...base, controles: controler(base, variables, p) };
   });
   return { periode, lignes };
@@ -340,6 +347,7 @@ export async function validerPeriodeReg(db: Db, a: Acteur, idPeriode: number): P
           brutTotal: String(t.brut), cotisationsSalariales: String(t.cotisationsSalariales), mutuelle: String(mut), netAPayer: String(t.netAPayer),
           cotisationsPatronales: String(t.cotisationsPatronales), coutEmployeur: String(t.coutEmployeur), idDocument: doc.id,
         });
+        await enregistrerPrelevements(tx, idPeriode, l.retenues);
       }
       await tx.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "paie_periode_validee", objet: String(idPeriode), detail: { bulletins: calc.lignes.length, moteur: "complet", avertissements } });
       return { ok: true as const, bulletins: calc.lignes.length, avertissements };

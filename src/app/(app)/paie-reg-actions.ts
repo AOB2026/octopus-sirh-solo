@@ -128,3 +128,49 @@ export async function changerEntreprisePaie(_: Etat, form: FormData): Promise<Et
   revalidatePath("/paie/reglementaire");
   return { ok: "Identité employeur enregistrée." };
 }
+
+// ───────────── Volet administratif (lot 26) ─────────────
+import { annulerRetenue, creerRetenue } from "@/lib/paie-retenues-db";
+import { genererDocumentFin, integrerSolde, type TypeDocFin } from "@/lib/paie-solde-db";
+import { getDateReference } from "@/lib/parametres";
+
+export async function creerRetenueAction(_: Etat, form: FormData): Promise<Etat> {
+  const s = await exigerRole("RH_ADMIN");
+  const m = texte(form.get("mensualite"));
+  const r = await creerRetenue(await getDb(), acteur(s), {
+    idCollaborateur: Number(form.get("idCollaborateur")), type: texte(form.get("type")), libelle: texte(form.get("libelle")), creancier: texte(form.get("creancier")),
+    reference: texte(form.get("reference")), montantTotal: nombre(form.get("montantTotal")), mensualite: m === "" ? null : nombre(m), dateDebut: texte(form.get("dateDebut")),
+  });
+  if (!r.ok) return { erreur: r.erreur };
+  revalidatePath("/paie/retenues");
+  return { ok: "Retenue enregistrée : elle sera prélevée sur les prochains bulletins." };
+}
+
+export async function annulerRetenueAction(_: Etat, form: FormData): Promise<Etat> {
+  const s = await exigerRole("RH_ADMIN");
+  const r = await annulerRetenue(await getDb(), acteur(s), Number(form.get("idRetenue")));
+  if (!r.ok) return { erreur: r.erreur };
+  revalidatePath("/paie/retenues");
+  return { ok: "Retenue annulée." };
+}
+
+function optionsSolde(form: FormData) {
+  return { payerRtt: form.get("payerRtt") === "1", preavisMois: nombre(form.get("preavisMois")), preavisEffectue: form.get("preavisEffectue") !== "0", cdiProposeFinCdd: form.get("cdi") === "1" };
+}
+export async function integrerSoldeAction(_: Etat, form: FormData): Promise<Etat> {
+  const s = await exigerRole("RH_ADMIN");
+  const id = Number(form.get("idCollaborateur"));
+  const r = await integrerSolde(await getDb(), acteur(s), id, Number(form.get("idPeriode")), optionsSolde(form));
+  if (!r.ok) return { erreur: r.erreur };
+  revalidatePath(`/paie/solde/${id}`);
+  return { ok: `${r.lignes} ligne${r.lignes > 1 ? "s" : ""} ajoutée${r.lignes > 1 ? "s" : ""} au bulletin (${r.total.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €). Vérifiez-les dans la saisie de la période.` };
+}
+export async function genererDocFinAction(_: Etat, form: FormData): Promise<Etat> {
+  const s = await exigerRole("RH_ADMIN");
+  const id = Number(form.get("idCollaborateur"));
+  const db = await getDb();
+  const r = await genererDocumentFin(db, acteur(s), id, texte(form.get("type")) as TypeDocFin, (await getDateReference(db)).date);
+  if (!r.ok) return { erreur: r.erreur };
+  revalidatePath(`/paie/solde/${id}`);
+  return { ok: "Document généré et archivé dans le dossier du collaborateur." };
+}
