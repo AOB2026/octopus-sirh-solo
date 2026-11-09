@@ -15,17 +15,18 @@ export default async function Paie() {
   return (
     <main>
       <h1>Paie</h1>
-      <p className="sous-titre">Simulation pédagogique : cotisations forfaitaires, non conformes à la législation réelle. Les freelances ne sont pas payés par ce module.</p>
-      <p className="boutons"><Link href="/paie/parametres">Paramètres de paie</Link><Link href="/paie/masse">Masse salariale</Link></p>
+      <p className="sous-titre">Paie complète 2026 (simulation pédagogique d'après les barèmes publiés) ou paie simplifiée. Les freelances ne sont pas payés par ce module.</p>
+      <p className="boutons"><Link href="/paie/dossiers">Dossiers de paie</Link><Link href="/paie/reglementaire">Paramètres de la paie complète</Link><Link href="/paie/parametres">Paramètres de la paie simplifiée</Link><Link href="/paie/masse">Masse salariale</Link></p>
       <h2>Périodes de paie</h2>
       {periodes.length === 0 ? <p className="sous-titre">Aucune période ouverte.</p> : (
         <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
           <table>
-            <thead><tr><th>Période</th><th>Statut</th><th></th></tr></thead>
+            <thead><tr><th>Période</th><th>Type</th><th>Statut</th><th></th></tr></thead>
             <tbody>
               {periodes.map((p) => (
                 <tr key={p.id}>
                   <td>{libelleMois(p.annee, p.mois)}</td>
+                  <td><span className={`badge ${p.moteur === "complet" ? "bleu" : "gris"}`}>{p.moteur === "complet" ? "Complète" : "Simplifiée"}</span></td>
                   <td><span className={`badge ${p.statut === "validee" ? "vert" : "orange"}`}>{p.statut === "validee" ? "Validée" : "En cours"}</span></td>
                   <td><Link href={`/paie/${p.id}`}>{p.statut === "validee" ? "Consulter" : "Préparer"}</Link></td>
                 </tr>

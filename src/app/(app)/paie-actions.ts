@@ -13,7 +13,8 @@ const nombre = (v: FormDataEntryValue | null) => { const s = String(v ?? "").tri
 
 export async function ouvrir(_: Etat, form: FormData): Promise<Etat> {
   const s = await exigerRole("RH_ADMIN");
-  const r = await ouvrirPeriode(await getDb(), acteur(s), Number(form.get("annee")), Number(form.get("mois")));
+  const moteur = form.get("moteur") === "simplifie" ? "simplifie" : "complet";
+  const r = await ouvrirPeriode(await getDb(), acteur(s), Number(form.get("annee")), Number(form.get("mois")), moteur);
   if (!r.ok) return { erreur: r.erreur };
   redirect(`/paie/${r.id}`);
 }

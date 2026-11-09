@@ -27,7 +27,7 @@ const texte = async (p) => (await p.locator('main').innerText()).replace(/\s+/g,
 
   // --- Ouverture de période (septembre puis octobre 2026)
   await rh.page.goto(BASE + '/paie');
-  await rh.page.selectOption('select[name=mois]', '9'); await rh.page.fill('input[name=annee]', '2026');
+  await rh.page.selectOption('select[name=mois]', '9'); await rh.page.selectOption('select[name=moteur]', 'simplifie'); await rh.page.fill('input[name=annee]', '2026');
   await rh.page.getByRole('button', { name: 'Ouvrir la période' }).click(); await rh.page.waitForURL(/\/paie\/\d+$/);
   const urlSept = rh.page.url();
   check('Période de septembre 2026 ouverte', /Paie de septembre 2026/.test(await rh.page.locator('h1').innerText()));
@@ -67,11 +67,11 @@ const texte = async (p) => (await p.locator('main').innerText()).replace(/\s+/g,
 
   // octobre : validation directe (pour la comparaison N / N-1)
   await rh.page.goto(BASE + '/paie');
-  await rh.page.selectOption('select[name=mois]', '10'); await rh.page.fill('input[name=annee]', '2026');
+  await rh.page.selectOption('select[name=mois]', '10'); await rh.page.selectOption('select[name=moteur]', 'simplifie'); await rh.page.fill('input[name=annee]', '2026');
   await rh.page.getByRole('button', { name: 'Ouvrir la période' }).click(); await rh.page.waitForURL(/\/paie\/\d+$/);
   await rh.page.getByRole('button', { name: 'Valider la période…' }).click(); await rh.page.getByRole('button', { name: 'Confirmer la validation' }).click();
   await rh.page.getByText(/bulletins générés et archivés/).waitFor();
-  await rh.page.goto(BASE + '/paie'); await rh.page.selectOption('select[name=mois]', '10');
+  await rh.page.goto(BASE + '/paie'); await rh.page.selectOption('select[name=mois]', '10'); await rh.page.selectOption('select[name=moteur]', 'simplifie');
   await rh.page.getByRole('button', { name: 'Ouvrir la période' }).click(); await rh.page.waitForSelector('main .erreur');
   check('Période en double refusée', /existe déjà/.test(await rh.page.locator('main .erreur').innerText()));
 

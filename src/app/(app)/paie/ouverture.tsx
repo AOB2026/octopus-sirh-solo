@@ -12,6 +12,12 @@ export function FormulaireOuverture({ annee, mois }: { annee: number; mois: numb
         <label>Mois<select name="mois" defaultValue={mois}>{MOIS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select></label>
         <label>Année<input type="number" name="annee" defaultValue={annee} min={2000} max={2100} /></label>
       </div>
+      <label>Type de paie
+        <select name="moteur" defaultValue="complet">
+          <option value="complet">Paie complète 2026</option>
+          <option value="simplifie">Paie simplifiée (forfaitaire)</option>
+        </select>
+      </label>
       {etat.erreur && <p className="erreur" role="alert">{etat.erreur}</p>}
       <button type="submit" disabled={enCours}>Ouvrir la période</button>
     </form>

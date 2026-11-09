@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { exigerRole } from "@/lib/session";
 import { getDb } from "@/db";
-import { paieBulletins } from "@/db/schema";
+import { paieBulletins, paiePeriodes } from "@/db/schema";
 import { preparation } from "@/lib/paie-db";
 import { libelleMois } from "@/lib/paie";
 import { LigneVariables, ActionsPeriode } from "./composants";
+import { PeriodeComplete } from "./page-complete";
 
 const eur = (v: unknown) => Number(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -16,6 +17,8 @@ export default async function Periode({ params, searchParams }: { params: Promis
   const { valide } = await searchParams;
   if (!Number.isInteger(id)) notFound();
   const db = await getDb();
+  const [per] = await db.select().from(paiePeriodes).where(eq(paiePeriodes.id, id));
+  if (per?.moteur === "complet") return <PeriodeComplete id={id} valide={valide} />;
   const prep = await preparation(db, id);
   if (!prep) notFound();
   const { periode: p, lignes } = prep;

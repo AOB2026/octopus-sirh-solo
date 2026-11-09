@@ -353,3 +353,13 @@ tbody tr:hover td { background: var(--surface-2); }
 [data-theme="dark"] .calendrier .evt.rh { background: #5a3a05; color: #fde68a; }
 .carte-chaleur th[scope="row"] { text-align: left; white-space: nowrap; }
 .carte-chaleur td { text-align: center; min-width: 44px; }
+
+/* Paie complète (lot 25) */
+.liste-controles { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
+.synthese { display: grid; gap: .15rem; max-width: 640px; margin: .5rem 0; }
+.synthese > div { display: flex; justify-content: space-between; gap: 1rem; padding: .2rem 0; border-bottom: 1px solid var(--bord); }
+.synthese .total { font-size: 1.1rem; border-bottom: 2px solid var(--accent); }
+.synthese dt, .synthese dd { margin: 0; }
+.cartes-kpi { display: flex; flex-wrap: wrap; gap: .75rem; margin: .75rem 0; }
+.cartes-kpi .carte { min-width: 150px; }
+select { max-width: 100%; }
