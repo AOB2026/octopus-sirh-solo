@@ -406,3 +406,19 @@ export const modelesCourrier = pgTable("modeles_courrier", {
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
   modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ============================== Démarches RH en libre-service (lot 17) ============================== */
+
+/** Demande administrative d'un collaborateur : attestation (générée par les RH en un clic) ou demande libre avec réponse. */
+export const demandesAdmin = pgTable("demandes_admin", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  type: text("type").notNull(), // attestation_travail | attestation_salaire | autre
+  commentaire: text("commentaire"),
+  statut: text("statut").notNull().default("soumise"), // soumise | traitee | refusee | annulee
+  reponse: text("reponse"), // réponse ou motif de refus
+  idDocument: integer("id_document").references(() => documents.id),
+  idTraitant: integer("id_traitant").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  traiteLe: timestamp("traite_le", { withTimezone: true }),
+});

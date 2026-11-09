@@ -181,3 +181,7 @@ Consultation du journal d'audit : synthèse (événements 24 h / 7 j, connexions
 ## Lot 16 — Accessibilité et affichage mobile
 
 Audit automatisé avec axe-core (WCAG 2.1 A et AA) sur 56 combinaisons page × profil × format (bureau 1 280 px, mobile 375 px) : `node tests/e2e/audit-a11y.js` (option `--strict` pour échouer au premier écart). Corrections : lien d'évitement « Aller au contenu » ; contrastes (pastille de compteur, éléments en attente du calendrier sans transparence) ; bouton de menu mobile nommé ; tableaux défilants atteignables au clavier (`tabindex`, région nommée) ; organigramme repliable au clavier sans contrôles imbriqués ; cibles tactiles de 44 px minimum sur écran tactile ; respect de `prefers-reduced-motion` ; thème sombre vérifié. Aucun débordement horizontal de page en mobile. Test automatisé : `tests/e2e/lot16.js`.
+
+## Lot 17 — Démarches RH en libre-service (`/demandes`, tous profils)
+
+Un collaborateur demande une attestation de travail, une attestation de salaire ou adresse une demande libre aux RH. Les RH voient une file « À traiter » (compteur dans le menu et notification) et, en un clic, génèrent l'attestation (PDF archivé dans le dossier et téléchargeable par le demandeur), répondent ou refusent avec un motif. Le demandeur est notifié et suit l'état de ses demandes ; il peut annuler une demande en attente (2 demandes en attente maximum par type). Chacun ne voit que ses propres demandes ; les RH voient toutes. Migration 0012, actions tracées dans le journal d'activité.

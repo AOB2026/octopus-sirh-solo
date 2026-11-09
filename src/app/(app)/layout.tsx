@@ -8,6 +8,7 @@ import { compterNonLues } from "@/lib/notifications-db";
 import { alertesHabilitations, listerInscriptions } from "@/lib/formation-db";
 import { compterNouveaux } from "@/lib/recrutement-db";
 import { entretiensATraiter } from "@/lib/performance-db";
+import { compterDemandesATraiter } from "@/lib/demandes-admin-db";
 import { Icone } from "@/components/icones";
 import { BasculeTheme } from "@/components/bascule-theme";
 import { MenuLien } from "@/components/menu-lien";
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 const LIBELLE = { RH_ADMIN: "Administrateur RH", MANAGER: "Manager", COLLABORATEUR: "Collaborateur" } as const;
 
-type Entree = { href: string; libelle: string; icone: string; roles?: Role[]; pastille?: boolean; compteur?: "formation" | "recrutement" | "performance" };
+type Entree = { href: string; libelle: string; icone: string; roles?: Role[]; pastille?: boolean; compteur?: "formation" | "recrutement" | "performance" | "demandes" };
 type Groupe = { titre: string; entrees: Entree[] };
 
 function menu(role: Role): Groupe[] {
@@ -26,6 +27,7 @@ function menu(role: Role): Groupe[] {
       { href: "/accueil", libelle: "Accueil", icone: "accueil" },
       { href: "/collaborateurs", libelle: role === "COLLABORATEUR" ? "Mon dossier" : "Collaborateurs", icone: "personnes" },
       { href: "/absences", libelle: "Absences", icone: "absences" },
+      { href: "/demandes", libelle: "Démarches RH", icone: "dossier", compteur: "demandes" },
       { href: "/calendrier", libelle: "Calendrier", icone: "calendrier" },
       { href: "/organigramme", libelle: "Organigramme", icone: "organigramme" },
     ] },
@@ -67,6 +69,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
   const nbRecrutement = await compterNouveaux(db, acteurF);
   const trait = await entretiensATraiter(db, acteurF);
   const nbPerformance = trait.aConduire.length + trait.aSigner.length;
+  const nbDemandes = await compterDemandesATraiter(db, acteurF);
   const initiales = `${s.prenom[0] ?? ""}${s.nom[0] ?? ""}`.toUpperCase() || "?";
   return (
     <div className="app">
@@ -85,6 +88,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
                   {e.pastille && nbAlertes > 0 && <span className="pastille" aria-label={`${nbAlertes} à traiter`}>{nbAlertes}</span>}
                   {e.compteur === "performance" && nbPerformance > 0 && <span className="compteur-menu" aria-label={`${nbPerformance} à traiter`}>{nbPerformance}</span>}
                   {e.compteur === "recrutement" && nbRecrutement > 0 && <span className="compteur-menu" aria-label={`${nbRecrutement} nouvelle${nbRecrutement > 1 ? "s" : ""} candidature${nbRecrutement > 1 ? "s" : ""}`}>{nbRecrutement}</span>}
+                  {e.compteur === "demandes" && nbDemandes > 0 && <span className="compteur-menu" aria-label={`${nbDemandes} demande${nbDemandes > 1 ? "s" : ""} à traiter`}>{nbDemandes}</span>}
                   {e.compteur === "formation" && nbFormation > 0 && <span className="compteur-menu" aria-label={`${nbFormation} à traiter`}>{nbFormation}</span>}
                 </MenuLien>
               ))}

@@ -85,6 +85,13 @@
       "when": 1794207545777,
       "tag": "0011_chief_phalanx",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794210008488,
+      "tag": "0012_tan_viper",
+      "breakpoints": true
     }
   ]
 }
