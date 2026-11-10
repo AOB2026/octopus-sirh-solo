@@ -1,3 +1,4 @@
+import { getGuichetUrl } from "@/lib/api-robot";
 import Link from "next/link";
 import { exigerSession, type Role } from "@/lib/session";
 import { getDb } from "@/db";
@@ -73,6 +74,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
   const trait = await entretiensATraiter(db, acteurF);
   const nbPerformance = trait.aConduire.length + trait.aSigner.length;
   const nbDemandes = await compterDemandesATraiter(db, acteurF);
+  const guichetUrl = await getGuichetUrl(db);
   const initiales = `${s.prenom[0] ?? ""}${s.nom[0] ?? ""}`.toUpperCase() || "?";
   return (
     <div className="app">
@@ -99,6 +101,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
           ))}
         </nav>
         <div className="lateral-pied">
+          {guichetUrl && <><a href={guichetUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", fontWeight: 600 }}>Guichet RH (demandes) ↗</a><br /><br /></>}
           Octopus · SIRH pédagogique<br />Convention IDCC 2216 · données fictives
         </div>
       </aside>

@@ -1,4 +1,5 @@
-# Blueprint Render : service web + base PostgreSQL. À vérifier au moment du déploiement (offres et limites gratuites susceptibles d'évoluer).
+# Blueprint Render : SIRH + Guichet RH (outil de tickets et robot) + base PostgreSQL.
+# À vérifier au moment du déploiement (offres et limites gratuites susceptibles d'évoluer).
 services:
   - type: web
     name: octopus-sirh
@@ -16,6 +17,30 @@ services:
         sync: false
       - key: ENFORCE_PASSWORD_CHANGE
         value: "true"
+      - key: NODE_VERSION
+        value: "22"
+      # Clé partagée avec le Guichet RH et son robot (accès limité aux points d'entrée /api/robot/v1).
+      - key: ROBOT_API_KEY
+        generateValue: true
+  # Guichet RH : application indépendante (dossier guichet/), reliée au SIRH uniquement par ses points d'entrée.
+  # Ses tables vivent dans un schéma PostgreSQL séparé (« guichet ») : l'offre gratuite ne permet qu'une seule base.
+  - type: web
+    name: octopus-guichet
+    runtime: node
+    plan: free
+    rootDir: guichet
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: GUICHET_DATABASE_URL
+        fromDatabase: { name: octopus-db, property: connectionString }
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ROBOT_API_KEY
+        fromService: { type: web, name: octopus-sirh, envVarKey: ROBOT_API_KEY }
+      - key: SIRH_URL
+        value: https://octopus-sirh.onrender.com
       - key: NODE_VERSION
         value: "22"
 databases:

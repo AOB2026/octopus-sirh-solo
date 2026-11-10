@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { clesApi, collaborateurs, journalAudit, robotExecutions, utilisateurs } from "@/db/schema";
+import { clesApi, collaborateurs, journalAudit, parametres, robotExecutions, utilisateurs } from "@/db/schema";
 import { verifierMotDePasse } from "./password";
 import { compteVerrouille } from "./compte-db";
 import { getDateReference } from "./parametres";
@@ -104,4 +104,21 @@ export async function referentiel(db: Db, idUtilisateur: number) {
     dateReference: date, utilisateur: await profil(db, u), cycles,
     collaborateurs: visibles.map((c) => ({ id: c.idCollaborateur, nom: c.nom, prenom: c.prenom, service: c.codeService, contrat: c.typeContrat, tauxTemps: Number(c.tauxTempsTravail), cycle: enVigueur.get(c.idCollaborateur)?.code ?? null })),
   };
+}
+
+// ───────────── Adresse du Guichet RH ─────────────
+const CLE_GUICHET = "guichet_url";
+const urlValide = (u: string) => { try { const x = new URL(u); return (x.protocol === "https:" || x.hostname === "localhost" || x.hostname === "127.0.0.1") && u.length < 200 ? x.origin : null; } catch { return null; } };
+/** Adresse publique du Guichet : variable TICKETS_URL si elle existe, sinon l'adresse que le Guichet a annoncée lors d'un appel authentifié. */
+export async function getGuichetUrl(db: Db): Promise<string | null> {
+  if (process.env.TICKETS_URL) return urlValide(process.env.TICKETS_URL);
+  const [p] = await db.select().from(parametres).where(eq(parametres.cle, CLE_GUICHET));
+  return typeof p?.valeur === "string" ? urlValide(p.valeur) : null;
+}
+export async function annoncerGuichet(db: Db, annonce: string | null): Promise<void> {
+  const u = annonce ? urlValide(annonce) : null;
+  if (!u) return;
+  const [p] = await db.select().from(parametres).where(eq(parametres.cle, CLE_GUICHET));
+  if (p?.valeur === u) return;
+  await db.insert(parametres).values({ cle: CLE_GUICHET, valeur: u }).onConflictDoUpdate({ target: parametres.cle, set: { valeur: u } });
 }

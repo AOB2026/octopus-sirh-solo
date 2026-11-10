@@ -1,5 +1,5 @@
 import { getDb } from "@/db";
-import { tropDAppels, verifierCle, type CleVerifiee, type Portee } from "@/lib/api-robot";
+import { annoncerGuichet, tropDAppels, verifierCle, type CleVerifiee, type Portee } from "@/lib/api-robot";
 import type { Db } from "@/db/connect";
 
 export const json = (corps: unknown, status = 200) => Response.json(corps, { status, headers: { "Cache-Control": "no-store" } });
@@ -10,6 +10,7 @@ export async function garde(req: Request, portee: Portee): Promise<{ db: Db; cle
   const cle = await verifierCle(db, req.headers.get("authorization"), portee);
   if (!cle) return json({ ok: false, erreur: "Clé d'accès absente, invalide ou sans le droit nécessaire." }, 401);
   if (tropDAppels(cle.nom)) return json({ ok: false, erreur: "Trop d'appels : réessayez dans une minute." }, 429);
+  await annoncerGuichet(db, req.headers.get("x-guichet-url")); // le Guichet annonce son adresse : le SIRH peut afficher un lien vers lui
   return { db, cle };
 }
 export async function corpsJson(req: Request): Promise<Record<string, unknown> | null> {

@@ -8,6 +8,7 @@ import { ajouterJours, frDate, semaineDe } from "@/lib/gta";
 import { GrilleCycle } from "@/components/grille-cycle";
 import { FormulaireAction } from "@/components/formulaire-action";
 import { affecterCycleAction } from "../cycles-actions";
+import { getGuichetUrl } from "@/lib/api-robot";
 
 export const dynamic = "force-dynamic";
 const ORIGINE: Record<string, string> = { initial: "Initial", manuel: "Saisie RH", robot: "Robot" };
@@ -29,7 +30,7 @@ export default async function Cycles({ searchParams }: { searchParams: Promise<{
   const filtre = sp.service && services.includes(sp.service) ? sp.service : "";
   const lignes = filtre ? tableau.filter((t) => t.service === filtre) : tableau;
   const cycles = s.role === "RH_ADMIN" ? await listerCycles(db, { actifsSeulement: true }) : [];
-  const guichet = process.env.TICKETS_URL;
+  const guichet = await getGuichetUrl(db);
   return (
     <main>
       <h1>Cycles horaires</h1>

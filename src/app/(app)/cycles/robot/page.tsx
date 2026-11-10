@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { exigerRole } from "@/lib/session";
 import { getDb } from "@/db";
-import { PORTEES, dernieresExecutions, listerCles } from "@/lib/api-robot";
+import { PORTEES, dernieresExecutions, getGuichetUrl, listerCles } from "@/lib/api-robot";
 import { FormulaireAction } from "@/components/formulaire-action";
 import { creerCleAction, revoquerCleAction } from "../../cycles-actions";
 
@@ -13,7 +13,7 @@ export default async function Robot() {
   await exigerRole("RH_ADMIN");
   const db = await getDb();
   const cles = await listerCles(db), execs = await dernieresExecutions(db, 60);
-  const guichet = process.env.TICKETS_URL;
+  const guichet = await getGuichetUrl(db);
   const nb = (s: string) => execs.filter((e) => e.statut === s).length;
   return (
     <main>
