@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { importerGtaComplet, validerComplet } from "../../paie-reg-actions";
+import { importerGtaComplet, importerVariablesAction, validerComplet } from "../../paie-reg-actions";
 import { FormulaireAction } from "@/components/formulaire-action";
 
 export function ActionsPeriodeComplete({ idPeriode, bloquants }: { idPeriode: number; bloquants: number }) {
@@ -11,6 +11,12 @@ export function ActionsPeriodeComplete({ idPeriode, bloquants }: { idPeriode: nu
         <h3>Absences (GTA)</h3>
         <p className="sous-titre">Importe les absences non rémunérées et les arrêts maladie validés du mois (jours de carence et jours indemnisés calculés). Remplace les valeurs saisies pour les personnes concernées.</p>
         <input type="hidden" name="idPeriode" value={idPeriode} />
+      </FormulaireAction>
+      <FormulaireAction action={importerVariablesAction} bouton="Importer le fichier" secondaire>
+        <h3>Import en masse</h3>
+        <p className="sous-titre">Heures supplémentaires, absences, primes et frais de tous les salariés en un seul fichier. <a href={`/api/paie/modele-variables?periode=${idPeriode}`}>Télécharger le modèle (CSV)</a>, le remplir dans un tableur, puis l'importer. Une cellule vide ne change rien ; à la moindre anomalie, rien n'est importé.</p>
+        <input type="hidden" name="idPeriode" value={idPeriode} />
+        <label>Fichier rempli<input type="file" name="fichier" accept=".csv,text/csv" required /></label>
       </FormulaireAction>
       <FormulaireAction action={validerComplet} bouton="Confirmer la validation" afficherBouton={confirmer}>
         <h3>Valider la période</h3>

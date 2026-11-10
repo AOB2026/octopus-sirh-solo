@@ -562,3 +562,30 @@ export const robotExecutions = pgTable("robot_executions", {
   detail: jsonb("detail"),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Congés acquis à chaque paie validée (lot 32). Valeurs exactes ; le solde du collaborateur est crédité sans dérive d'arrondi. */
+export const congesAcquisitions = pgTable("conges_acquisitions", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  idPeriode: integer("id_periode").notNull().references(() => paiePeriodes.id),
+  cp: numeric("cp", { precision: 6, scale: 2 }).notNull(),
+  rtt: numeric("rtt", { precision: 6, scale: 2 }).notNull(),
+  cpCredite: numeric("cp_credite", { precision: 6, scale: 1 }).notNull(),
+  rttCredite: numeric("rtt_credite", { precision: 6, scale: 1 }).notNull(),
+}, (t) => [uniqueIndex("conges_acq_cle").on(t.idCollaborateur, t.idPeriode)]);
+
+/** Bulletins rectificatifs (lot 32) : trace de chaque « annule et remplace » avec l'ancien bulletin et les écarts. */
+export const paieRectifications = pgTable("paie_rectifications", {
+  id: serial("id").primaryKey(),
+  idPeriode: integer("id_periode").notNull().references(() => paiePeriodes.id),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  numero: integer("numero").notNull(),
+  motif: text("motif").notNull(),
+  ancienDetail: jsonb("ancien_detail").notNull(),
+  idDocumentAncien: integer("id_document_ancien"),
+  ecartBrut: numeric("ecart_brut", { precision: 10, scale: 2 }).notNull(),
+  ecartNet: numeric("ecart_net", { precision: 10, scale: 2 }).notNull(),
+  ecartCout: numeric("ecart_cout", { precision: 10, scale: 2 }).notNull(),
+  idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});

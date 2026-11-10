@@ -174,3 +174,20 @@ export async function genererDocFinAction(_: Etat, form: FormData): Promise<Etat
   revalidatePath(`/paie/solde/${id}`);
   return { ok: "Document généré et archivé dans le dossier du collaborateur." };
 }
+
+// ───────────── Import en masse (lot 32) ─────────────
+import { importerVariables } from "@/lib/paie-reg-db";
+
+export async function importerVariablesAction(_: Etat, form: FormData): Promise<Etat> {
+  const s = await exigerRole("RH_ADMIN");
+  const id = Number(form.get("idPeriode")), f = form.get("fichier");
+  if (!(f instanceof File) || f.size === 0) return { erreur: "Choisissez le fichier CSV rempli." };
+  if (f.size > 500_000) return { erreur: "Le fichier dépasse 500 Ko." };
+  const octets = new Uint8Array(await f.arrayBuffer());
+  let texte: string;
+  try { texte = new TextDecoder("utf-8", { fatal: true }).decode(octets); } catch { texte = new TextDecoder("windows-1252").decode(octets); } // fichiers enregistrés par Excel
+  const r = await importerVariables(await getDb(), acteur(s), id, texte);
+  if (!r.ok) return { erreur: `Rien n'a été importé. ${r.erreurs.slice(0, 8).join(" ")}${r.erreurs.length > 8 ? ` … et ${r.erreurs.length - 8} autre(s) anomalie(s).` : ""}` };
+  revalidatePath(`/paie/${id}`);
+  return { ok: `${r.importes} salarié${r.importes > 1 ? "s" : ""} mis à jour. Les bulletins concernés sont recalculés et à vérifier.` };
+}

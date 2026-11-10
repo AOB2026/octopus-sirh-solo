@@ -37,7 +37,7 @@ export function recapCotisations(bs: BulletinEtat[]): { lignes: LigneRecap[]; pa
     }
   }
   const lignes = [...m.values()].map((x) => ({ ...x, base: r2(x.base), sal: r2(x.sal), pat: r2(x.pat), total: r2(x.sal + x.pat) }));
-  if (reduction.rgdu > 0) lignes.push({ organisme: "URSSAF", code: "RGDU", libelle: "Réduction générale dégressive unique", risque: "Réductions", base: 0, sal: 0, pat: -r2(reduction.rgdu), total: -r2(reduction.rgdu) });
+  if (reduction.rgdu !== 0) lignes.push({ organisme: "URSSAF", code: "RGDU", libelle: "Réduction générale dégressive unique", risque: "Réductions", base: 0, sal: 0, pat: -r2(reduction.rgdu), total: -r2(reduction.rgdu) });
   if (reduction.hs > 0) lignes.push({ organisme: "URSSAF", code: "DED_HS", libelle: "Déduction forfaitaire patronale sur heures supplémentaires", risque: "Réductions", base: 0, sal: 0, pat: -r2(reduction.hs), total: -r2(reduction.hs) });
   if (reduction.hsSal > 0) lignes.push({ organisme: "URSSAF", code: "RED_HS_SAL", libelle: "Réduction de cotisations salariales sur heures supplémentaires", risque: "Réductions", base: 0, sal: -r2(reduction.hsSal), pat: 0, total: -r2(reduction.hsSal) });
   lignes.sort((a, b) => a.organisme.localeCompare(b.organisme, "fr") || a.risque.localeCompare(b.risque, "fr") || a.code.localeCompare(b.code));

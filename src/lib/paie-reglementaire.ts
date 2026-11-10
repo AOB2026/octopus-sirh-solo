@@ -10,7 +10,7 @@ import { ancienneteEnMois, compterJoursOuvres } from "./gta";
  * prélèvement à la source (taux personnalisé ou grille neutre), net imposable, net social, cumuls annuels, coût employeur.
  *
  * Tous les taux sont des PARAMÈTRES (page « Paramètres de paie ») : ils sont figés dans la période à la validation.
- * Limites assumées : régularisation annuelle de la RGDU non gérée (calcul mensuel), assiettes spécifiques (forfait jours,
+ * Limites assumées : réduction générale régularisée progressivement sur le cumul annuel (pas de traitement des changements de taux en cours d'année), assiettes spécifiques (forfait jours,
  * VRP, intermittents, DOM) non gérées, taux de prévoyance et de mutuelle fictifs (à remplacer par ceux du contrat collectif).
  * Calcul en euros arrondis au centime à chaque ligne.
  */
@@ -43,7 +43,8 @@ export type ParamReg = {
   smicHoraireRgdu: number;        // valeur du SMIC retenue pour la RGDU (gelée en cours d'année)
   effectif50: boolean;            // 50 salariés et plus
   atmp: number;                   // taux d'accidents du travail propre à l'établissement
-  rgdu: { tmin: number; tdelta: number; puissance: number; actif: boolean };
+  rgdu: { tmin: number; tdelta: number; puissance: number; actif: boolean; regularisation?: "progressive" | "mensuelle" }; // progressive (défaut) : réduction recalculée chaque mois sur le cumul annuel
+  conges?: { acquisitionAuto: boolean; cpJoursParMois: number }; // acquisition des congés à la validation de la paie (2,08 jours ouvrés par mois par défaut)
   mutuelle: { cotisationMensuelle: number; partEmployeur: number };  // forfait mensuel par salarié, part employeur en %
   ticket: { valeur: number; partEmployeur: number; plafondExoneration: number };
   transportPct: number;           // prise en charge de l'abonnement de transports publics (50 % minimum)
@@ -158,9 +159,11 @@ export type SalarieReg = {
   abonnementTransport: number;    // € par mois
   tickets: boolean;
   soldeCp: number; soldeRtt: number;
+  heuresHebdoCycle?: number;      // durée hebdomadaire moyenne du cycle horaire (ouvre droit à RTT au-delà de 35 h)
 };
 
-export type Cumuls = { brut: number; netImposable: number; netAPayer: number; pas: number; heures: number; exoHs: number; coutEmployeur: number; cotisationsSalariales: number; cotisationsPatronales: number };
+export type Cumuls = { brut: number; netImposable: number; netAPayer: number; pas: number; heures: number; exoHs: number; coutEmployeur: number; cotisationsSalariales: number; cotisationsPatronales: number;
+  rgduAssiette?: number; rgduSmic?: number; rgduEligible?: number; rgduReduction?: number }; // suivi annuel de la réduction générale (régularisation progressive)
 export const CUMULS_VIDES: Cumuls = { brut: 0, netImposable: 0, netAPayer: 0, pas: 0, heures: 0, exoHs: 0, coutEmployeur: 0, cotisationsSalariales: 0, cotisationsPatronales: 0 };
 
 export type EntreeReg = {
@@ -183,7 +186,7 @@ export type ResultatReg = {
     coutEmployeur: number; heures: number; partEmployeurTickets: number; partEmployeurMutuelle: number; ticketsNombre: number; exoHsMois: number;
   };
   cumuls: Cumuls;       // cumuls annuels APRÈS ce bulletin
-  compteurs: { soldeCp: number; soldeRtt: number };
+  compteurs: { soldeCp: number; soldeRtt: number; cpAcquis?: number; rttAcquis?: number };
   alertes: string[];
 };
 
@@ -331,17 +334,33 @@ export function calculerBulletinReg(e: EntreeReg, p: ParamReg): ResultatReg {
   const deductionHsPat = r2(heuresHs * p.heuresSup.deductionForfaitaire);
 
   // réduction générale dégressive unique (RGDU)
+  // Mode progressif (défaut) : la réduction due depuis le début de l'année est recalculée sur les cumuls (rémunération, SMIC, cotisations),
+  // puis diminuée des réductions déjà appliquées. Le mois peut donc porter un complément ou une reprise : c'est la régularisation.
   let reductionRgdu = 0, coefficient = 0;
-  if (p.rgdu.actif && assiettePat > 0 && smicRef > 0 && s.categorie !== "stagiaire") {
+  const cu = e.cumuls;
+  let rgduAssiette = cu.rgduAssiette ?? 0, rgduSmic = cu.rgduSmic ?? 0, rgduEligible = cu.rgduEligible ?? 0;
+  if (p.rgdu.actif && s.categorie !== "stagiaire") {
+    const progressif = (p.rgdu.regularisation ?? "progressive") === "progressive";
     const smicAvecHs = smicRef + heuresHs * p.smicHoraireRgdu;
-    const rapport = (3 * smicAvecHs) / assiettePat;
-    if (rapport > 1) {
-      coefficient = Math.round((p.rgdu.tmin + p.rgdu.tdelta * Math.pow(0.5 * (rapport - 1), p.rgdu.puissance)) * 10000) / 10000;
-      coefficient = Math.min(coefficient, p.rgdu.tmin + p.rgdu.tdelta);
-      const eligible = cotisations.filter((c) => { const def = p.cotisations.find((x) => x.code === c.code); return def?.rgdu; }).reduce((a, c) => a + (c.code === "AT" ? Math.min(c.montantPat, r2(assiettePat * 0.0049)) : c.montantPat), 0);
-      reductionRgdu = r2(Math.min(coefficient * assiettePat, eligible));
+    const eligibleMois = cotisations.filter((c) => { const def = p.cotisations.find((x) => x.code === c.code); return def?.rgdu; }).reduce((a, c) => a + (c.code === "AT" ? Math.min(c.montantPat, r2(assiettePat * 0.0049)) : c.montantPat), 0);
+    const calc = (assiette: number, smic: number, eligible: number) => {
+      if (!(assiette > 0) || !(smic > 0)) return { coef: 0, reduction: 0 };
+      const rapport = (3 * smic) / assiette;
+      if (rapport <= 1) return { coef: 0, reduction: 0 };
+      const coef = Math.min(Math.round((p.rgdu.tmin + p.rgdu.tdelta * Math.pow(0.5 * (rapport - 1), p.rgdu.puissance)) * 10000) / 10000, p.rgdu.tmin + p.rgdu.tdelta);
+      return { coef, reduction: r2(Math.min(coef * assiette, eligible)) };
+    };
+    if (progressif) {
+      rgduAssiette = r2(rgduAssiette + assiettePat); rgduSmic = r2(rgduSmic + smicAvecHs); rgduEligible = r2(rgduEligible + eligibleMois);
+      const an = calc(rgduAssiette, rgduSmic, rgduEligible);
+      coefficient = an.coef;
+      reductionRgdu = r2(an.reduction - (cu.rgduReduction ?? 0));
+    } else {
+      const m = calc(assiettePat, smicAvecHs, eligibleMois);
+      coefficient = m.coef; reductionRgdu = m.reduction;
     }
   }
+  if (reductionRgdu < 0) alertes.push(`Régularisation de la réduction générale : ${r2(-reductionRgdu).toFixed(2).replace(".", ",")} € repris ce mois (la rémunération cumulée depuis janvier a augmenté par rapport au SMIC).`);
 
   const cotisSal = r2(cotisations.reduce((a, c) => a + c.montantSal, 0) - reductionHs);
   const cotisPatBrutes = r2(cotisations.reduce((a, c) => a + c.montantPat, 0));
@@ -390,10 +409,23 @@ export function calculerBulletinReg(e: EntreeReg, p: ParamReg): ResultatReg {
 
   const coutEmployeur = r2(brut + cotisPat + partEmpTicket + gainsNonSoumis);
 
+  // ── Acquisition des congés du mois (créditée au solde à la validation de la paie)
+  // Congés payés : 2,08 jours ouvrés par mois complet, au prorata de la présence ; l'absence non rémunérée n'en ouvre pas,
+  // l'arrêt maladie non professionnel en ouvre à hauteur de 80 % (2 jours ouvrables par mois au lieu de 2,5).
+  // RTT : heures du cycle au-delà de 35 h, converties en jours ; seuls les jours réellement travaillés en ouvrent.
+  const cg = p.conges ?? { acquisitionAuto: true, cpJoursParMois: 2.08 };
+  let cpAcquis = 0, rttAcquis = 0;
+  if (cg.acquisitionAuto && !stage && joursOuvresMois > 0) {
+    cpAcquis = r2((cg.cpJoursParMois * (joursPresence - jAbs - jMal + 0.8 * jMal)) / joursOuvresMois);
+    const h = s.heuresHebdoCycle ?? 0;
+    if (h > 35 && tauxTemps >= 1) rttAcquis = r2((((h - 35) * 52) / 12 / (h / 5)) * ((joursPresence - jAbs - jMal) / joursOuvresMois));
+  }
+
   const c = e.cumuls;
   const cumuls: Cumuls = {
     brut: r2(c.brut + brut), netImposable: r2(c.netImposable + netImposable), netAPayer: r2(c.netAPayer + netAPayer), pas: r2(c.pas + pas), heures: r2(c.heures + heures),
     exoHs: r2(c.exoHs + exoHsMois), coutEmployeur: r2(c.coutEmployeur + coutEmployeur), cotisationsSalariales: r2(c.cotisationsSalariales + cotisSal), cotisationsPatronales: r2(c.cotisationsPatronales + cotisPat),
+    rgduAssiette, rgduSmic, rgduEligible, rgduReduction: r2((c.rgduReduction ?? 0) + reductionRgdu),
   };
 
   return {
@@ -403,6 +435,6 @@ export function calculerBulletinReg(e: EntreeReg, p: ParamReg): ResultatReg {
       netAvantImpot, netImposable, netSocial, tauxPas, modePas: s.pas.mode, pas, retenuesApresImpot: r2(retenuesNettes), netAPayer, coutEmployeur, heures,
       partEmployeurTickets: partEmpTicket, partEmployeurMutuelle: mutPat, ticketsNombre, exoHsMois,
     },
-    cumuls, compteurs: { soldeCp: s.soldeCp, soldeRtt: s.soldeRtt }, alertes,
+    cumuls, compteurs: { soldeCp: s.soldeCp, soldeRtt: s.soldeRtt, cpAcquis, rttAcquis }, alertes,
   };
 }

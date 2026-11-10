@@ -14,7 +14,7 @@ npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de c
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
 npm test             # 135 tests automatiques (calculs, droits, base en mémoire)
-# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js, lot23.js à lot25.js (dans cet ordre ; 435 contrôles) ; audit-a11y.js pour l'accessibilité
+# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js, lot23.js à lot27.js (dans cet ordre ; 496 contrôles) ; audit-a11y.js pour l'accessibilité
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
 Santé de l'application : http://localhost:3000/api/health
@@ -239,3 +239,19 @@ Deux moteurs coexistent, choisis à l'ouverture de chaque période (`paie_period
 Les salariés reçoivent une notification à la validation de leur bulletin.
 
 Migrations 0014 et 0015 (additives). Tests : `tests/paie-reglementaire.test.ts`, `paie-reg-db.test.ts`, `paie-solde.test.ts`, `paie-retenues-db.test.ts`, `paie-etats.test.ts` ; e2e `lot23.js` (25), `lot24.js` (10), `lot25.js` (16).
+
+## Lots 29 à 31 — Cycles horaires, Guichet RH et robot
+
+**Cycles horaires (SIRH, `/cycles`)** : un cycle est une suite de 1 à 12 semaines types (jours, heures, pause) qui se répète. Neuf cycles sont fournis (bureau 35 h et 39 h, équipes du matin, de l'après-midi, alternées, de nuit, magasin avec samedi, temps partiels 80 % et 50 %). Chaque cycle est contrôlé à la création : 10 h par jour, 48 h par semaine et 44 h en moyenne, 11 h de repos entre deux journées, pause de 20 minutes au-delà de 6 h, 6 jours consécutifs au plus ; alertes pour le dimanche, la nuit et le temps partiel de moins de 24 h. Un changement de cycle est daté, historisé, contrôlé (durée du contrat, temps partiel sans avenant, salariés mineurs, stagiaires, dates) et appliqué en tout ou rien pour plusieurs personnes. Chaque salarié voit son cycle et ses horaires des deux prochaines semaines ; le manager voit son équipe ; les RH saisissent, annulent et définissent les cycles. À la première mise en service, chaque salarié reçoit le cycle correspondant à son contrat.
+
+**Accès des applications tierces (`/api/robot/v1`, `/cycles/robot`)** : clés à droits limités (authentification, lecture du référentiel, changement de cycle), conservées sous forme d'empreinte, révocables ; journal de chaque appel ; mode simulation ; une même référence de ticket n'est jamais appliquée deux fois ; rétroactivité limitée à 31 jours pour le robot.
+
+**Guichet RH et robot (`guichet/`)** : application indépendante décrite dans `guichet/README.md`. Elle se déploie comme un second service (voir `render.yaml`) et annonce son adresse au SIRH, qui affiche alors un lien vers elle.
+
+Migration 0016 (additive). Tests : `tests/cycles.test.ts`, `tests/cycles-db.test.ts`, `guichet/tests/guichet.test.ts` ; e2e `lot26.js` (30) et `lot27.js` (31, les deux applications ensemble).
+
+## Lot 32 — Compléments de paie
+
+**Import en masse des variables du mois** (fichier CSV, modèle téléchargeable depuis la page de paie, contrôle ligne par ligne avant application). **Bulletin rectificatif** : un bulletin validé peut être rectifié avec motif, l'ancien PDF est conservé et marqué « annulé et remplacé », le salarié est notifié (refus si un bulletin postérieur est déjà validé). **RGDU régularisée sur l'année** (cumul annuel, reprise en cas de hausse de salaire ; paramètre `rgdu.regularisation`, « progressive » par défaut). **Acquisition automatique des congés** : 2,08 jours de CP par mois (80 % en maladie, rien en absence non rémunérée) et RTT calculés à partir des heures du cycle au-delà de 35 h, crédités à la validation du bulletin.
+
+Migration 0017 (additive). Test : `tests/paie-import.test.ts`. Limites : pas encore de test e2e dédié à l'import ni d'écran de saisie du rectificatif (fonction `rectifierBulletin` disponible côté serveur).

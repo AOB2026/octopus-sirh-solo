@@ -43,7 +43,7 @@ export function ApercuBulletin({ r }: { r: ResultatReg }) {
               </>
             ))}
             {t.reductionHsSalariale > 0 && <tr><td>Réduction de cotisations salariales sur heures supplémentaires</td><td></td><td></td><td>-{eur(t.reductionHsSalariale)}</td><td></td><td></td></tr>}
-            {t.reductionRgdu > 0 && <tr><td>Réduction générale dégressive unique (coef. {nb(t.coefficientRgdu)})</td><td></td><td></td><td></td><td></td><td>-{eur(t.reductionRgdu)}</td></tr>}
+            {t.reductionRgdu !== 0 && <tr><td>{t.reductionRgdu < 0 ? "Régularisation de la réduction générale (reprise)" : "Réduction générale dégressive unique"} (coef. {nb(t.coefficientRgdu)})</td><td></td><td></td><td></td><td></td><td>{t.reductionRgdu > 0 ? "-" : "+"}{eur(Math.abs(t.reductionRgdu))}</td></tr>}
             {t.deductionHsPatronale > 0 && <tr><td>Déduction forfaitaire patronale sur heures supplémentaires</td><td></td><td></td><td></td><td></td><td>-{eur(t.deductionHsPatronale)}</td></tr>}
             <tr><th scope="row" colSpan={3}>Total</th><th>{eur(t.cotisationsSalariales)}</th><td></td><th>{eur(t.cotisationsPatronales)}</th></tr>
           </tbody>
@@ -61,6 +61,7 @@ export function ApercuBulletin({ r }: { r: ResultatReg }) {
         <div><dt>Net imposable</dt><dd>{eur(t.netImposable)}</dd></div>
         <div><dt>Montant net social</dt><dd>{eur(t.netSocial)}</dd></div>
         <div><dt>Coût total employeur</dt><dd>{eur(t.coutEmployeur)}</dd></div>
+        {(r.compteurs.cpAcquis ?? 0) > 0 && <div><dt>Congés acquis ce mois</dt><dd>{nb(r.compteurs.cpAcquis ?? 0)} j de congés payés{(r.compteurs.rttAcquis ?? 0) > 0 ? ` · ${nb(r.compteurs.rttAcquis ?? 0)} j de RTT` : ""}</dd></div>}
       </dl>
     </div>
   );

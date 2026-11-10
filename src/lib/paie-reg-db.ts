@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { collaborateurs, demandesAbsence, documents, journalAudit, paieBulletins, paieDossiers, paieElements, paiePeriodes, paieVariablesReg, parametres } from "@/db/schema";
+import { collaborateurs, congesAcquisitions, demandesAbsence, documents, journalAudit, paieBulletins, paieDossiers, paieElements, paiePeriodes, paieRectifications, paieRetenues, paieRetenuesPrelevements, paieVariablesReg, parametres } from "@/db/schema";
 import { ajouterJours, compterJoursOuvres, joursOuvresDansBornes } from "./gta";
 import type { Acteur, Resultat } from "./gta-db";
 import { getEntreprise } from "./parametres";
@@ -11,7 +11,9 @@ import {
 } from "./paie-reglementaire";
 import { DOSSIER_PAR_DEFAUT, formaterIban, manquesDossier, verifierDossier, compacter, type DossierPaie } from "./paie-admin";
 import { genererBulletinRegPdf } from "./bulletin-reg-pdf";
-import { appliquerRetenues, type RetenueAppliquee } from "./paie-solde";
+import { appliquerRetenues, type RetenueActive, type RetenueAppliquee } from "./paie-solde";
+import { COLONNES_IMPORT, lireImportVariables } from "./paie-import";
+import { cyclesEnVigueur } from "./cycles-db";
 import { enregistrerPrelevements, retenuesActives } from "./paie-retenues-db";
 
 const echec = (erreur: string): { ok: false; erreur: string } => ({ ok: false, erreur });
@@ -186,7 +188,7 @@ function controler(l: Omit<LigneAgent, "controles">, vars: VariablesSaisie, p: P
 }
 
 /** Calcule tous les bulletins d'une période (aperçu avant validation, ou base de la validation). */
-export async function calculerPeriode(db: Db, idPeriode: number, param?: ParamReg, filtre?: number[]): Promise<{ periode: typeof paiePeriodes.$inferSelect; lignes: LigneAgent[] } | null> {
+export async function calculerPeriode(db: Db, idPeriode: number, param?: ParamReg, filtre?: number[], opts: { retenuesFigees?: Map<number, RetenueActive[]>; variables?: Map<number, VariablesSaisie> } = {}): Promise<{ periode: typeof paiePeriodes.$inferSelect; lignes: LigneAgent[] } | null> {
   const [periode] = await db.select().from(paiePeriodes).where(eq(paiePeriodes.id, idPeriode));
   if (!periode) return null;
   const p = param ?? await getParamReg(db);
@@ -210,20 +212,21 @@ export async function calculerPeriode(db: Db, idPeriode: number, param?: ParamRe
     .where(and(inArray(paieBulletins.idCollaborateur, ids), eq(paiePeriodes.statut, "validee"), or(lt(paiePeriodes.annee, periode.annee), and(eq(paiePeriodes.annee, periode.annee), lt(paiePeriodes.mois, periode.mois)))))
     .orderBy(asc(paiePeriodes.annee), asc(paiePeriodes.mois));
   for (const b of tous) netsPrec.set(b.id, N(b.net));
-  const actives = await retenuesActives(db, ids, fin);
+  const actives = opts.retenuesFigees ?? await retenuesActives(db, ids, fin);
+  const cyclesH = await cyclesEnVigueur(db, ids, fin);
 
   const lignes: LigneAgent[] = personnes.map((c) => {
     const dos = versDossier(dossiers.get(c.idCollaborateur));
     const categorie = (dos?.categorie as SalarieReg["categorie"]) || categorieDe(c.typeContrat, c.niveauClassification);
     const elements: ElementRecurrent[] = els.filter((e) => e.idCollaborateur === c.idCollaborateur).map((e) => ({ code: `REC${e.id}`, libelle: e.libelle, nature: e.nature as NatureElement, mode: e.mode as ElementRecurrent["mode"], valeur: N(e.valeur) }));
-    const variables = lireVars(vars.get(c.idCollaborateur));
+    const variables = opts.variables?.get(c.idCollaborateur) ?? lireVars(vars.get(c.idCollaborateur));
     const defautSansMutuelle = categorie === "apprenti" || categorie === "stagiaire";
     const salarie: SalarieReg = {
       id: c.idCollaborateur, categorie, typeContrat: c.typeContrat, salaireBase: N(c.salaireBrutMensuel), tauxTemps: N(c.tauxTempsTravail),
       dateEmbauche: c.dateEmbauche, dateFinContrat: c.dateFinContrat, dateSortie: c.dateSortie,
       mutuelle: dos ? dos.mutuelle : defautSansMutuelle ? "dispense" : "affilie", prevoyance: dos ? dos.prevoyance : true,
       pas: dos ? { mode: dos.pasMode, taux: dos.pasTaux } : { mode: "neutre", taux: 0 },
-      abonnementTransport: dos?.abonnementTransport ?? 0, tickets: dos ? dos.titresRestaurant : categorie !== "stagiaire", soldeCp: N(c.soldeCp), soldeRtt: N(c.soldeRtt),
+      abonnementTransport: dos?.abonnementTransport ?? 0, tickets: dos ? dos.titresRestaurant : categorie !== "stagiaire", soldeCp: N(c.soldeCp), soldeRtt: N(c.soldeRtt), heuresHebdoCycle: cyclesH.get(c.idCollaborateur)?.heures,
     };
     const cumuls: Cumuls = (dernierParPersonne.get(c.idCollaborateur)?.detail as { cumuls?: Cumuls } | null)?.cumuls ?? CUMULS_VIDES;
     const entree = { annee: periode.annee, mois: periode.mois, debut, fin, salarie, recurrents: elements, variables, cumuls };
@@ -242,6 +245,25 @@ export async function ouvrirPeriodeComplete(db: Db, a: Acteur, annee: number, mo
   return ouvrirPeriode(db, a, annee, mois, "complet");
 }
 
+/** Contrôle de cohérence des variables d'un bulletin (bornes selon le mois). Renvoie le message d'erreur, ou null. */
+function erreurVariables(p: { annee: number; mois: number }, v: VariablesSaisie): string | null {
+  const dans = (x: number, min: number, max: number) => Number.isFinite(x) && x >= min && x <= max;
+  const jo = compterJoursOuvres(premierJour(p.annee, p.mois), dernierJour(p.annee, p.mois));
+  const jc = new Date(Date.UTC(p.annee, p.mois, 0)).getUTCDate();
+  if (!dans(v.hs25, 0, 200) || !dans(v.hs50, 0, 200) || !dans(v.hc10, 0, 200) || !dans(v.hc25, 0, 200)) return ("Heures supplémentaires ou complémentaires : entre 0 et 200.");
+  if (!dans(v.absNonRemJours, 0, jo)) return (`Jours d'absence non rémunérée : entre 0 et ${jo} (jours ouvrés du mois).`);
+  if (!dans(v.maladie.joursOuvres, 0, jo)) return (`Jours ouvrés d'absence maladie : entre 0 et ${jo}.`);
+  if (!dans(v.maladie.joursIndemnises, 0, jc) || !dans(v.maladie.joursCarence, 0, jc)) return (`Jours d'arrêt maladie : entre 0 et ${jc} (jours calendaires du mois).`);
+  if (v.maladie.maintienPct !== null && !dans(v.maladie.maintienPct, 0, 100)) return ("Taux de maintien de salaire : entre 0 et 100 %.");
+  if (v.lignes.length > 20) return ("20 lignes ponctuelles au maximum par bulletin.");
+  for (const l of v.lignes) {
+    if (!NATURES.includes(l.nature)) return ("Nature de ligne inconnue.");
+    if (!l.libelle.trim()) return ("Chaque ligne ponctuelle doit avoir un libellé.");
+    if (!dans(l.montant, 0.01, 1_000_000)) return (`Montant invalide pour « ${l.libelle} ».`);
+  }
+  return null;
+}
+
 export async function enregistrerVariablesReg(db: Db, a: Acteur, idPeriode: number, idCollaborateur: number, v: VariablesSaisie): Promise<Resultat> {
   if (!rh(a)) return echec("Action non autorisée.");
   const [p] = await db.select().from(paiePeriodes).where(eq(paiePeriodes.id, idPeriode));
@@ -250,20 +272,8 @@ export async function enregistrerVariablesReg(db: Db, a: Acteur, idPeriode: numb
   if (p.statut !== "en_cours") return echec("Cette période est validée : les variables ne sont plus modifiables.");
   const payables = await personnesPayablesReg(db, p.annee, p.mois);
   if (!payables.some((c) => c.idCollaborateur === idCollaborateur)) return echec("Ce collaborateur n'est pas payé sur cette période.");
-  const dans = (x: number, min: number, max: number) => Number.isFinite(x) && x >= min && x <= max;
-  const jo = compterJoursOuvres(premierJour(p.annee, p.mois), dernierJour(p.annee, p.mois));
-  const jc = new Date(Date.UTC(p.annee, p.mois, 0)).getUTCDate();
-  if (!dans(v.hs25, 0, 200) || !dans(v.hs50, 0, 200) || !dans(v.hc10, 0, 200) || !dans(v.hc25, 0, 200)) return echec("Heures supplémentaires ou complémentaires : entre 0 et 200.");
-  if (!dans(v.absNonRemJours, 0, jo)) return echec(`Jours d'absence non rémunérée : entre 0 et ${jo} (jours ouvrés du mois).`);
-  if (!dans(v.maladie.joursOuvres, 0, jo)) return echec(`Jours ouvrés d'absence maladie : entre 0 et ${jo}.`);
-  if (!dans(v.maladie.joursIndemnises, 0, jc) || !dans(v.maladie.joursCarence, 0, jc)) return echec(`Jours d'arrêt maladie : entre 0 et ${jc} (jours calendaires du mois).`);
-  if (v.maladie.maintienPct !== null && !dans(v.maladie.maintienPct, 0, 100)) return echec("Taux de maintien de salaire : entre 0 et 100 %.");
-  if (v.lignes.length > 20) return echec("20 lignes ponctuelles au maximum par bulletin.");
-  for (const l of v.lignes) {
-    if (!NATURES.includes(l.nature)) return echec("Nature de ligne inconnue.");
-    if (!l.libelle.trim()) return echec("Chaque ligne ponctuelle doit avoir un libellé.");
-    if (!dans(l.montant, 0.01, 1_000_000)) return echec(`Montant invalide pour « ${l.libelle} ».`);
-  }
+  const errV = erreurVariables(p, v);
+  if (errV) return echec(errV);
   const val = {
     idPeriode, idCollaborateur, hs25: String(v.hs25), hs50: String(v.hs50), hc10: String(v.hc10), hc25: String(v.hc25), absNonRemJours: String(v.absNonRemJours),
     maladieJoursOuvres: String(v.maladie.joursOuvres), maladieJoursIndemnises: String(v.maladie.joursIndemnises), maladieCarence: String(v.maladie.joursCarence),
@@ -348,6 +358,7 @@ export async function validerPeriodeReg(db: Db, a: Acteur, idPeriode: number): P
           cotisationsPatronales: String(t.cotisationsPatronales), coutEmployeur: String(t.coutEmployeur), idDocument: doc.id,
         });
         await enregistrerPrelevements(tx, idPeriode, l.retenues);
+        await crediterConges(tx as unknown as Db, idPeriode, c.idCollaborateur, r.compteurs.cpAcquis ?? 0, r.compteurs.rttAcquis ?? 0);
       }
       await tx.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "paie_periode_validee", objet: String(idPeriode), detail: { bulletins: calc.lignes.length, moteur: "complet", avertissements } });
       return { ok: true as const, bulletins: calc.lignes.length, avertissements };
@@ -365,6 +376,161 @@ export async function validerPeriodeReg(db: Db, a: Acteur, idPeriode: number): P
     if (e instanceof Erreur) return echec(e.message);
     throw e;
   }
+}
+
+// ───────────── Acquisition des congés (lot 32) ─────────────
+const r1 = (x: number) => Math.round(x * 10) / 10;
+/**
+ * Crédite le solde de congés du collaborateur des droits acquis sur le bulletin validé.
+ * Les droits exacts (2,08 j…) sont conservés ; le solde (au dixième de jour) est crédité de la différence entre les cumuls arrondis, sans dérive.
+ */
+async function crediterConges(tx: Db, idPeriode: number, id: number, cp: number, rtt: number) {
+  if (!(cp > 0) && !(rtt > 0)) return;
+  const [avant] = await tx.select({ cp: sql<string>`coalesce(sum(${congesAcquisitions.cp}), 0)`, rtt: sql<string>`coalesce(sum(${congesAcquisitions.rtt}), 0)` }).from(congesAcquisitions).where(eq(congesAcquisitions.idCollaborateur, id));
+  const cpC = r1(r1(N(avant.cp) + cp) - r1(N(avant.cp))), rttC = r1(r1(N(avant.rtt) + rtt) - r1(N(avant.rtt)));
+  await tx.insert(congesAcquisitions).values({ idCollaborateur: id, idPeriode, cp: String(cp), rtt: String(rtt), cpCredite: String(cpC), rttCredite: String(rttC) });
+  if (cpC !== 0 || rttC !== 0) await tx.update(collaborateurs).set({ soldeCp: sql`${collaborateurs.soldeCp} + ${String(cpC)}::numeric`, soldeRtt: sql`${collaborateurs.soldeRtt} + ${String(rttC)}::numeric` }).where(eq(collaborateurs.idCollaborateur, id));
+}
+
+// ───────────── Import en masse des variables (lot 32) ─────────────
+/** Modèle CSV de la période : une ligne par salarié payé, colonnes prêtes à remplir. */
+export async function modeleImport(db: Db, a: Acteur, idPeriode: number): Promise<string | null> {
+  if (!rh(a)) return null;
+  const [p] = await db.select().from(paiePeriodes).where(eq(paiePeriodes.id, idPeriode));
+  if (!p || p.moteur !== "complet") return null;
+  const l = await personnesPayablesReg(db, p.annee, p.mois);
+  const q = (x: string) => `"${x.replace(/"/g, '""')}"`;
+  return "\ufeff" + [COLONNES_IMPORT.join(";"), ...l.map((c) => [c.idCollaborateur, q(c.nom), q(c.prenom), "", "", "", "", "", "", "", "", ""].join(";"))].join("\r\n") + "\r\n";
+}
+
+/**
+ * Importe un fichier de variables. Tout ou rien : à la moindre erreur, rien n'est enregistré et la liste des anomalies est rendue.
+ * Une cellule vide conserve la valeur déjà saisie ; une prime ou des frais de même libellé remplacent la ligne existante (réimporter le même fichier ne double rien).
+ */
+export async function importerVariables(db: Db, a: Acteur, idPeriode: number, texte: string): Promise<{ ok: true; importes: number } | { ok: false; erreurs: string[] }> {
+  if (!rh(a)) return { ok: false, erreurs: ["Action non autorisée."] };
+  const [p] = await db.select().from(paiePeriodes).where(eq(paiePeriodes.id, idPeriode));
+  if (!p || p.moteur !== "complet") return { ok: false, erreurs: ["Période de paie complète introuvable."] };
+  if (p.statut !== "en_cours") return { ok: false, erreurs: ["Cette période est validée : l'import n'est plus possible."] };
+  const lu = lireImportVariables(texte);
+  const erreurs = [...lu.erreurs];
+  const payables = new Map((await personnesPayablesReg(db, p.annee, p.mois)).map((c) => [c.idCollaborateur, c]));
+  for (const l of lu.lignes) if (!payables.has(l.matricule)) erreurs.push(`Ligne ${l.ligne} : le matricule ${l.matricule} n'est pas payé sur cette période.`);
+  if (erreurs.length === 0 && lu.lignes.length === 0) erreurs.push("Aucune valeur à importer : toutes les lignes sont vides.");
+  if (erreurs.length) return { ok: false, erreurs };
+  const existants = new Map((await db.select().from(paieVariablesReg).where(eq(paieVariablesReg.idPeriode, idPeriode))).map((v) => [v.idCollaborateur, v]));
+  class Arret extends Error {}
+  try {
+    await db.transaction(async (tx) => {
+      for (const l of lu.lignes) {
+        const v = lireVars(existants.get(l.matricule));
+        const lignes = [...v.lignes];
+        const poser = (nature: NatureElement, e: { libelle: string; montant: number } | null) => {
+          if (!e) return;
+          const i = lignes.findIndex((x) => x.nature === nature && x.libelle.toLowerCase() === e.libelle.toLowerCase());
+          if (i >= 0) lignes[i] = { nature, ...e }; else lignes.push({ nature, ...e });
+        };
+        poser("gain_soumis", l.prime); poser("gain_non_soumis", l.frais);
+        const r = await enregistrerVariablesReg(tx as unknown as Db, a, idPeriode, l.matricule, {
+          ...v, hs25: l.hs25 ?? v.hs25, hs50: l.hs50 ?? v.hs50, hc10: l.hc10 ?? v.hc10, hc25: l.hc25 ?? v.hc25, absNonRemJours: l.absNonRem ?? v.absNonRemJours, lignes, verifie: false,
+        });
+        if (!r.ok) { const c = payables.get(l.matricule)!; erreurs.push(`Ligne ${l.ligne} (${c.prenom} ${c.nom}) : ${r.erreur}`); }
+      }
+      if (erreurs.length) throw new Arret();
+      await tx.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "paie_variables_importees", objet: String(idPeriode), detail: { lignes: lu.lignes.length } });
+    });
+  } catch (e) {
+    if (e instanceof Arret) return { ok: false, erreurs };
+    throw e;
+  }
+  return { ok: true, importes: lu.lignes.length };
+}
+
+// ───────────── Bulletin rectificatif (lot 32) ─────────────
+export type RectificationLigne = { id: number; numero: number; motif: string; ecartBrut: number; ecartNet: number; ecartCout: number; creeLe: Date; idDocumentAncien: number | null; idCollaborateur: number };
+export async function rectificationsDe(db: Db, a: Acteur, idPeriode: number, idCollaborateur?: number): Promise<RectificationLigne[]> {
+  if (!rh(a)) return [];
+  const l = await db.select().from(paieRectifications).where(and(eq(paieRectifications.idPeriode, idPeriode), idCollaborateur ? eq(paieRectifications.idCollaborateur, idCollaborateur) : undefined)).orderBy(asc(paieRectifications.id));
+  return l.map((x) => ({ id: x.id, numero: x.numero, motif: x.motif, ecartBrut: N(x.ecartBrut), ecartNet: N(x.ecartNet), ecartCout: N(x.ecartCout), creeLe: x.creeLe, idDocumentAncien: x.idDocumentAncien, idCollaborateur: x.idCollaborateur }));
+}
+
+/**
+ * Émet un bulletin rectificatif (« annule et remplace ») pour un bulletin déjà validé : les variables corrigées sont recalculées
+ * avec les paramètres figés à la validation, l'ancien bulletin est conservé et marqué annulé, les écarts sont tracés.
+ * Possible seulement sur le dernier bulletin validé de la personne : au-delà, les cumuls des mois suivants seraient faux
+ * et la correction doit passer par une ligne de régularisation sur la paie en cours.
+ */
+export async function rectifierBulletin(db: Db, a: Acteur, idPeriode: number, idCollaborateur: number, v: VariablesSaisie, motif: string): Promise<Resultat<{ numero: number; ecartNet: number; ecartBrut: number }>> {
+  if (!rh(a)) return echec("Action non autorisée.");
+  const m = motif.trim().slice(0, 300);
+  if (m.length < 5) return echec("Indiquez le motif de la rectification (5 caractères au moins).");
+  const [p] = await db.select().from(paiePeriodes).where(eq(paiePeriodes.id, idPeriode));
+  if (!p || p.moteur !== "complet") return echec("Période de paie complète introuvable.");
+  if (p.statut !== "validee") return echec("Cette période n'est pas validée : corrigez simplement la saisie.");
+  const [b] = await db.select().from(paieBulletins).where(and(eq(paieBulletins.idPeriode, idPeriode), eq(paieBulletins.idCollaborateur, idCollaborateur)));
+  if (!b) return echec("Aucun bulletin pour ce collaborateur sur cette période.");
+  const [plusRecent] = await db.select({ annee: paiePeriodes.annee, mois: paiePeriodes.mois }).from(paieBulletins).innerJoin(paiePeriodes, eq(paiePeriodes.id, paieBulletins.idPeriode))
+    .where(and(eq(paieBulletins.idCollaborateur, idCollaborateur), eq(paiePeriodes.statut, "validee"), or(gt(paiePeriodes.annee, p.annee), and(eq(paiePeriodes.annee, p.annee), gt(paiePeriodes.mois, p.mois))))).limit(1);
+  if (plusRecent) return echec(`Un bulletin plus récent est déjà validé (${libelleMois(plusRecent.annee, plusRecent.mois)}) : la correction doit passer par une ligne de régularisation sur la paie en cours, pas par un bulletin rectificatif.`);
+  const errV = erreurVariables(p, v);
+  if (errV) return echec(errV);
+  const fige = p.parametres as { param?: ParamReg; emp?: EntreprisePaie } | null;
+  const param = fige?.param ?? await getParamReg(db), emp = fige?.emp ?? await getEntreprisePaie(db);
+  // Retenues sur le net : on reprend exactement ce qui a été prélevé à la validation (jamais de second prélèvement)
+  const prel = await db.select({ id: paieRetenues.id, type: paieRetenues.type, libelle: paieRetenues.libelle, montant: paieRetenuesPrelevements.montant }).from(paieRetenuesPrelevements)
+    .innerJoin(paieRetenues, eq(paieRetenues.id, paieRetenuesPrelevements.idRetenue)).where(and(eq(paieRetenuesPrelevements.idPeriode, idPeriode), eq(paieRetenues.idCollaborateur, idCollaborateur)));
+  const figees = new Map([[idCollaborateur, prel.map((x) => ({ id: x.id, type: x.type as RetenueActive["type"], libelle: x.libelle, mensualite: N(x.montant), reste: N(x.montant) }))]]);
+  const calc = await calculerPeriode(db, idPeriode, param, [idCollaborateur], { retenuesFigees: figees, variables: new Map([[idCollaborateur, v]]) });
+  const l = calc?.lignes[0];
+  if (!l) return echec("Ce collaborateur n'est plus payable sur cette période.");
+  const bloquants = l.controles.filter((c) => c.niveau === "erreur");
+  if (bloquants.length) return echec(`Rectification impossible : ${bloquants.map((c) => c.message).join(" ; ")}`);
+  const ancien = b.detail as ResultatReg, r = l.resultat, t = r.totaux, c = l.c;
+  const ecart = (x: number, y: number) => Math.round((x - y) * 100) / 100;
+  const ecartBrut = ecart(t.brut, ancien.totaux.brut), ecartNet = ecart(t.netAPayer, ancien.totaux.netAPayer), ecartCout = ecart(t.coutEmployeur, ancien.totaux.coutEmployeur);
+  if (JSON.stringify(ancien.remuneration) === JSON.stringify(r.remuneration) && JSON.stringify(ancien.netLignes) === JSON.stringify(r.netLignes) && ecartNet === 0 && ecartCout === 0) return echec("Aucune différence avec le bulletin actuel : rien à rectifier.");
+  const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(paieRectifications).where(and(eq(paieRectifications.idPeriode, idPeriode), eq(paieRectifications.idCollaborateur, idCollaborateur)));
+  const numero = Number(n) + 1;
+  const entreprise = await getEntreprise(db);
+  const debut = premierJour(p.annee, p.mois), fin = dernierJour(p.annee, p.mois);
+  const pdf = Buffer.from(await genererBulletinRegPdf({
+    libellePeriode: `${libelleMois(p.annee, p.mois)} - rectificatif n° ${numero} (annule et remplace)`, debut, fin, idCollaborateur, prenom: c.prenom, nom: c.nom, poste: c.intitulePoste, classification: c.niveauClassification,
+    typeContrat: c.typeContrat, service: c.codeService, dateEmbauche: c.dateEmbauche, categorie: l.categorie, tauxTemps: N(c.tauxTempsTravail), numeroSecu: l.dossier?.numeroSecu ?? "",
+    iban: l.dossier?.iban ?? "", modePaiement: l.dossier?.modePaiement ?? "virement", resultat: r,
+  }, entreprise, emp));
+  await db.transaction(async (tx) => {
+    if (b.idDocument) {
+      const [d] = await tx.select({ nom: documents.nomFichier }).from(documents).where(eq(documents.id, b.idDocument));
+      if (d && !/annulé/.test(d.nom)) await tx.update(documents).set({ nomFichier: d.nom.replace(/\.pdf$/i, "") + " (annulé et remplacé).pdf" }).where(eq(documents.id, b.idDocument));
+    }
+    const [doc] = await tx.insert(documents).values({
+      idCollaborateur, categorie: "Bulletin de paie", nomFichier: `Bulletin ${p.annee}-${String(p.mois).padStart(2, "0")} - ${c.prenom} ${c.nom} - rectificatif ${numero}.pdf`.replace(/[\\/"]/g, "_"),
+      typeMime: "application/pdf", tailleOctets: pdf.length, contenu: pdf, genere: true, idDeposant: a.idUtilisateur,
+    }).returning({ id: documents.id });
+    await tx.insert(paieRectifications).values({ idPeriode, idCollaborateur, numero, motif: m, ancienDetail: ancien, idDocumentAncien: b.idDocument, ecartBrut: String(ecartBrut), ecartNet: String(ecartNet), ecartCout: String(ecartCout), idUtilisateur: a.idUtilisateur });
+    const mut = r.cotisations.find((x) => x.code === "MUTUELLE")?.montantSal ?? 0;
+    await tx.update(paieBulletins).set({ detail: r, brutTotal: String(t.brut), cotisationsSalariales: String(t.cotisationsSalariales), mutuelle: String(mut), netAPayer: String(t.netAPayer), cotisationsPatronales: String(t.cotisationsPatronales), coutEmployeur: String(t.coutEmployeur), idDocument: doc.id }).where(eq(paieBulletins.id, b.id));
+    const val = {
+      idPeriode, idCollaborateur, hs25: String(v.hs25), hs50: String(v.hs50), hc10: String(v.hc10), hc25: String(v.hc25), absNonRemJours: String(v.absNonRemJours),
+      maladieJoursOuvres: String(v.maladie.joursOuvres), maladieJoursIndemnises: String(v.maladie.joursIndemnises), maladieCarence: String(v.maladie.joursCarence),
+      maladieMaintienPct: v.maladie.maintienPct === null ? null : String(v.maladie.maintienPct),
+      lignes: v.lignes.map((x) => ({ nature: x.nature, libelle: x.libelle.trim().slice(0, 80), montant: x.montant })), verifie: true, commentaire: v.commentaire.trim().slice(0, 300) || null,
+    };
+    await tx.insert(paieVariablesReg).values(val).onConflictDoUpdate({ target: [paieVariablesReg.idPeriode, paieVariablesReg.idCollaborateur], set: val });
+    // Congés acquis : ajustés de l'écart (une absence corrigée change les droits du mois)
+    const [acq] = await tx.select().from(congesAcquisitions).where(and(eq(congesAcquisitions.idPeriode, idPeriode), eq(congesAcquisitions.idCollaborateur, idCollaborateur)));
+    if (acq) {
+      const dCp = r1((r.compteurs.cpAcquis ?? 0) - N(acq.cp)), dRtt = r1((r.compteurs.rttAcquis ?? 0) - N(acq.rtt));
+      await tx.update(congesAcquisitions).set({ cp: String(r.compteurs.cpAcquis ?? 0), rtt: String(r.compteurs.rttAcquis ?? 0), cpCredite: String(r1(N(acq.cpCredite) + dCp)), rttCredite: String(r1(N(acq.rttCredite) + dRtt)) }).where(eq(congesAcquisitions.id, acq.id));
+      if (dCp !== 0 || dRtt !== 0) await tx.update(collaborateurs).set({ soldeCp: sql`${collaborateurs.soldeCp} + ${String(dCp)}::numeric`, soldeRtt: sql`${collaborateurs.soldeRtt} + ${String(dRtt)}::numeric` }).where(eq(collaborateurs.idCollaborateur, idCollaborateur));
+    }
+    await tx.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "paie_bulletin_rectifie", objet: String(idCollaborateur), detail: { idPeriode, numero, ecartBrut, ecartNet } });
+  });
+  try {
+    const { notifier, utilisateursDeCollaborateurs } = await import("./notifications-db");
+    await notifier(db, await utilisateursDeCollaborateurs(db, [idCollaborateur]), { titre: `Votre bulletin de ${libelleMois(p.annee, p.mois)} a été rectifié`, message: "Un bulletin rectificatif remplace le précédent dans votre dossier.", lien: `/collaborateurs/${idCollaborateur}` });
+  } catch { /* sans effet */ }
+  return { ok: true, numero, ecartNet, ecartBrut };
 }
 
 export { formaterIban, ajouterJours };

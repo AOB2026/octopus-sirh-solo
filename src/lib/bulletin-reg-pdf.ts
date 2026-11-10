@@ -100,7 +100,7 @@ export async function genererBulletinRegPdf(d: DonneesBulletinReg, e: Entreprise
     }
   }
   if (t.reductionHsSalariale > 0) { besoin(12); txt("Réduction de cotisations salariales sur heures supplémentaires", M + 9, y, { size: 7.5, max: 215 }); txt(sgn(-t.reductionHsSalariale), X.ms, y, { size: 7.5, droite: true }); y -= 10.5; }
-  if (t.reductionRgdu > 0) { besoin(12); txt(`Réduction générale dégressive unique (coefficient ${nb(t.coefficientRgdu)})`, M + 9, y, { size: 7.5, max: 215 }); txt(sgn(-t.reductionRgdu), X.mp, y, { size: 7.5, droite: true }); y -= 10.5; }
+  if (t.reductionRgdu !== 0) { besoin(12); txt(`${t.reductionRgdu < 0 ? "Régularisation de la réduction générale (reprise)" : "Réduction générale dégressive unique"} (coefficient ${nb(t.coefficientRgdu)})`, M + 9, y, { size: 7.5, max: 215 }); txt(sgn(-t.reductionRgdu), X.mp, y, { size: 7.5, droite: true }); y -= 10.5; }
   if (t.deductionHsPatronale > 0) { besoin(12); txt("Déduction forfaitaire patronale sur heures supplémentaires", M + 9, y, { size: 7.5, max: 215 }); txt(sgn(-t.deductionHsPatronale), X.mp, y, { size: 7.5, droite: true }); y -= 10.5; }
   besoin(18); trait(y + 7, 0.6, bleu);
   txt("TOTAL DES COTISATIONS ET CONTRIBUTIONS", M + 5, y, { bold: true, size: 8 }); txt(euros(t.cotisationsSalariales), X.ms, y, { bold: true, size: 8, droite: true }); txt(euros(t.cotisationsPatronales), X.mp, y, { bold: true, size: 8, droite: true });
@@ -134,7 +134,7 @@ export async function genererBulletinRegPdf(d: DonneesBulletinReg, e: Entreprise
   inf("Heures rémunérées du mois", nb(t.heures), M, y - 21); inf("Plafond de la Sécurité sociale du mois", euros(t.plafondEffectif), M, y - 31.5);
   txt("Charge employeur et compteurs", col2, y0, { bold: true, size: 8, color: bleu });
   inf("Coût total employeur", euros(t.coutEmployeur), col2, y); inf("Cotisations patronales (après réductions)", euros(t.cotisationsPatronales), col2, y - 10.5);
-  inf("Titres-restaurant, part employeur", `${euros(t.partEmployeurTickets)} (${t.ticketsNombre} titres)`, col2, y - 21); inf("Congés payés / RTT restants", `${nb(r.compteurs.soldeCp)} j / ${nb(r.compteurs.soldeRtt)} j`, col2, y - 31.5);
+  inf("Titres-restaurant, part employeur", `${euros(t.partEmployeurTickets)} (${t.ticketsNombre} titres)`, col2, y - 21); inf("Congés payés / RTT restants", `${nb(r.compteurs.soldeCp)} j / ${nb(r.compteurs.soldeRtt)} j${(r.compteurs.cpAcquis ?? 0) > 0 ? ` (+${nb(r.compteurs.cpAcquis ?? 0)}${(r.compteurs.rttAcquis ?? 0) > 0 ? ` / +${nb(r.compteurs.rttAcquis ?? 0)}` : ""} acquis)` : ""}`, col2, y - 31.5);
   y -= 46;
 
   // ── Cumuls annuels
