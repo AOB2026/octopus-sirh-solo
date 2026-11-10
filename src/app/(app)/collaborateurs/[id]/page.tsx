@@ -14,6 +14,12 @@ import { TYPES_DOCUMENT } from "@/lib/documents-pdf";
 import { supprimer } from "../../adp-actions";
 import { FormulairesDocuments } from "./documents";
 import { bulletinsDe } from "@/lib/paie-db";
+import { affectationsDe } from "@/lib/cycles-db";
+import { fmtHeures } from "@/lib/cycles";
+import { frDate } from "@/lib/gta";
+import { GrilleCycle } from "@/components/grille-cycle";
+import { FormulaireAction } from "@/components/formulaire-action";
+import { annulerAffectationAction } from "../../cycles-actions";
 import { libelleMois } from "@/lib/paie";
 import { CourbeNet } from "@/components/graphiques";
 import { ageEnAnnees, ancienneteEnMois, libelleAnciennete } from "@/lib/gta";
@@ -43,6 +49,8 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
   const acteur = { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role };
   const docs = await listerDocuments(db, acteur, c.idCollaborateur);
   const bulletins = await bulletinsDe(db, acteur, c.idCollaborateur, 12);
+  const cyclesH = await affectationsDe(db, acteur, c.idCollaborateur);
+  const cycleCourant = cyclesH.find((x) => x.dateDebut <= ref.date && (!x.dateFin || x.dateFin >= ref.date)) ?? null;
   const eur = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const depart = c.dateSortie ? await checklistDepart(db, acteur, c.idCollaborateur) : [];
   const visites = await historiqueVisites(db, acteur, c.idCollaborateur);
@@ -162,6 +170,24 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
           </div>
           <h3 style={{ marginTop: 16 }}>Évolution du salaire net</h3>
           <CourbeNet titre={`Évolution du salaire net de ${c.prenom} ${c.nom}`} points={[...bulletins].reverse().map((b) => ({ libelle: `${String(b.mois).padStart(2, "0")}/${String(b.annee).slice(2)}`, net: b.net }))} />
+        </>
+      )}
+      {cyclesH.length > 0 && (
+        <>
+          <h2>Cycle horaire</h2>
+          {cycleCourant ? <><p><strong>{cycleCourant.libelle}</strong> <span className="badge bleu">{cycleCourant.code}</span> · {fmtHeures(cycleCourant.heures)} par semaine en moyenne · depuis le {frDate(cycleCourant.dateDebut)}</p><GrilleCycle semaines={cycleCourant.semaines} titre="Cycle horaire en vigueur" /></> : <p className="sous-titre">Aucun cycle en vigueur à la date du jour.</p>}
+          <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Historique des cycles (défilement horizontal possible)">
+            <table>
+              <thead><tr><th>Cycle</th><th>Du</th><th>Au</th><th>Motif</th><th>Origine</th><th></th></tr></thead>
+              <tbody>
+                {cyclesH.map((x, i) => (
+                  <tr key={x.id}><td>{x.libelle} <span className="badge bleu">{x.code}</span></td><td>{frDate(x.dateDebut)}</td><td>{x.dateFin ? frDate(x.dateFin) : "en cours"}</td><td>{x.motif}</td>
+                    <td><span className={`badge ${x.origine === "robot" ? "vert" : "gris"}`}>{x.origine === "robot" ? "Robot" : x.origine === "initial" ? "Initial" : "Saisie RH"}{x.reference ? ` · ${x.reference}` : ""}</span></td>
+                    <td>{s.role === "RH_ADMIN" && i === 0 && cyclesH.length > 1 && <FormulaireAction action={annulerAffectationAction} bouton="Annuler ce changement" secondaire className="formulaire-ligne"><input type="hidden" name="idAffectation" value={x.id} /></FormulaireAction>}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
       {voitDocuments && (

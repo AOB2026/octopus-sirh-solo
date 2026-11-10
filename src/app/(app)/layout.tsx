@@ -27,6 +27,7 @@ function menu(role: Role): Groupe[] {
       { href: "/accueil", libelle: "Accueil", icone: "accueil" },
       { href: "/collaborateurs", libelle: role === "COLLABORATEUR" ? "Mon dossier" : "Collaborateurs", icone: "personnes" },
       { href: "/absences", libelle: "Absences", icone: "absences" },
+      { href: "/cycles", libelle: role === "COLLABORATEUR" ? "Mon cycle horaire" : "Cycles horaires", icone: "calendrier" },
       { href: "/demandes", libelle: "Démarches RH", icone: "dossier", compteur: "demandes" },
       { href: "/calendrier", libelle: "Calendrier", icone: "calendrier" },
       { href: "/organigramme", libelle: "Organigramme", icone: "organigramme" },

@@ -7,6 +7,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { collaborateurs, demandesAbsence } from "../src/db/schema";
 import { getDateReference } from "../src/lib/parametres";
 import { assurerModelesDefaut } from "../src/lib/courriers-db";
+import { assurerAffectationsInitiales, assurerCyclesDefaut } from "../src/lib/cycles-db";
 import { chargerDemoAbsences } from "../src/lib/demo/absences";
 import { chargerDemoFormation } from "../src/lib/demo/formation";
 import { chargerDemoRecrutement } from "../src/lib/demo/recrutement";
@@ -41,6 +42,7 @@ async function main() {
   if (process.env.DEMO_DATA !== "false") { const r = await chargerDemoRecrutement(db as never, ref); if (r.charge) console.log("Recrutement de démonstration chargé."); }
   if (process.env.DEMO_DATA !== "false") { const r = await chargerDemoPerformance(db as never, ref); if (r.charge) console.log("Performance de démonstration chargée."); }
   { const n = await assurerModelesDefaut(db as never); if (n) console.log(`Modèles de courriers créés : ${n}.`); }
+  { const n = await assurerCyclesDefaut(db as never), m = await assurerAffectationsInitiales(db as never); if (n || m) console.log(`Cycles horaires : ${n} cycles créés, ${m} affectations initiales.`); }
   if (process.env.DEMO_DATA !== "false" && (await appliquerMotsDePasseDemo(db))) console.log("Mots de passe de démonstration réinitialisés par profil.");
   await pool.end();
 }

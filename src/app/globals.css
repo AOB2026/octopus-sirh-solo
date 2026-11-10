@@ -363,3 +363,12 @@ tbody tr:hover td { background: var(--surface-2); }
 .cartes-kpi { display: flex; flex-wrap: wrap; gap: .75rem; margin: .75rem 0; }
 .cartes-kpi .carte { min-width: 150px; }
 select { max-width: 100%; }
+
+/* Cycles horaires (lot 29) */
+.grille-cycle td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.grille-cycle td.repos { color: var(--discret); }
+.formulaire-ligne { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.saisie-cycle input[type="time"] { min-width: 6.2rem; }
+.saisie-cycle input[type="number"] { width: 5rem; }
+.cle-affichee { word-break: break-all; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

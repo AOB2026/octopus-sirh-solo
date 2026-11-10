@@ -514,3 +514,51 @@ export const offboardingTaches = pgTable("offboarding_taches", {
   faitLe: date("fait_le"),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Cycles horaires (lot 29) : semaines types qui se répètent. `semaines` = tableau de semaines, chacune de 7 jours (plage ou null). */
+export const cyclesHoraires = pgTable("cycles_horaires", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  libelle: text("libelle").notNull(),
+  description: text("description").notNull().default(""),
+  semaines: jsonb("semaines").notNull(),
+  actif: boolean("actif").notNull().default(true),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Affectation d'un collaborateur à un cycle, avec date d'effet. Une seule affectation ouverte (dateFin vide) par personne. */
+export const cyclesAffectations = pgTable("cycles_affectations", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  idCycle: integer("id_cycle").notNull().references(() => cyclesHoraires.id),
+  dateDebut: date("date_debut").notNull(),
+  dateFin: date("date_fin"),
+  motif: text("motif").notNull().default(""),
+  origine: text("origine").notNull().default("manuel"), // initial | manuel | robot
+  reference: text("reference"), // numéro du ticket à l'origine du changement (garantit qu'un ticket n'est appliqué qu'une fois)
+  idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("cycles_aff_reference").on(t.reference, t.idCollaborateur)]);
+
+/** Clés d'accès des applications tierces (outil de tickets, robot). Seule l'empreinte de la clé est conservée. */
+export const clesApi = pgTable("cles_api", {
+  id: serial("id").primaryKey(),
+  nom: text("nom").notNull(),
+  prefixe: text("prefixe").notNull(),
+  empreinte: text("empreinte").notNull().unique(),
+  portees: jsonb("portees").notNull(), // ["lecture", "authentification", "cycles"]
+  actif: boolean("actif").notNull().default(true),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  dernierUsageLe: timestamp("dernier_usage_le", { withTimezone: true }),
+});
+
+/** Journal des appels du robot : chaque demande reçue, simulée, appliquée ou refusée. */
+export const robotExecutions = pgTable("robot_executions", {
+  id: serial("id").primaryKey(),
+  cle: text("cle").notNull(), // nom de la clé utilisée
+  action: text("action").notNull(),
+  reference: text("reference"),
+  statut: text("statut").notNull(), // applique | simulation | refuse | deja_traite
+  detail: jsonb("detail"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
