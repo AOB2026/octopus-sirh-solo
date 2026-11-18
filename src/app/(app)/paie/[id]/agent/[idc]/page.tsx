@@ -10,6 +10,8 @@ import type { ResultatReg } from "@/lib/paie-reglementaire";
 import { FormulaireAction } from "@/components/formulaire-action";
 import { enregistrerAgent } from "../../../../paie-reg-actions";
 import { ApercuBulletin, Controles } from "../../../apercu";
+import { CalendrierBulletin } from "@/components/calendrier-bulletin";
+import type { CalendrierPaie } from "@/lib/calendrier-paie";
 
 const n = (x: number | null) => (x === null || x === 0 ? "" : String(x).replace(".", ","));
 const NATURES: [string, string][] = [["gain_soumis", "Gain soumis à cotisations (prime…)"], ["gain_non_soumis", "Gain non soumis (frais, remboursement)"], ["retenue_brute", "Retenue sur le brut"], ["retenue_nette", "Retenue sur le net (acompte, saisie)"], ["avantage_nature", "Avantage en nature"]];
@@ -70,6 +72,8 @@ export default async function SaisieAgent({ params }: { params: Promise<{ id: st
       {l.elements.length > 0 && !validee && <p className="sous-titre">Éléments récurrents appliqués : {l.elements.map((e) => e.libelle).join(", ")}.</p>}
       <h2>{validee ? "Bulletin validé" : "Aperçu du bulletin"}</h2>
       <ApercuBulletin r={resultat} />
+      <h3>Calendrier et compteurs</h3>
+      <CalendrierBulletin cal={(validee ? (b?.detail as { calendrier?: CalendrierPaie } | null)?.calendrier : undefined) ?? l.calendrier} />
     </main>
   );
 }

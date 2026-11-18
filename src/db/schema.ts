@@ -589,3 +589,84 @@ export const paieRectifications = pgTable("paie_rectifications", {
   idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Référentiel des règles de paie sourcées (lot 34). Chaque règle est datée, rattachée à une source et soumise à validation.
+ * Une modification d'une règle validée crée une nouvelle version (l'ancienne est conservée, chaînée par id_precedente).
+ */
+export const paieRegles = pgTable("paie_regles", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull(),                 // ex. MIN_CONV (minimum conventionnel mensuel)
+  nom: text("nom").notNull(),
+  description: text("description").notNull().default(""),
+  categorie: text("categorie").notNull(),       // minimum_salaire | prime | majoration | absence | indemnite | autre
+  origine: text("origine").notNull(),           // legal | idcc | accord | employeur | individuel
+  reference: text("reference").notNull().default(""),
+  url: text("url").notNull().default(""),
+  datePublication: date("date_publication"),
+  dateEffet: date("date_effet").notNull(),
+  dateFin: date("date_fin"),
+  population: text("population").notNull().default("*"), // classification visée (ex. « Employé N1 ») ou * pour tous
+  valeur: numeric("valeur", { precision: 12, scale: 4 }),
+  unite: text("unite").notNull().default("EUR/mois"),
+  conditions: text("conditions").notNull().default(""),
+  priorite: integer("priorite").notNull().default(0),
+  statut: text("statut").notNull().default("brouillon"), // brouillon | a_valider | valide | suspendu | expire
+  fictive: boolean("fictive").notNull().default(false),
+  idAuteur: integer("id_auteur").references(() => utilisateurs.id),
+  idValideur: integer("id_valideur").references(() => utilisateurs.id),
+  valideLe: timestamp("valide_le", { withTimezone: true }),
+  commentaireValidation: text("commentaire_validation"),
+  version: integer("version").notNull().default(1),
+  idPrecedente: integer("id_precedente"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Centre d'anomalies de paie (lot 35) : chaque anomalie détectée est suivie jusqu'à sa résolution, avec preuve. */
+export const paieAnomalies = pgTable("paie_anomalies", {
+  id: serial("id").primaryKey(),
+  idPeriode: integer("id_periode").notNull().references(() => paiePeriodes.id),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  controle: text("controle").notNull(),          // code du contrôle
+  libelle: text("libelle").notNull(),
+  priorite: text("priorite").notNull(),          // bloquant | alerte
+  valeurDetectee: text("valeur_detectee").notNull().default(""),
+  valeurAttendue: text("valeur_attendue").notNull().default(""),
+  statut: text("statut").notNull().default("ouverte"), // ouverte | en_cours | justifiee | corrigee | disparue
+  idProprietaire: integer("id_proprietaire").references(() => utilisateurs.id),
+  commentaire: text("commentaire"),
+  decision: text("decision"),
+  justificatif: text("justificatif"),
+  idResolveur: integer("id_resolveur").references(() => utilisateurs.id),
+  resoluLe: timestamp("resolu_le", { withTimezone: true }),
+  detecteeLe: timestamp("detectee_le", { withTimezone: true }).notNull().defaultNow(),
+  vueLe: timestamp("vue_le", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("paie_anomalies_cle").on(t.idPeriode, t.idCollaborateur, t.controle)]);
+
+/** DataLab Paie (lot 36) : requêtes enregistrées (définition déclarative, jamais de SQL) et journal des exécutions et extractions. */
+export const datalabRequetes = pgTable("datalab_requetes", {
+  id: serial("id").primaryKey(),
+  nom: text("nom").notNull(),
+  description: text("description").notNull().default(""),
+  idProprietaire: integer("id_proprietaire").references(() => utilisateurs.id),
+  definition: jsonb("definition").notNull(),
+  partagee: boolean("partagee").notNull().default(false),
+  version: integer("version").notNull().default(1),
+  derniereExecution: timestamp("derniere_execution", { withTimezone: true }),
+  dureeMs: integer("duree_ms"),
+  nbLignes: integer("nb_lignes"),
+  resultatControle: text("resultat_controle"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
+});
+export const datalabExecutions = pgTable("datalab_executions", {
+  id: serial("id").primaryKey(),
+  idRequete: integer("id_requete"),
+  idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
+  definition: jsonb("definition").notNull(),
+  nbLignes: integer("nb_lignes").notNull(),
+  dureeMs: integer("duree_ms").notNull(),
+  export: boolean("export").notNull().default(false),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});

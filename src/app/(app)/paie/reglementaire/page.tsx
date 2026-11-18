@@ -42,6 +42,9 @@ export default async function Reglementaire() {
           <label>Transports publics : prise en charge (%)<input name="transportPct" inputMode="decimal" defaultValue={v(p.transportPct)} /></label>
           <label>Maladie : jours de carence<input name="carenceJours" inputMode="decimal" defaultValue={v(p.maladie.carenceJours)} /></label>
           <label>Maladie : maintien de salaire employeur (%)<input name="maintienPct" inputMode="decimal" defaultValue={v(p.maladie.maintienPct)} /></label>
+          <label>Calendrier du mois sur le bulletin<select name="calendrierAffichage" defaultValue={p.calendrier?.affichage ?? "toujours"}>
+            <option value="toujours">Toujours affiché</option><option value="si_absence">Seulement s'il y a une absence</option><option value="jamais">Jamais (masqué)</option>
+          </select></label>
         </div>
         <h2>Cotisations et contributions</h2>
         <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Taux de cotisations (défilement horizontal possible)">

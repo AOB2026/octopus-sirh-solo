@@ -6,12 +6,14 @@ import { LIBELLE_CATEGORIE, type Categorie } from "./paie-reglementaire";
 import { frDate, ancienneteEnMois } from "./gta";
 import { euros, sûr } from "./bulletin-pdf";
 import { formaterNir, masquerIban } from "./paie-admin";
+import { COULEUR, type CalendrierPaie } from "./calendrier-paie";
 
 export type DonneesBulletinReg = {
   libellePeriode: string; debut: string; fin: string;
   idCollaborateur: number; prenom: string; nom: string; poste: string; classification: string; typeContrat: string; service: string; dateEmbauche: string;
   categorie: Categorie; tauxTemps: number; numeroSecu: string; iban: string; modePaiement: "virement" | "cheque";
   resultat: ResultatReg;
+  calendrier?: CalendrierPaie;
 };
 
 const ORDRE_RISQUES = ["Santé", "Accidents du travail", "Retraite", "Famille", "Chômage", "Prévoyance", "Autres contributions", "Autres", "CSG / CRDS"];
@@ -136,6 +138,37 @@ export async function genererBulletinRegPdf(d: DonneesBulletinReg, e: Entreprise
   inf("Coût total employeur", euros(t.coutEmployeur), col2, y); inf("Cotisations patronales (après réductions)", euros(t.cotisationsPatronales), col2, y - 10.5);
   inf("Titres-restaurant, part employeur", `${euros(t.partEmployeurTickets)} (${t.ticketsNombre} titres)`, col2, y - 21); inf("Congés payés / RTT restants", `${nb(r.compteurs.soldeCp)} j / ${nb(r.compteurs.soldeRtt)} j${(r.compteurs.cpAcquis ?? 0) > 0 ? ` (+${nb(r.compteurs.cpAcquis ?? 0)}${(r.compteurs.rttAcquis ?? 0) > 0 ? ` / +${nb(r.compteurs.rttAcquis ?? 0)}` : ""} acquis)` : ""}`, col2, y - 31.5);
   y -= 46;
+
+  // ── Calendrier du mois (lot 33) : catégories génériques seulement, jamais de motif médical
+  const cal = d.calendrier;
+  if (cal && cal.affiche) {
+    besoin(70);
+    txt("Calendrier du mois", M, y, { bold: true, size: 8, color: bleu }); y -= 6;
+    const n = cal.jours.length, cw = W / n, hx = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+    cal.jours.forEach((j, i) => {
+      const x = M + i * cw;
+      txt(String(j.jour), x + cw / 2 - N.widthOfTextAtSize(String(j.jour), 6) / 2, y - 8, { size: 6, color: gris });
+      txt(j.lettre, x + cw / 2 - N.widthOfTextAtSize(j.lettre, 6) / 2, y - 15, { size: 6, color: gris });
+      const yb = y - 34;
+      if (j.demi) {
+        page.drawRectangle({ x: x + 0.5, y: yb + 8, width: cw - 1, height: 8, color: hx(COULEUR[j.demi.matin]) });
+        page.drawRectangle({ x: x + 0.5, y: yb, width: cw - 1, height: 8, color: hx(COULEUR[j.demi.apresMidi]) });
+        for (const [c2, yy] of [[j.demi.matin, yb + 10], [j.demi.apresMidi, yb + 2]] as [string, number][]) txt(c2, x + cw / 2 - N.widthOfTextAtSize(c2, 4.5) / 2, yy, { size: 4.5 });
+      } else {
+        page.drawRectangle({ x: x + 0.5, y: yb, width: cw - 1, height: 16, color: hx(COULEUR[j.code]), borderColor: rgb(0.8, 0.8, 0.82), borderWidth: 0.3 });
+        const lib = j.heuresAbsence ? `${j.code}*` : j.code, sz = lib.length > 3 ? 4.5 : 5.5;
+        txt(lib, x + cw / 2 - G.widthOfTextAtSize(lib, sz) / 2, yb + 5.5, { size: sz, bold: true });
+      }
+    });
+    y -= 44;
+    const items = ["Légende :", ...cal.legende.map((l) => `${l.code} : ${l.libelle}`), ...(cal.jours.some((j) => j.heuresAbsence) ? ["* : absence de quelques heures"] : []), ...(cal.jours.some((j) => j.demi) ? ["case partagée : matin en haut, après-midi en bas"] : [])];
+    let ligne = "";
+    for (const it of items) {
+      const essai = ligne ? `${ligne}${ligne === "Légende :" ? " " : "  ·  "}${it}` : it;
+      if (N.widthOfTextAtSize(sûr(essai), 6.5) > W && ligne) { txt(ligne, M, y, { size: 6.5, color: gris }); y -= 9; ligne = it; } else ligne = essai;
+    }
+    if (ligne) { txt(ligne, M, y, { size: 6.5, color: gris }); y -= 14; }
+  }
 
   // ── Cumuls annuels
   besoin(46);

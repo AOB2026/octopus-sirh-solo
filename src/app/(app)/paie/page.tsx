@@ -23,6 +23,7 @@ export default async function Paie() {
       <h1>Paie</h1>
       <p className="sous-titre">Paie complète 2026 (simulation pédagogique d'après les barèmes publiés) ou paie simplifiée. Les freelances ne sont pas payés par ce module.</p>
       <p className="boutons"><Link href="/paie/dossiers">Dossiers de paie</Link><Link href="/paie/retenues">Retenues sur salaire</Link><Link href="/paie/simulateur">Simulateur brut/net</Link><Link href="/paie/reglementaire">Paramètres de la paie complète</Link><Link href="/paie/parametres">Paramètres de la paie simplifiée</Link><Link href="/paie/masse">Masse salariale</Link></p>
+      <p className="boutons"><Link href="/paie/anomalies">Centre d'anomalies</Link><Link href="/paie/datalab">DataLab Paie</Link><Link href="/paie/regles">Référentiel des règles</Link><Link href="/paie/minima">Comparaison des minima</Link></p>
       <h2>Clôture de {libelleMois(a, m)}</h2>
       <ol className="liste-simple">
         <li>{courante ? "✔" : "○"} Période ouverte{courante ? ` (${courante.moteur === "complet" ? "paie complète" : "paie simplifiée"})` : " : à ouvrir ci-dessous"}</li>

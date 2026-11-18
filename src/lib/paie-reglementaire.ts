@@ -44,7 +44,9 @@ export type ParamReg = {
   effectif50: boolean;            // 50 salariés et plus
   atmp: number;                   // taux d'accidents du travail propre à l'établissement
   rgdu: { tmin: number; tdelta: number; puissance: number; actif: boolean; regularisation?: "progressive" | "mensuelle" }; // progressive (défaut) : réduction recalculée chaque mois sur le cumul annuel
-  conges?: { acquisitionAuto: boolean; cpJoursParMois: number }; // acquisition des congés à la validation de la paie (2,08 jours ouvrés par mois par défaut)
+  conges?: { acquisitionAuto: boolean; cpJoursParMois: number };
+  calendrier?: { affichage: "toujours" | "si_absence" | "jamais" }; // calendrier mensuel sur le bulletin (lot 33)
+  controles?: SeuilsControles; // seuils des contrôles de paie (lot 35) // acquisition des congés à la validation de la paie (2,08 jours ouvrés par mois par défaut)
   mutuelle: { cotisationMensuelle: number; partEmployeur: number };  // forfait mensuel par salarié, part employeur en %
   ticket: { valeur: number; partEmployeur: number; plafondExoneration: number };
   transportPct: number;           // prise en charge de l'abonnement de transports publics (50 % minimum)
@@ -55,6 +57,19 @@ export type ParamReg = {
   stageGratificationPctPlafond: number; // 15 % du plafond horaire
   cotisations: Cotisation[];
 };
+
+/** Seuils des contrôles de paie (lot 35), modulables par catégorie de salariés. */
+export type SeuilsBase = { variationBrutPct: number; variationNetPct: number; primeMax: number; absenceLongueJours: number; heuresSupMax: number };
+export type SeuilsControles = SeuilsBase & {
+  minimaBloquants: boolean;            // salaire sous le minimum applicable : bloquant (sinon alerte). Les minima marqués fictifs restent en alerte.
+  dossierModifieJours: number;         // dossier de paie (RIB…) modifié moins de N jours avant la fin du mois
+  parCategorie: Partial<Record<Categorie, Partial<SeuilsBase>>>;
+};
+export const SEUILS_DEFAUT: SeuilsControles = { variationBrutPct: 15, variationNetPct: 20, primeMax: 2000, absenceLongueJours: 15, heuresSupMax: 55, minimaBloquants: false, dossierModifieJours: 5, parCategorie: {} };
+export function seuilsPour(p: Pick<ParamReg, "controles" | "heuresSup">, c: Categorie): SeuilsControles {
+  const s = { ...SEUILS_DEFAUT, heuresSupMax: p.heuresSup.contingent / 4, ...(p.controles ?? {}) };
+  return { ...s, ...(s.parCategorie?.[c] ?? {}) };
+}
 
 const C = (code: string, libelle: string, risque: string, organisme: string, assiette: Assiette, sal: number, pat: number, o: Partial<Cotisation> = {}): Cotisation =>
   ({ code, libelle, risque, organisme, assiette, sal, pat, cible: "tous", deductible: true, rgdu: false, actif: true, ...o });

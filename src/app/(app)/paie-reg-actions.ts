@@ -107,6 +107,7 @@ export async function changerParamReg(_: Etat, form: FormData): Promise<Etat> {
     transportPct: n("transportPct"),
     heuresSup: { ...p.heuresSup, contingent: n("contingent") },
     maladie: { carenceJours: n("carenceJours"), maintienPct: n("maintienPct") },
+    calendrier: { affichage: (["toujours", "si_absence", "jamais"] as const).find((x) => x === form.get("calendrierAffichage")) ?? "toujours" },
     cotisations: p.cotisations.map((c, i) => ({ ...c, sal: n(`sal${i}`), pat: n(`pat${i}`), actif: form.get(`actif${i}`) === "on" })),
   };
   const r = await setParamReg(db, acteur(s), nouveau);

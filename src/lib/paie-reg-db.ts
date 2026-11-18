@@ -6,7 +6,7 @@ import type { Acteur, Resultat } from "./gta-db";
 import { getEntreprise } from "./parametres";
 import { dernierJour, libelleMois, premierJour } from "./paie";
 import {
-  calculerBulletinReg, categorieDe, CUMULS_VIDES, PARAM_REG_DEFAUT, VARIABLES_REG_VIDES, verifierParamReg,
+  calculerBulletinReg, categorieDe, CUMULS_VIDES, PARAM_REG_DEFAUT, VARIABLES_REG_VIDES, verifierParamReg, seuilsPour,
   type Cumuls, type ElementRecurrent, type NatureElement, type ParamReg, type ResultatReg, type SalarieReg, type VariableLigne, type VariablesReg,
 } from "./paie-reglementaire";
 import { DOSSIER_PAR_DEFAUT, formaterIban, manquesDossier, verifierDossier, compacter, type DossierPaie } from "./paie-admin";
@@ -14,6 +14,9 @@ import { genererBulletinRegPdf } from "./bulletin-reg-pdf";
 import { appliquerRetenues, type RetenueActive, type RetenueAppliquee } from "./paie-solde";
 import { COLONNES_IMPORT, lireImportVariables } from "./paie-import";
 import { cyclesEnVigueur } from "./cycles-db";
+import { construireCalendrier, type CalendrierPaie } from "./calendrier-paie";
+import { comparerMinima, type ComparaisonMinima } from "./regles-paie";
+import { reglesValidees } from "./regles-paie-db";
 import { enregistrerPrelevements, retenuesActives } from "./paie-retenues-db";
 
 const echec = (erreur: string): { ok: false; erreur: string } => ({ ok: false, erreur });
@@ -165,29 +168,58 @@ const lireVars = (v?: typeof paieVariablesReg.$inferSelect): VariablesSaisie => 
   lignes: (v.lignes as VariableLigne[]) ?? [], verifie: v.verifie, commentaire: v.commentaire ?? "",
 }) : ({ ...VARIABLES_REG_VIDES, maladie: { ...VARIABLES_REG_VIDES.maladie }, lignes: [], verifie: false, commentaire: "" });
 
-export type Controle = { niveau: "erreur" | "avertissement"; message: string };
+export type Controle = { niveau: "erreur" | "avertissement"; message: string; code?: string; detecte?: string; attendu?: string };
 export type LigneAgent = {
   c: typeof collaborateurs.$inferSelect; dossier: DossierPaie | null; categorie: SalarieReg["categorie"]; elements: ElementRecurrent[]; variables: VariablesSaisie;
-  resultat: ResultatReg; controles: Controle[]; netPrecedent: number | null; retenues: RetenueAppliquee[];
+  resultat: ResultatReg; controles: Controle[]; netPrecedent: number | null; brutPrecedent: number | null; retenues: RetenueAppliquee[]; calendrier: CalendrierPaie; minima: ComparaisonMinima;
+  dossierModifieLe: Date | null; cycle: string | null;
 };
+const eu = (x: number) => `${x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
-function controler(l: Omit<LigneAgent, "controles">, vars: VariablesSaisie, p: ParamReg): Controle[] {
+/**
+ * Bibliothèque des contrôles de paie (lots 34-35). Chaque contrôle a un code stable (suivi dans le centre d'anomalies),
+ * une valeur détectée et une valeur attendue. Seuils paramétrables (page des paramètres), modulables par catégorie.
+ */
+function controler(l: Omit<LigneAgent, "controles">, vars: VariablesSaisie, p: ParamReg, ctx: { siret: string; fin: string }): Controle[] {
   const ctl: Controle[] = [];
-  const t = l.resultat.totaux;
-  if (t.netAPayer < 0) ctl.push({ niveau: "erreur", message: "Net à payer négatif." });
-  if (t.brut <= 0) ctl.push({ niveau: "erreur", message: "Brut nul ou négatif." });
-  for (const a of l.resultat.alertes) if (!/négatif/.test(a)) ctl.push({ niveau: "avertissement", message: a });
-  const man = manquesDossier(l.dossier).filter((m) => !/taux neutre/.test(m));
-  if (!l.dossier) ctl.push({ niveau: "avertissement", message: "Dossier de paie non créé : valeurs par défaut utilisées (taux neutre, mutuelle…)." });
-  else if (man.length) ctl.push({ niveau: "avertissement", message: `Dossier incomplet : ${man.join(", ")}.` });
-  if (l.netPrecedent && l.netPrecedent > 0 && Math.abs(t.netAPayer - l.netPrecedent) / l.netPrecedent > 0.2) ctl.push({ niveau: "avertissement", message: `Net à payer en écart de plus de 20 % avec le mois précédent (${l.netPrecedent.toFixed(2).replace(".", ",")} €).` });
-  if (/dirigeant/i.test(l.c.niveauClassification) && (vars.hs25 + vars.hs50 > 0)) ctl.push({ niveau: "avertissement", message: "Heures supplémentaires saisies pour un cadre dirigeant (non éligible en principe)." });
-  if (l.categorie === "stagiaire" && t.brut > 0 && l.c.typeContrat !== "Stage") ctl.push({ niveau: "avertissement", message: "Catégorie « stagiaire » sur un contrat qui n'est pas un stage." });
-  if (t.heures > 0 && vars.hs25 + vars.hs50 + vars.hc10 + vars.hc25 > p.heuresSup.contingent / 4) ctl.push({ niveau: "avertissement", message: "Volume d'heures supplémentaires très élevé sur le mois (contrôler la saisie)." });
+  const t = l.resultat.totaux, S = seuilsPour(p, l.categorie);
+  const add = (niveau: Controle["niveau"], code: string, message: string, detecte = "", attendu = "") => ctl.push({ niveau, code, message, detecte, attendu });
+  if (t.netAPayer < 0) add("erreur", "NET_NEGATIF", "Net à payer négatif.", eu(t.netAPayer), "≥ 0 €");
+  if (t.brut <= 0) add("erreur", "BRUT_NUL", "Brut nul ou négatif.", eu(t.brut), "> 0 €");
+  if (!ctx.siret.trim()) add("erreur", "SANS_SIRET", "SIRET de l'établissement absent (paramètres de l'entreprise).", "vide", "14 chiffres");
+  if (!l.c.niveauClassification?.trim()) add("erreur", "SANS_CLASSIFICATION", "Classification absente du dossier salarié.", "vide", "niveau conventionnel");
+  // doublon exact d'une ligne ponctuelle
+  const vus = new Set<string>();
+  for (const x of vars.lignes) { const k = `${x.nature}|${x.libelle.trim().toLowerCase()}|${x.montant}`; if (vus.has(k)) { add("erreur", "DOUBLON_LIGNE", `Ligne saisie deux fois : « ${x.libelle} » (${eu(x.montant)}).`, "2 lignes identiques", "1 ligne"); break; } vus.add(k); }
+  // minimum applicable (lot 34)
+  const m = l.minima;
+  if (!m.conforme) {
+    const bloquant = S.minimaBloquants && !m.fictif;
+    add(bloquant ? "erreur" : "avertissement", "MIN_SALAIRE", `Salaire inférieur au minimum applicable (${m.source})${m.fictif ? " ; minimum fictif de démonstration, à valider" : ""}.`, eu(Math.min(m.contractuel, m.verse ?? m.contractuel)), `≥ ${eu(m.applicable)}`);
+  }
+  if (m.conflits.length) add("avertissement", "REGLES_CONFLIT", `Règles concurrentes en vigueur (${m.conflits.map((r) => r.reference || r.nom).join(" ; ")}) : la règle de plus haute priorité est appliquée, validation humaine demandée.`, `${m.conflits.length + 1} règles`, "1 règle");
+  for (const a of l.resultat.alertes) if (!/négatif/.test(a) && !/inférieur au SMIC/.test(a)) add("avertissement", "MOTEUR", a);
+  const man = manquesDossier(l.dossier).filter((x) => !/taux neutre/.test(x));
+  if (!l.dossier) add("avertissement", "DOSSIER_ABSENT", "Dossier de paie non créé : valeurs par défaut utilisées (taux neutre, mutuelle…).");
+  else if (man.length) add("avertissement", "DOSSIER_INCOMPLET", `Dossier incomplet : ${man.join(", ")}.`);
+  if (l.dossierModifieLe && S.dossierModifieJours > 0) {
+    const ecart = (Date.parse(ctx.fin + "T23:59:59Z") - l.dossierModifieLe.getTime()) / 86400000;
+    if (ecart >= 0 && ecart <= S.dossierModifieJours) add("avertissement", "DOSSIER_MODIFIE", `Dossier de paie (coordonnées bancaires, prélèvement à la source…) modifié le ${l.dossierModifieLe.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}, peu avant la paie : vérifier la modification.`, l.dossierModifieLe.toISOString().slice(0, 10), `> ${S.dossierModifieJours} j avant la fin du mois`);
+  }
+  const variation = (a: number, b: number | null) => (b && b > 0 ? Math.abs(a - b) / b * 100 : 0);
+  if (variation(t.netAPayer, l.netPrecedent) > S.variationNetPct) add("avertissement", "VAR_NET", `Net à payer en écart de plus de ${S.variationNetPct} % avec le mois précédent (${eu(l.netPrecedent ?? 0)}).`, eu(t.netAPayer), `± ${S.variationNetPct} %`);
+  if (variation(t.brut, l.brutPrecedent) > S.variationBrutPct) add("avertissement", "VAR_BRUT", `Brut en écart de plus de ${S.variationBrutPct} % avec le mois précédent (${eu(l.brutPrecedent ?? 0)}).`, eu(t.brut), `± ${S.variationBrutPct} %`);
+  const prime = vars.lignes.filter((x) => x.nature === "gain_soumis").reduce((a, x) => Math.max(a, x.montant), 0);
+  if (prime > S.primeMax) add("avertissement", "PRIME_ELEVEE", `Prime ou gain ponctuel supérieur à ${eu(S.primeMax)} : justificatif à vérifier.`, eu(prime), `≤ ${eu(S.primeMax)}`);
+  const abs = vars.maladie.joursOuvres + vars.absNonRemJours;
+  if (abs >= S.absenceLongueJours) add("avertissement", "ABSENCE_LONGUE", `Absence longue sur le mois (${abs} jours ouvrés) : vérifier maintien de salaire, indemnités et signalement.`, `${abs} j`, `< ${S.absenceLongueJours} j`);
+  if (/dirigeant/i.test(l.c.niveauClassification) && (vars.hs25 + vars.hs50 > 0)) add("avertissement", "HS_DIRIGEANT", "Heures supplémentaires saisies pour un cadre dirigeant (non éligible en principe).");
+  if (l.categorie === "stagiaire" && t.brut > 0 && l.c.typeContrat !== "Stage") add("avertissement", "CATEGORIE", "Catégorie « stagiaire » sur un contrat qui n'est pas un stage.");
+  const hs = vars.hs25 + vars.hs50 + vars.hc10 + vars.hc25;
+  if (t.heures > 0 && hs > S.heuresSupMax) add("avertissement", "HS_VOLUME", "Volume d'heures supplémentaires très élevé sur le mois (contrôler la saisie).", `${hs} h`, `≤ ${S.heuresSupMax} h`);
   return ctl;
 }
 
-/** Calcule tous les bulletins d'une période (aperçu avant validation, ou base de la validation). */
 export async function calculerPeriode(db: Db, idPeriode: number, param?: ParamReg, filtre?: number[], opts: { retenuesFigees?: Map<number, RetenueActive[]>; variables?: Map<number, VariablesSaisie> } = {}): Promise<{ periode: typeof paiePeriodes.$inferSelect; lignes: LigneAgent[] } | null> {
   const [periode] = await db.select().from(paiePeriodes).where(eq(paiePeriodes.id, idPeriode));
   if (!periode) return null;
@@ -207,13 +239,16 @@ export async function calculerPeriode(db: Db, idPeriode: number, param?: ParamRe
   const dernierParPersonne = new Map<number, (typeof precedents)[number]>();
   for (const b of precedents) dernierParPersonne.set(b.id, b);
   // pour le contrôle d'écart : net du dernier bulletin validé, quelle que soit l'année
-  const netsPrec = new Map<number, number>();
-  const tous = await db.select({ id: paieBulletins.idCollaborateur, net: paieBulletins.netAPayer, annee: paiePeriodes.annee, mois: paiePeriodes.mois }).from(paieBulletins).innerJoin(paiePeriodes, eq(paiePeriodes.id, paieBulletins.idPeriode))
+  const netsPrec = new Map<number, number>(), brutsPrec = new Map<number, number>();
+  const tous = await db.select({ id: paieBulletins.idCollaborateur, net: paieBulletins.netAPayer, brut: paieBulletins.brutTotal, annee: paiePeriodes.annee, mois: paiePeriodes.mois }).from(paieBulletins).innerJoin(paiePeriodes, eq(paiePeriodes.id, paieBulletins.idPeriode))
     .where(and(inArray(paieBulletins.idCollaborateur, ids), eq(paiePeriodes.statut, "validee"), or(lt(paiePeriodes.annee, periode.annee), and(eq(paiePeriodes.annee, periode.annee), lt(paiePeriodes.mois, periode.mois)))))
     .orderBy(asc(paiePeriodes.annee), asc(paiePeriodes.mois));
-  for (const b of tous) netsPrec.set(b.id, N(b.net));
+  for (const b of tous) { netsPrec.set(b.id, N(b.net)); brutsPrec.set(b.id, N(b.brut)); }
+  const regles = await reglesValidees(db), emp = await getEntreprisePaie(db);
   const actives = opts.retenuesFigees ?? await retenuesActives(db, ids, fin);
   const cyclesH = await cyclesEnVigueur(db, ids, fin);
+  const absMois = await db.select({ id: demandesAbsence.idCollaborateur, type: demandesAbsence.type, debut: demandesAbsence.dateDebut, fin: demandesAbsence.dateFin, jours: demandesAbsence.jours }).from(demandesAbsence)
+    .where(and(inArray(demandesAbsence.idCollaborateur, ids), eq(demandesAbsence.statut, "validee"), lte(demandesAbsence.dateDebut, fin), gte(demandesAbsence.dateFin, debut)));
 
   const lignes: LigneAgent[] = personnes.map((c) => {
     const dos = versDossier(dossiers.get(c.idCollaborateur));
@@ -234,8 +269,20 @@ export async function calculerPeriode(db: Db, idPeriode: number, param?: ParamRe
     // Retenues sur le net (acomptes, avances, saisies, pensions) : montants plafonnés selon le net disponible et la quotité saisissable
     const retenues = appliquerRetenues(actives.get(c.idCollaborateur) ?? [], resultat.totaux.netAPayer);
     if (retenues.length) resultat = calculerBulletinReg({ ...entree, variables: { ...variables, lignes: [...variables.lignes, ...retenues.map((x) => ({ nature: "retenue_nette" as NatureElement, libelle: x.libelle, montant: x.montant }))] } }, p);
-    const base = { c, dossier: dos, categorie, elements, variables, resultat, netPrecedent: netsPrec.get(c.idCollaborateur) ?? null, retenues };
-    return { ...base, controles: controler(base, variables, p) };
+    const cy = cyclesH.get(c.idCollaborateur);
+    const calendrier = construireCalendrier({
+      annee: periode.annee, mois: periode.mois, dateEntree: c.dateEmbauche, dateSortie: c.dateSortie ?? null, affichage: p.calendrier?.affichage ?? "toujours",
+      cycle: cy ? { semaines: cy.semaines, dateDebut: cy.dateDebut } : null,
+      absences: absMois.filter((x) => x.id === c.idCollaborateur).map((x) => ({ type: x.type, debut: x.debut, fin: x.fin, demi: x.debut === x.fin && N(x.jours) === 0.5 ? "matin" as const : null })),
+    });
+    const ligneBase = resultat.remuneration.find((x) => x.code === "BASE");
+    const minima = comparerMinima({
+      regles, date: fin, classification: c.niveauClassification, tauxTemps: N(c.tauxTempsTravail), salaireContractuel: N(c.salaireBrutMensuel),
+      salaireVerse: ligneBase && ligneBase.taux && categorie !== "stagiaire" ? Math.round(ligneBase.taux * p.heuresLegales * 100) / 100 : null,
+      smicMensuelTempsPlein: Math.round(p.smicHoraire * p.heuresLegales * 100) / 100, eligibleSmic: categorie !== "stagiaire" && categorie !== "apprenti" && c.typeContrat !== "Freelance",
+    });
+    const base = { c, dossier: dos, categorie, elements, variables, resultat, netPrecedent: netsPrec.get(c.idCollaborateur) ?? null, brutPrecedent: brutsPrec.get(c.idCollaborateur) ?? null, retenues, calendrier, minima, dossierModifieLe: dossiers.get(c.idCollaborateur)?.modifieLe ?? null, cycle: cy ? `${cy.code} - ${cy.libelle}` : null };
+    return { ...base, controles: controler(base, variables, p, { siret: emp.siret, fin }) };
   });
   return { periode, lignes };
 }
@@ -331,6 +378,8 @@ export async function validerPeriodeReg(db: Db, a: Acteur, idPeriode: number): P
   if (calc.periode.statut !== "en_cours") return echec("Période déjà validée.");
   if (calc.periode.moteur !== "complet") return echec("Cette période utilise la paie simplifiée.");
   if (!calc.lignes.length) return echec("Aucun collaborateur à payer sur cette période.");
+  // Trace des contrôles au moment de la validation (centre d'anomalies, lot 35) : sans effet sur la paie en cas d'échec
+  try { const { enregistrerAnomalies } = await import("./anomalies-paie-db"); await enregistrerAnomalies(db, idPeriode, calc.lignes, a.idUtilisateur); } catch { /* trace seulement */ }
   const bloquants = calc.lignes.flatMap((l) => l.controles.filter((c) => c.niveau === "erreur").map((c) => `${l.c.prenom} ${l.c.nom} : ${c.message}`));
   if (bloquants.length) return echec(`Validation impossible, ${bloquants.length} anomalie${bloquants.length > 1 ? "s" : ""} bloquante${bloquants.length > 1 ? "s" : ""} : ${bloquants.slice(0, 3).join(" ; ")}${bloquants.length > 3 ? " …" : ""}`);
   const p = calc.periode, debut = premierJour(p.annee, p.mois), fin = dernierJour(p.annee, p.mois);
@@ -344,7 +393,7 @@ export async function validerPeriodeReg(db: Db, a: Acteur, idPeriode: number): P
         const pdf = await genererBulletinRegPdf({
           libellePeriode: libelleMois(p.annee, p.mois), debut, fin, idCollaborateur: c.idCollaborateur, prenom: c.prenom, nom: c.nom, poste: c.intitulePoste, classification: c.niveauClassification,
           typeContrat: c.typeContrat, service: c.codeService, dateEmbauche: c.dateEmbauche, categorie: l.categorie, tauxTemps: N(c.tauxTempsTravail), numeroSecu: l.dossier?.numeroSecu ?? "",
-          iban: l.dossier?.iban ?? "", modePaiement: l.dossier?.modePaiement ?? "virement", resultat: r,
+          iban: l.dossier?.iban ?? "", modePaiement: l.dossier?.modePaiement ?? "virement", resultat: r, calendrier: l.calendrier,
         }, entreprise, emp);
         const contenu = Buffer.from(pdf);
         const [doc] = await tx.insert(documents).values({
@@ -353,7 +402,7 @@ export async function validerPeriodeReg(db: Db, a: Acteur, idPeriode: number): P
         }).returning({ id: documents.id });
         const mut = r.cotisations.find((x) => x.code === "MUTUELLE")?.montantSal ?? 0;
         await tx.insert(paieBulletins).values({
-          idPeriode, idCollaborateur: c.idCollaborateur, codeService: c.codeService, classification: c.niveauClassification, lignes: [], moteur: "complet", detail: r,
+          idPeriode, idCollaborateur: c.idCollaborateur, codeService: c.codeService, classification: c.niveauClassification, lignes: [], moteur: "complet", detail: { ...r, calendrier: l.calendrier },
           brutTotal: String(t.brut), cotisationsSalariales: String(t.cotisationsSalariales), mutuelle: String(mut), netAPayer: String(t.netAPayer),
           cotisationsPatronales: String(t.cotisationsPatronales), coutEmployeur: String(t.coutEmployeur), idDocument: doc.id,
         });
@@ -496,7 +545,7 @@ export async function rectifierBulletin(db: Db, a: Acteur, idPeriode: number, id
   const pdf = Buffer.from(await genererBulletinRegPdf({
     libellePeriode: `${libelleMois(p.annee, p.mois)} - rectificatif n° ${numero} (annule et remplace)`, debut, fin, idCollaborateur, prenom: c.prenom, nom: c.nom, poste: c.intitulePoste, classification: c.niveauClassification,
     typeContrat: c.typeContrat, service: c.codeService, dateEmbauche: c.dateEmbauche, categorie: l.categorie, tauxTemps: N(c.tauxTempsTravail), numeroSecu: l.dossier?.numeroSecu ?? "",
-    iban: l.dossier?.iban ?? "", modePaiement: l.dossier?.modePaiement ?? "virement", resultat: r,
+    iban: l.dossier?.iban ?? "", modePaiement: l.dossier?.modePaiement ?? "virement", resultat: r, calendrier: l.calendrier,
   }, entreprise, emp));
   await db.transaction(async (tx) => {
     if (b.idDocument) {

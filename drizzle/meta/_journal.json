@@ -127,6 +127,13 @@
       "when": 1794315446591,
       "tag": "0017_clever_prodigy",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795010307548,
+      "tag": "0018_chunky_songbird",
+      "breakpoints": true
     }
   ]
 }

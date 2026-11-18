@@ -372,3 +372,28 @@ select { max-width: 100%; }
 .saisie-cycle input[type="number"] { width: 5rem; }
 .cle-affichee { word-break: break-all; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Calendrier du bulletin (lot 33) */
+.calendrier-bulletin { margin: 0.5rem 0 1rem; }
+.calendrier-bulletin figcaption { font-weight: 600; margin-bottom: 0.25rem; }
+.cal-bulletin { border-collapse: collapse; font-size: 0.75rem; min-width: 100%; }
+.cal-bulletin th, .cal-bulletin td { border: 1px solid #c9ccd3; padding: 2px 1px; text-align: center; min-width: 1.9rem; }
+.cal-bulletin th { font-weight: 400; color: #444; }
+.cal-num, .cal-lettre, .cal-demi { display: block; }
+.cal-bulletin td { font-weight: 700; color: #1a1a1a; height: 2.2rem; }
+.cal-demi { font-size: 0.6rem; line-height: 1rem; }
+.cal-legende { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.8rem; margin-top: 0.4rem; }
+.cal-pastille { display: inline-block; border: 1px solid #c9ccd3; padding: 0 0.3rem; font-weight: 700; font-size: 0.7rem; }
+/* Pilotage de la paie (lots 34-36) */
+.actions-ligne { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.carte.formulaire.compact { padding: 12px; max-width: 360px; }
+.panneau-requete { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.ecart-negatif { color: var(--erreur); font-weight: 600; }
+.liste-simple.colonnes-2 { columns: 2 320px; column-gap: 24px; }
+.liste-simple.colonnes-2 li { break-inside: avoid; margin-bottom: 6px; }
+.colonnes-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 12px; }
+.graphe-barres { margin: 8px 0 16px; max-width: 760px; }
+.barre-ligne { display: grid; grid-template-columns: 140px 1fr 110px; align-items: center; gap: 8px; margin: 2px 0; font-size: .85rem; }
+.barre-libelle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barre { display: block; height: 14px; background: var(--accent); border-radius: 3px; min-width: 2px; }
+.barre-valeur { text-align: right; font-variant-numeric: tabular-nums; }
