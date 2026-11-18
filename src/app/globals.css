@@ -397,3 +397,15 @@ select { max-width: 100%; }
 .barre-libelle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barre { display: block; height: 14px; background: var(--accent); border-radius: 3px; min-width: 2px; }
 .barre-valeur { text-align: right; font-variant-numeric: tabular-nums; }
+/* GTA Distribution (lots 37 à 41) */
+.cartes-gta { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; margin: 16px 0; }
+.cartes-gta .carte table { width: 100%; }
+.compteurs-jour { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.anomalies-gta li { margin-bottom: 8px; }
+.barre-texte { text-decoration: line-through; color: var(--discret); }
+.matrice-gta td, .matrice-gta th { padding: 2px 4px; font-size: .78rem; text-align: center; white-space: nowrap; }
+.matrice-gta td.nom, .matrice-gta th.nom { text-align: left; position: sticky; left: 0; background: var(--fond-carte, #fff); z-index: 1; }
+.cel { display: inline-block; min-width: 3.6rem; border-radius: 4px; padding: 2px 3px; border: 1px solid transparent; }
+.cel-valide { background: #dcfce7; } .cel-cp { background: #dbeafe; } .cel-rtt { background: #ede9fe; } .cel-anomalie { background: #ffedd5; border-color: #f59e0b; }
+.cel-bloquante { background: #fee2e2; border-color: #dc2626; } .cel-repos { background: #f1f1f1; color: #555; } .cel-avalider { background: #fef9c3; } .cel-vide { background: #fff; border-color: #d4d4d8; }
+.cel-modifiee { outline: 2px solid var(--accent); }

@@ -1,5 +1,5 @@
 import {
-  pgTable, integer, serial, text, date, numeric, timestamp, boolean, jsonb, customType, uniqueIndex,
+  pgTable, integer, serial, text, date, numeric, timestamp, boolean, jsonb, customType, uniqueIndex, index,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -670,3 +670,103 @@ export const datalabExecutions = pgTable("datalab_executions", {
   export: boolean("export").notNull().default(false),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ═══════════════ GTA Distribution (lots 37 à 41) ═══════════════
+/**
+ * Badgeages (mouvements). Un mouvement n'est jamais modifié ni effacé : une correction crée une nouvelle version
+ * (id_precedent) et l'ancienne passe au statut « remplace » ; une suppression passe au statut « supprime ».
+ */
+export const gtaBadgeages = pgTable("gta_badgeages", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  date: date("date").notNull(),                 // journée de rattachement
+  heure: text("heure").notNull(),               // HH:MM ; une heure < heure d'entrée est lue le lendemain (travail de nuit)
+  sens: text("sens").notNull(),                 // E (entrée) | S (sortie)
+  terminal: text("terminal").notNull().default(""),
+  origine: text("origine").notNull(),           // badgeuse | mobile | manuel | import | api | saisie_masse
+  statut: text("statut").notNull().default("actif"), // actif | remplace | supprime
+  idPrecedent: integer("id_precedent"),
+  motif: text("motif"),
+  idAuteur: integer("id_auteur").references(() => utilisateurs.id),
+  idTraitement: text("id_traitement"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("gta_badgeages_collab_date").on(t.idCollaborateur, t.date)]);
+
+/** Planning prévu ponctuel (remplace l'horaire du cycle pour une journée) : horaire, repos, activité, rayon. */
+export const gtaPlanning = pgTable("gta_planning", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  date: date("date").notNull(),
+  debut: text("debut"), fin: text("fin"),        // null = repos
+  pause: integer("pause").notNull().default(0),
+  activite: text("activite").notNull().default(""),
+  rayon: text("rayon").notNull().default(""),
+  statut: text("statut").notNull().default("actif"), // actif | remplace | annule
+  idPrecedent: integer("id_precedent"),
+  motif: text("motif"),
+  idAuteur: integer("id_auteur").references(() => utilisateurs.id),
+  idTraitement: text("id_traitement"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("gta_planning_collab_date").on(t.idCollaborateur, t.date)]);
+
+/** Variables GTA saisies (temps, primes, activités…) : jamais écrasées, annulées par statut. */
+export const gtaVariables = pgTable("gta_variables", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  date: date("date").notNull(),
+  code: text("code").notNull(),
+  quantite: numeric("quantite", { precision: 10, scale: 2 }).notNull(),
+  heureDebut: text("heure_debut"), heureFin: text("heure_fin"),
+  commentaire: text("commentaire").notNull().default(""),
+  justificatif: text("justificatif").notNull().default(""),
+  origine: text("origine").notNull().default("manuel"),
+  statut: text("statut").notNull().default("saisi"), // saisi | valide | rejete | annule
+  idAuteur: integer("id_auteur").references(() => utilisateurs.id),
+  idValideur: integer("id_valideur").references(() => utilisateurs.id),
+  valideLe: timestamp("valide_le", { withTimezone: true }),
+  idTraitement: text("id_traitement"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("gta_variables_collab_date").on(t.idCollaborateur, t.date)]);
+
+/** Journée GTA : statut de validation, consigne et résultat figé au moment de la validation. */
+export const gtaJournees = pgTable("gta_journees", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  date: date("date").notNull(),
+  statut: text("statut").notNull().default("a_valider"), // a_valider | valide_manager | valide_gta | rejete
+  consigne: text("consigne").notNull().default(""),
+  commentaire: text("commentaire").notNull().default(""),
+  resultat: jsonb("resultat"),
+  idValideur: integer("id_valideur").references(() => utilisateurs.id),
+  valideLe: timestamp("valide_le", { withTimezone: true }),
+  modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("gta_journees_cle").on(t.idCollaborateur, t.date)]);
+
+/** Traitements de saisie en masse : un identifiant unique, annulable en bloc. */
+export const gtaTraitements = pgTable("gta_traitements", {
+  id: text("id").primaryKey(),
+  mode: text("mode").notNull(),               // horaires | badgeages | absences | variables
+  description: text("description").notNull(),
+  perimetre: jsonb("perimetre").notNull(),
+  nbLignes: integer("nb_lignes").notNull(),
+  statut: text("statut").notNull().default("applique"), // applique | annule
+  idAuteur: integer("id_auteur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  idAnnuleur: integer("id_annuleur").references(() => utilisateurs.id),
+  annuleLe: timestamp("annule_le", { withTimezone: true }),
+});
+
+/** Périodes GTA (mois) : calcul, validation, clôture, réouverture motivée, export manuel vers la paie. */
+export const gtaPeriodes = pgTable("gta_periodes", {
+  id: serial("id").primaryKey(),
+  annee: integer("annee").notNull(), mois: integer("mois").notNull(),
+  statut: text("statut").notNull().default("ouverte"), // ouverte | cloturee
+  resultat: jsonb("resultat"),                           // variables de paie figées à la clôture
+  idCloturePar: integer("id_cloture_par").references(() => utilisateurs.id),
+  clotureLe: timestamp("cloture_le", { withTimezone: true }),
+  motifReouverture: text("motif_reouverture"),
+  idPeriodePaie: integer("id_periode_paie"),             // dernier import manuel dans la paie
+  exporteLe: timestamp("exporte_le", { withTimezone: true }),
+  idExportePar: integer("id_exporte_par").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("gta_periodes_mois").on(t.annee, t.mois)]);

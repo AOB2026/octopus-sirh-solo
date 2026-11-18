@@ -162,7 +162,7 @@ export async function personnesPayablesReg(db: Db, annee: number, mois: number) 
 }
 
 export type VariablesSaisie = VariablesReg & { verifie: boolean; commentaire: string };
-const lireVars = (v?: typeof paieVariablesReg.$inferSelect): VariablesSaisie => v ? ({
+export const lireVars = (v?: typeof paieVariablesReg.$inferSelect): VariablesSaisie => v ? ({
   hs25: N(v.hs25), hs50: N(v.hs50), hc10: N(v.hc10), hc25: N(v.hc25), absNonRemJours: N(v.absNonRemJours),
   maladie: { joursOuvres: N(v.maladieJoursOuvres), joursIndemnises: N(v.maladieJoursIndemnises), joursCarence: N(v.maladieCarence), maintienPct: v.maladieMaintienPct === null ? null : N(v.maladieMaintienPct) },
   lignes: (v.lignes as VariableLigne[]) ?? [], verifie: v.verifie, commentaire: v.commentaire ?? "",

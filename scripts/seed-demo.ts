@@ -4,7 +4,8 @@ import { creerConnexion } from "../src/db/connect";
 import { getDateReference } from "../src/lib/parametres";
 import { assurerModelesDefaut } from "../src/lib/courriers-db";
 import { assurerAffectationsInitiales, assurerCyclesDefaut } from "../src/lib/cycles-db";
-import { assurerReglesDefaut } from "../src/lib/regles-paie-db";
+import { assurerReglesDefaut, assurerReglesGta } from "../src/lib/regles-paie-db";
+import { genererBadgeagesDemo } from "../src/lib/gta-demo";
 import { chargerDemoAbsences } from "../src/lib/demo/absences";
 import { chargerDemoFormation } from "../src/lib/demo/formation";
 import { chargerDemoRecrutement } from "../src/lib/demo/recrutement";
@@ -25,6 +26,8 @@ async function main() {
   console.log(`Modèles de courriers créés : ${await assurerModelesDefaut(db)}.`);
   console.log(`Cycles horaires : ${await assurerCyclesDefaut(db)} cycles, ${await assurerAffectationsInitiales(db)} affectations initiales.`);
   console.log(`Référentiel de paie : ${await assurerReglesDefaut(db)} règles de démonstration (valeurs fictives).`);
+  console.log(`Règles GTA : ${await assurerReglesGta(db)} règles de démonstration (valeurs à valider).`);
+  console.log(`GTA : ${await genererBadgeagesDemo(db, ref)} badgeages fictifs de démonstration.`);
   process.exit(0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -8,7 +8,7 @@ export const ORIGINES = { legal: "Loi / règlement national", idcc: "Convention 
 export type Origine = keyof typeof ORIGINES;
 export const STATUTS = { brouillon: "Brouillon", a_valider: "À valider", valide: "Validée", suspendu: "Suspendue", expire: "Expirée" } as const;
 export type StatutRegle = keyof typeof STATUTS;
-export const CATEGORIES = { minimum_salaire: "Salaire minimum", prime: "Prime / gratification", majoration: "Majoration (nuit, dimanche, heures sup.)", absence: "Absences et maintien de salaire", indemnite: "Indemnités", autre: "Autre" } as const;
+export const CATEGORIES = { minimum_salaire: "Salaire minimum", prime: "Prime / gratification", majoration: "Majoration (nuit, dimanche, heures sup.)", absence: "Absences et maintien de salaire", indemnite: "Indemnités", temps: "Temps de travail (GTA)", autre: "Autre" } as const;
 export type CategorieRegle = keyof typeof CATEGORIES;
 
 export type Regle = {

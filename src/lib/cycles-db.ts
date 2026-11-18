@@ -227,3 +227,10 @@ export async function tableauCycles(db: Db, a: Auteur, date: string) {
   const [courants, futurs] = [await cyclesEnVigueur(db, ids, date), await cyclesAVenir(db, ids, date)];
   return salaries.map((c) => ({ id: c.idCollaborateur, nom: c.nom, prenom: c.prenom, service: c.codeService, contrat: c.typeContrat, taux: Number(c.tauxTempsTravail), cycle: courants.get(c.idCollaborateur) ?? null, aVenir: futurs.get(c.idCollaborateur) ?? null }));
 }
+
+/** Affectations qui chevauchent une période (GTA : un changement de cycle peut survenir en cours de mois). */
+export async function affectationsPeriode(db: Db, ids: number[], debut: string, fin: string): Promise<AffectationLigne[]> {
+  if (!ids.length) return [];
+  return lignesAff(await db.select({ a: cyclesAffectations, c: cyclesHoraires }).from(cyclesAffectations).innerJoin(cyclesHoraires, eq(cyclesHoraires.id, cyclesAffectations.idCycle))
+    .where(and(inArray(cyclesAffectations.idCollaborateur, ids), lte(cyclesAffectations.dateDebut, fin), or(isNull(cyclesAffectations.dateFin), gte(cyclesAffectations.dateFin, debut)))));
+}

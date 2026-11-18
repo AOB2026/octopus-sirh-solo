@@ -134,6 +134,13 @@
       "when": 1795010307548,
       "tag": "0018_chunky_songbird",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795021861314,
+      "tag": "0019_omniscient_black_bolt",
+      "breakpoints": true
     }
   ]
 }

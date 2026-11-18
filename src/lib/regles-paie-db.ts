@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, like, sql } from "drizzle-orm";
 import type { Db } from "@/db/connect";
 import { journalAudit, paieRegles, utilisateurs } from "@/db/schema";
 import type { Acteur, Resultat } from "./gta-db";
@@ -27,6 +27,19 @@ export async function assurerReglesDefaut(db: Db): Promise<number> {
     population, valeur: String(valeur), unite: "EUR/mois", statut: "valide", fictive: true, commentaireValidation: "Initialisation de démonstration (valeur fictive)", valideLe: new Date(),
   })));
   return MINIMA_DEMO.length;
+}
+
+/** Règles de la GTA (lot 37) : insérées une seule fois, marquées fictives, à valider par un expert. */
+export async function assurerReglesGta(db: Db): Promise<number> {
+  const { REGLES_GTA_DEMO } = await import("./gta-temps");
+  const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(paieRegles).where(like(paieRegles.code, "GTA_%"));
+  if (Number(n) > 0) return 0;
+  await db.insert(paieRegles).values(REGLES_GTA_DEMO.map((r) => ({
+    code: r.code, nom: r.nom, categorie: "temps", origine: r.origine, reference: r.reference, url: r.url ?? "", dateEffet: "2026-01-01", population: "*",
+    valeur: String(r.valeur), unite: r.unite, statut: "valide", fictive: true, valideLe: new Date(), commentaireValidation: "Initialisation de démonstration (valeur à valider)",
+    description: "Valeur de démonstration du prototype GTA : à faire valider par les spécialistes RH, GTA, paie et juridiques avant tout usage réel.",
+  })));
+  return REGLES_GTA_DEMO.length;
 }
 
 export type RegleLigne = Regle & { auteur: string | null; valideur: string | null; valideLe: Date | null; commentaireValidation: string | null; idPrecedente: number | null; creeLe: Date };
