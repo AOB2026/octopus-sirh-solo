@@ -298,3 +298,14 @@ Menu « Assistant RH » et bouton flottant sur toutes les pages (`/assistant`). 
 - **Confidentialité** : les questions ne sont pas conservées ; seul le type de question est journalisé (statistiques d'usage).
 
 Limites : compréhension par mots-clés (une formulation très inhabituelle peut ne pas être comprise ; l'assistant le dit et propose la RH) ; les contenus conventionnels sont des repères à vérifier, à faire valider par la RH avant un usage réel. Tests : `tests/assistant.test.ts` ; e2e `lot30.js` (16 contrôles).
+
+
+## Lots 43-44 : connexion, Octo, profil, paramètres, menu
+
+- **Page d'accueil = page de connexion**, avec **raccourcis de démonstration** (Administrateur RH, Manager, Salarié) qui ouvrent une session sans afficher de mot de passe. Désactivables en production réelle avec la variable `DEMO_RACCOURCIS=0`.
+- **Octo** (ancien « Assistant RH ») s'ouvre en **mini-fenêtre** depuis le bouton en bas à droite de toutes les pages (Échap pour fermer, « Agrandir » pour la pleine page).
+- **Mon profil** (clic sur son nom en haut à droite) : données personnelles, contacts RH, manager, équipe (collaborateurs directs et collègues).
+- **Paramètres** (roue dentée) : langue (français ou anglais pour l'enveloppe de l'application : menu, barre supérieure, profil, paramètres), photo de profil (redimensionnée dans le navigateur, 300 Ko au plus), abonnements aux alertes.
+- **Menu latéral** : étoile pour mettre un module en favori (catégorie « Favoris » en tête), catégories repliables ; choix mémorisés dans le profil de l'utilisateur.
+
+Migration 0020 (préférences, informations personnelles). Tests : `tests/preferences.test.ts` ; e2e `lot31.js` (11 contrôles).

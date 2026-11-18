@@ -770,3 +770,26 @@ export const gtaPeriodes = pgTable("gta_periodes", {
   idExportePar: integer("id_exporte_par").references(() => utilisateurs.id),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("gta_periodes_mois").on(t.annee, t.mois)]);
+
+/** Préférences personnelles (lots 43 à 45) : langue, photo, modules favoris, catégories repliées, volet droit, abonnements aux alertes. */
+export const preferencesUtilisateurs = pgTable("preferences_utilisateurs", {
+  idUtilisateur: integer("id_utilisateur").primaryKey().references(() => utilisateurs.id),
+  langue: text("langue").notNull().default("fr"),
+  photo: text("photo"), // image redimensionnée, en data URL (300 Ko au plus)
+  favoris: jsonb("favoris").notNull().default([]),
+  groupesReplies: jsonb("groupes_replies").notNull().default([]),
+  voletDroit: boolean("volet_droit").notNull().default(true),
+  abonnements: jsonb("abonnements").notNull().default(["actualites", "formations", "postes", "seminaires", "securite"]),
+  modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Informations personnelles (lots 43 et 48) : mises à jour par les déclarations validées par la RH (adresse, nom d'usage, enfants…). */
+export const infosPersonnelles = pgTable("infos_personnelles", {
+  idCollaborateur: integer("id_collaborateur").primaryKey().references(() => collaborateurs.idCollaborateur),
+  nomUsage: text("nom_usage"),
+  adresse: text("adresse"), codePostal: text("code_postal"), ville: text("ville"),
+  telephone: text("telephone"), emailPerso: text("email_perso"),
+  situationFamiliale: text("situation_familiale"), enfants: integer("enfants").notNull().default(0),
+  contactUrgence: text("contact_urgence"),
+  modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { FormulaireConnexion } from "./formulaire";
+import { RaccourcisDemo } from "./raccourcis";
+import { raccourcisActifs } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +26,7 @@ export default async function Login() {
           <h1 style={{ fontSize: "1.5rem" }}>Connexion</h1>
           <p className="sous-titre">Utilisez votre adresse e-mail professionnelle.</p>
           <FormulaireConnexion />
+          {(await raccourcisActifs()) && <RaccourcisDemo />}
           <p className="sous-titre" style={{ marginTop: 18, fontSize: ".84rem" }}>Mot de passe oublié ? Demandez sa réinitialisation à votre service RH : un mot de passe provisoire vous sera remis.</p>
         </div>
       </main>

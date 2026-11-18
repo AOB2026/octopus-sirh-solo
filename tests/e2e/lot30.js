@@ -9,23 +9,23 @@ async function connecter(browser, email) {
   await page.click('button[type=submit]'); await page.waitForURL('**/accueil'); return { ctx, page };
 }
 async function demander(p, q) {
-  const n = await p.locator('.assistant-bulle').count();
-  await p.fill('#question-assistant', q); await p.getByRole('button', { name: 'Envoyer' }).click();
-  await p.locator('.assistant-bulle').nth(n).waitFor({ timeout: 30000 });
-  return (await p.locator('.assistant-bulle').nth(n).innerText()).replace(/\s+/g, ' ');
+  const n = await p.locator('main .assistant-bulle').count();
+  await p.locator('main #question-assistant').fill(q); await p.locator('main').getByRole('button', { name: 'Envoyer' }).click();
+  await p.locator('main .assistant-bulle').nth(n).waitFor({ timeout: 30000 });
+  return (await p.locator('main .assistant-bulle').nth(n).innerText()).replace(/\s+/g, ' ');
 }
 
 (async () => {
   const browser = await chromium.launch();
   const col = await connecter(browser, 'j.noel@entreprise.fr'); const p = col.page;
-  check('Bouton flottant « Assistant RH » sur le portail', (await p.locator('a.bouton-assistant').count()) === 1);
-  await p.locator('a.bouton-assistant').click(); await p.waitForURL('**/assistant');
-  check('Accueil de l\'assistant et suggestions', /Je réponds sur votre situation/.test(await p.locator('main').innerText()) && (await p.locator('button.puce').count()) >= 6);
+  check('Bouton flottant « Octo » sur le portail', (await p.locator('button.bouton-assistant').count()) === 1);
+  await p.goto(BASE + '/assistant');
+  check('Accueil de l\'assistant et suggestions', /Je suis Octo. Je réponds sur/.test(await p.locator('main').innerText()) && (await p.locator('main button.puce').count()) >= 6);
   // solde CP : comparer avec la fiche
-  await p.getByRole('button', { name: 'Combien de congés payés me reste-t-il ?' }).click();
-  await p.locator('.assistant-bulle').nth(1).waitFor();
-  let t = (await p.locator('.assistant-bulle').nth(1).innerText()).replace(/\s+/g, ' ');
-  check('Solde de congés payés (réponse personnelle, lien vers les absences)', /Il vous reste .* jours? de congés payés/.test(t) && (await p.locator('.assistant-bulle').nth(1).getByRole('link', { name: 'Mes absences' }).count()) === 1, t.slice(0, 120));
+  await p.locator('main').getByRole('button', { name: 'Combien de congés payés me reste-t-il ?' }).click();
+  await p.locator('main .assistant-bulle').nth(1).waitFor();
+  let t = (await p.locator('main .assistant-bulle').nth(1).innerText()).replace(/\s+/g, ' ');
+  check('Solde de congés payés (réponse personnelle, lien vers les absences)', /Il vous reste .* jours? de congés payés/.test(t) && (await p.locator('main .assistant-bulle').nth(1).getByRole('link', { name: 'Mes absences' }).count()) === 1, t.slice(0, 120));
   t = await demander(p, 'combien de RTT ai-je ?');
   check('Solde RTT', /de RTT/.test(t));
   t = await demander(p, 'Quel est mon contrat ?');
@@ -44,7 +44,7 @@ async function demander(p, q) {
   check('Confidentialité : refus des données d\'un autre salarié', /confidentielles/.test(t));
   t = await demander(p, 'Quelle est la météo à Brest ?');
   check('Question hors champ : proposition de transmettre à la RH', /pas trouvé de réponse fiable/.test(t));
-  await p.locator('.assistant-bulle').last().getByRole('button', { name: 'Transmettre ma question à la RH' }).click();
+  await p.locator('main .assistant-bulle').last().getByRole('button', { name: 'Transmettre ma question à la RH' }).click();
   await p.getByText(/Question transmise à la RH/).waitFor();
   check('Question transmise à la RH (démarche créée)', true);
   await p.goto(BASE + '/demandes');

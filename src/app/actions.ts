@@ -33,6 +33,21 @@ export async function connexion(_: EtatConnexion, form: FormData): Promise<EtatC
   redirect("/accueil");
 }
 
+/** Comptes de démonstration accessibles par raccourci sur la page de connexion (désactivables : DEMO_RACCOURCIS=0). */
+export const raccourcisActifs = async () => process.env.DEMO_RACCOURCIS !== "0";
+const DEMO: Record<string, string> = { rh: "m.durand@entreprise.fr", manager: "a.francois@entreprise.fr", salarie: "j.noel@entreprise.fr" };
+export async function connexionDemo(_: EtatConnexion, form: FormData): Promise<EtatConnexion> {
+  if (!(await raccourcisActifs())) return { erreur: "Les raccourcis de démonstration sont désactivés." };
+  const email = DEMO[String(form.get("profil") ?? "")];
+  if (!email) return { erreur: "Profil de démonstration inconnu." };
+  const db = await getDb();
+  const [u] = await db.select().from(utilisateurs).where(sql`lower(${utilisateurs.email}) = ${email}`);
+  if (!u || !u.actif) return { erreur: "Compte de démonstration indisponible." };
+  await ouvrirSession(u.id);
+  await db.insert(journalAudit).values({ idUtilisateur: u.id, action: "connexion_demo", objet: email });
+  redirect("/accueil");
+}
+
 export async function deconnexion() {
   await fermerSession();
   redirect("/login");
