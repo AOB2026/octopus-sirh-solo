@@ -903,3 +903,32 @@ export const contratsEmbauche = pgTable("contrats_embauche", {
   idCreateur: integer("id_createur").references(() => utilisateurs.id),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ═══════════════ Lot 52 : coffre-fort numérique (service distinct du SIRH) ═══════════════ */
+
+/** Compte du coffre-fort : identifiants PERSONNELS (e-mail personnel), indépendants du compte SIRH ; reste actif après le départ. */
+export const coffreComptes = pgTable("coffre_comptes", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().unique().references(() => collaborateurs.idCollaborateur),
+  email: text("email").notNull().unique(),
+  motDePasseHash: text("mot_de_passe_hash"),
+  jetonInvitation: text("jeton_invitation").unique(),
+  jetonExpire: timestamp("jeton_expire", { withTimezone: true }),
+  actif: boolean("actif").notNull().default(true),
+  dernierAcces: timestamp("dernier_acces", { withTimezone: true }),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Documents déposés : COPIE du document (le coffre ne dépend plus du SIRH, ni de la suppression d'un document, ni du départ). */
+export const coffreDocuments = pgTable("coffre_documents", {
+  id: serial("id").primaryKey(),
+  idCompte: integer("id_compte").notNull().references(() => coffreComptes.id),
+  source: text("source").notNull(),          // cle de dédoublonnage : document:<id> | visites:<date>
+  categorie: text("categorie").notNull(),    // bulletin | contrat | visite | attestation | autre
+  titre: text("titre").notNull(),
+  nomFichier: text("nom_fichier").notNull(),
+  typeMime: text("type_mime").notNull(),
+  contenu: octets("contenu").notNull(),
+  dateDocument: date("date_document"),
+  deposeLe: timestamp("depose_le", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("coffre_documents_source").on(t.idCompte, t.source)]);

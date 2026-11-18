@@ -417,3 +417,15 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
   - Le compte de connexion se crée ensuite dans *Comptes* : aucun mot de passe n'est généré ici.
 - Chaque étape est horodatée dans le contrat (historique) et tracée au journal.
 - Base : tables `postes` et `contrats_embauche` (migration 0025). Tests : `tests/entree.test.ts`, `tests/e2e/lot38.js` (14 contrôles).
+
+## Lot 52 : coffre-fort numérique
+
+- **Service distinct du SIRH** (simulation d'un prestataire externe) sous `/coffre`. Il a sa propre mise en page, sans menu Octopus, et son propre cookie de session (30 min, limité à `/coffre`). Une session SIRH ne donne pas accès au coffre.
+- **Activation depuis le portail** (`/coffre-fort`, menu *Mon espace*) :
+  1. le salarié indique son **e-mail personnel** (les adresses `@entreprise.fr` sont refusées) ;
+  2. il reçoit un **e-mail d'invitation simulé** contenant un lien unique valable 7 jours ;
+  3. il choisit **son mot de passe** : 12 caractères minimum, lettres et chiffres, sans son identifiant. Le mot de passe est chiffré (scrypt) et n'a aucun lien avec le compte SIRH.
+- **Documents déposés en copie** : bulletins de paie, contrats et avenants, attestations, et une synthèse des visites médicales (dates et types uniquement, sans information médicale). Les justificatifs médicaux ne sont pas déposés. Pas de doublon.
+- Le salarié dépose ses nouveaux documents en un clic ; la RH fait un **dépôt groupé** après la paie.
+- **Accès après le départ** : le coffre reste accessible même si le compte SIRH est désactivé ou si le document d'origine est supprimé, grâce à la copie. Ce cas est vérifié par les tests.
+- Base : tables `coffre_comptes` et `coffre_documents` (migration 0026). Tests : `tests/coffre.test.ts`, `tests/e2e/lot39.js` (10 contrôles).

@@ -44,6 +44,7 @@ function menu(role: Role): Groupe[] {
       { href: "/mobilite", libelle: "Prime mobilité", icone: "velo" },
       { href: "/bien-etre", libelle: "Santé et bien-être", icone: "visites" },
       { href: "/reglement-interieur", libelle: "Règlement intérieur", icone: "dossier" },
+      { href: "/coffre-fort", libelle: "Coffre-fort numérique", icone: "comptes" },
       { href: "/actualites", libelle: "Actualités", icone: "cloche" },
       { href: "/ce", libelle: "Offres du CSE", icone: "formation" },
     ] },
