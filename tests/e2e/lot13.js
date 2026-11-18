@@ -19,9 +19,10 @@ async function connecter(browser, email) {
   check('Événements RH (anniversaires, fins de contrat) dans le calendrier', nbRH > 0);
   // trouver un mois contenant des formations : on parcourt quelques mois autour de la date de référence
   let trouve = null;
-  for (const m of ['2026-11', '2026-12', '2027-01', '2026-10', '2027-02']) {
+  for (const m of ['2026-11', '2026-12', '2027-01', '2026-10', '2027-02', '2027-03', '2026-09']) {
     await rh.page.goto(BASE + '/calendrier?mois=' + m + '&cat=formation');
-    if ((await rh.page.locator('table.calendrier .evt.formation').count()) > 0) { trouve = m; break; }
+    // la grille montre aussi les jours des mois voisins : on retient un mois dont l'agenda (jours du mois seulement) contient une formation
+    if ((await rh.page.locator('table.calendrier .evt.formation').count()) > 0 && (await rh.page.locator('section[aria-label="Agenda du mois"] li').count()) > 0) { trouve = m; break; }
   }
   check('Calendrier : des formations apparaissent', !!trouve, trouve || 'aucun mois');
   check('Titre RH', /Calendrier de l'entreprise/.test(await rh.page.locator('h1').innerText()));
