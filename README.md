@@ -318,3 +318,14 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
 - **Offres du CSE** : parcs, concerts, dîners-spectacles, musées, matchs, coffrets. Page `/ce`. **Catalogue fictif** (partenaires et prix inventés).
 - Base : table `actualites` (migration 0021) ; 6 actualités fictives ajoutées au démarrage si la table est vide (aucune donnée existante modifiée).
 - Tests : `tests/volet.test.ts`, `tests/e2e/lot32.js` (13 contrôles). Correctif : débordement de la barre du haut sur mobile.
+
+## Lot 46 : santé et bien-être (risques psychosociaux)
+
+- **Bulle « Besoin d'aide ? »** en tête du volet droit (cœur visible même volet replié) et page `/bien-etre` (menu *Mon espace*).
+- **Lignes d'écoute** vérifiées sur sante.fr : 15/112, **3114** (prévention du suicide, 24 h/24), **Croix-Rouge écoute 0 800 858 858**, **ARS Île-de-France**, 3919, médecine du travail (visite à la demande du salarié).
+- **Signalement confidentiel à la RH** (harcèlement moral, sexuel ou agissement sexiste, autre souffrance), en tant que personne concernée ou témoin. Le manager n'est pas informé.
+- **Manager** : il peut signaler la détresse d'un membre de **son équipe**, et seulement de son équipe.
+- **RH** : `/bien-etre/signalements` (RH seule) ; elle note le suivi et change l'état (reçu → pris en charge → clos). Elle ne peut pas traiter son propre signalement. L'auteur est notifié.
+- **Confidentialité** : le journal d'audit et les notifications ne contiennent ni description ni nom. Cadre légal rappelé : L1152-1, L1153-1, L4121-1, référents harcèlement.
+- Octo oriente vers cette page (questions « harcèlement », « stress », « épuisement »…).
+- Base : table `rps_signalements` (migration 0022). Tests : `tests/rps.test.ts`, `tests/e2e/lot33.js` (12 contrôles).

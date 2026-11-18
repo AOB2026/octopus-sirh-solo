@@ -10,7 +10,7 @@ const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : '�
   await p.goto(BASE + '/login');
   await p.locator('.raccourcis-demo button', { hasText: 'Salarié' }).click(); await p.waitForURL('**/accueil');
   const volet = p.locator('aside.volet-droit');
-  check('Volet droit affiché avec trois bulles', await volet.isVisible() && (await volet.locator('.bulle-volet').count()) === 3);
+  check('Volet droit affiché avec quatre bulles (aide, planning, actualités, CSE)', await volet.isVisible() && (await volet.locator('.bulle-volet').count()) === 4);
   const plan = (await volet.locator('#titre-planning').locator('..').innerText()).replace(/\s+/g, ' ');
   check('Micro-planning : aujourd\'hui et demain', /Aujourd'hui/i.test(plan) && /Demain/i.test(plan), plan.slice(0, 120));
   const ce = volet.locator('#bulle-ce');

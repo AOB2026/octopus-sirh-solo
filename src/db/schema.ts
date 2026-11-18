@@ -806,3 +806,18 @@ export const actualites = pgTable("actualites", {
   idAuteur: integer("id_auteur").references(() => utilisateurs.id),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Signalements RPS (lot 46) : harcèlement (victime ou témoin) ou détresse d'un salarié signalée par son manager. Lisibles par la RH seule. */
+export const rpsSignalements = pgTable("rps_signalements", {
+  id: serial("id").primaryKey(),
+  type: text("type").notNull(),                 // harcelement_moral | harcelement_sexuel | detresse | autre
+  qualite: text("qualite").notNull(),           // victime | temoin | manager
+  idAuteur: integer("id_auteur").notNull().references(() => utilisateurs.id),
+  idConcerne: integer("id_concerne").references(() => collaborateurs.idCollaborateur), // salarié en détresse (signalement manager)
+  description: text("description").notNull(),
+  personnesMisesEnCause: text("personnes_mises_en_cause"),
+  souhaiteEtreRappele: boolean("souhaite_etre_rappele").notNull().default(true),
+  statut: text("statut").notNull().default("recu"), // recu | pris_en_charge | clos
+  suivi: jsonb("suivi").$type<{ le: string; par: number; statut: string; note: string }[]>().notNull().default([]),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});

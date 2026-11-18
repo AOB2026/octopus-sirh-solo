@@ -1,0 +1,50 @@
+// Lot 46 : santé et bien-être (lignes d'écoute, signalement confidentiel, détresse signalée par le manager, suivi RH).
+const { chromium } = require('playwright');
+const BASE = 'http://localhost:3100';
+const res = [];
+const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : 'ÉCHEC ') + nom + (d ? ' — ' + d : '')); };
+async function connexion(browser, profil) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+  await p.goto(BASE + '/login'); await p.locator('.raccourcis-demo button', { hasText: profil }).click(); await p.waitForURL('**/accueil'); return p;
+}
+(async () => {
+  const browser = await chromium.launch();
+  const s = await connexion(browser, 'Salarié');
+  check('Bulle « Besoin d\'aide ? » dans le volet', /3114/.test(await s.locator('.bulle-aide').innerText()));
+  await s.locator('.bulle-aide a', { hasText: /Trouver de l'aide/ }).click(); await s.waitForURL('**/bien-etre');
+  const t = await s.locator('main').innerText();
+  check('Lignes d\'écoute : 3114, Croix-Rouge, ARS IDF, 15/112', /3114/.test(t) && /0 800 858 858/.test(t) && /ARS Île-de-France/.test(t) && /112/.test(t));
+  check('Pas de formulaire « détresse » pour un salarié sans équipe', (await s.locator('#t-detresse').count()) === 0);
+  await s.selectOption('select[name=type]', 'harcelement_moral');
+  await s.locator('textarea[name=description]').fill('Remarques humiliantes répétées en réunion depuis septembre, devant les collègues.');
+  await s.getByRole('button', { name: 'Envoyer à la RH' }).click(); await s.locator('p.succes').waitFor();
+  check('Signalement envoyé', /confidentielle/.test(await s.locator('p.succes').innerText()));
+  await s.reload();
+  check('Suivi visible par l\'auteur (état « Reçu »)', /Reçu/.test(await s.locator('#t-mes').locator('..').innerText()));
+  await s.goto(BASE + '/bien-etre/signalements');
+  check('Salarié : liste RH inaccessible', !/\/bien-etre\/signalements/.test(s.url()));
+  const m = await connexion(browser, 'Manager');
+  await m.goto(BASE + '/bien-etre');
+  check('Manager : formulaire de détresse avec son équipe', (await m.locator('select[name=idConcerne] option').count()) > 1);
+  const f = m.locator('#t-detresse').locator('..');
+  await f.locator('select[name=idConcerne]').selectOption({ index: 1 });
+  await f.locator('textarea[name=description]').fill('Isolement marqué et grande fatigue depuis deux semaines, propos découragés.');
+  await f.getByRole('button', { name: 'Prévenir la RH' }).click(); await f.locator('p.succes').waitFor();
+  check('Manager : détresse signalée', true);
+  const r = await connexion(browser, 'RH');
+  await r.goto(BASE + '/bien-etre/signalements');
+  check('RH : deux signalements reçus', (await r.locator('article.signalement-rps').count()) === 2);
+  const art = r.locator('article.signalement-rps', { hasText: 'Harcèlement moral' });
+  await art.locator('input[name=note]').fill('Entretien confidentiel fixé jeudi');
+  await art.getByRole('button', { name: 'Enregistrer le suivi' }).click(); await art.locator('p.succes').waitFor();
+  await r.reload();
+  check('RH : suivi enregistré et état « pris en charge »', /Entretien confidentiel fixé jeudi/.test(await r.locator('article.signalement-rps', { hasText: 'Harcèlement moral' }).innerText()) && /Pris en charge/.test(await r.locator('article.signalement-rps', { hasText: 'Harcèlement moral' }).locator('.badge').innerText()));
+  await s.goto(BASE + '/notifications');
+  check('Auteur notifié de la prise en charge', /pris en charge/i.test(await s.locator('main').innerText()));
+  await r.goto(BASE + '/journal');
+  check('Journal : aucune description en clair', !/humiliantes/.test(await r.locator('main').innerText()));
+  await browser.close();
+  const ok = res.filter(Boolean).length;
+  console.log(`${ok}/${res.length} vérifications réussies`);
+  process.exit(ok === res.length ? 0 : 1);
+})().catch((e) => { console.error('Error', e); process.exit(1); });

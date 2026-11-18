@@ -41,7 +41,7 @@ function Bulle({ id, titre, elements, vide, lienTout }: { id: string; titre: str
   );
 }
 
-export function VoletDroit({ ouvert: initial, ce, planning, actualites, libelles }: { ouvert: boolean; ce: Vignette[]; planning: Planning; actualites: Vignette[]; libelles: { ce: string; planning: string; actus: string; replier: string; deplier: string } }) {
+export function VoletDroit({ ouvert: initial, ce, planning, actualites, libelles }: { ouvert: boolean; ce: Vignette[]; planning: Planning; actualites: Vignette[]; libelles: { ce: string; planning: string; actus: string; replier: string; deplier: string; aide: string } }) {
   const [ouvert, setOuvert] = useState(initial);
   const [, demarrer] = useTransition();
   const basculer = () => { setOuvert((o) => !o); demarrer(() => basculerVoletAction()); };
@@ -50,7 +50,13 @@ export function VoletDroit({ ouvert: initial, ce, planning, actualites, libelles
       <button type="button" className="volet-bascule" onClick={basculer} aria-expanded={ouvert} aria-controls="volet-contenu" title={ouvert ? libelles.replier : libelles.deplier}>
         <span aria-hidden="true">{ouvert ? "›" : "‹"}</span><span className="sr-only">{ouvert ? libelles.replier : libelles.deplier}</span>
       </button>
+      {!ouvert && <Link href="/bien-etre" className="volet-aide-mini" aria-label={libelles.aide} title={libelles.aide}>♥</Link>}
       <div id="volet-contenu" hidden={!ouvert}>
+        <section className="bulle-volet bulle-aide" aria-labelledby="titre-aide">
+          <h2 id="titre-aide">{libelles.aide}</h2>
+          <p>Stress, épuisement, harcèlement : vous n&apos;êtes pas seul(e). Écoute 24 h/24 au <a href="tel:3114">3114</a>.</p>
+          <div className="vignette-nav"><Link href="/bien-etre" className="lien-tout">Trouver de l&apos;aide ou alerter la RH</Link></div>
+        </section>
         <section className="bulle-volet" aria-labelledby="titre-planning">
           <h2 id="titre-planning">{libelles.planning}</h2>
           {planning.length === 0 ? <p className="discret">Pas de planning pour ce compte.</p> : planning.map((p) => (

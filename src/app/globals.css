@@ -478,3 +478,15 @@ button.puce { background: var(--carte); color: var(--texte); border: 1px solid v
 @media (max-width: 1100px) { .corps-volet { flex-direction: column; } .volet-droit, .volet-droit.replie { position: static; width: auto; flex-basis: auto; max-height: none; padding: 0 14px 80px; } }
 @media print { .volet-droit { display: none; } }
 .liste-actus { list-style: none; padding: 0; display: grid; gap: 12px; } .liste-actus h2 { font-size: 1.05rem; margin: 6px 0 4px; }
+
+/* Lot 46 : santé et bien-être */
+.alerte-urgence { background: var(--erreur-doux); border-left: 4px solid var(--erreur); padding: 12px 16px; border-radius: var(--rayon); margin: 8px 0 18px; }
+.ressources-rps { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.ressources-rps h3 { font-size: 1rem; margin: 0 0 6px; }
+.ressources-rps .urgence { border-left: 4px solid var(--erreur); }
+.ressources-rps .numero { font-size: 1.35rem; font-weight: 700; margin: 4px 0; }
+.signalement-rps blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--bord); white-space: pre-wrap; }
+.suivi-rps { font-size: .88rem; }
+.bulle-aide { background: var(--accent-doux); }
+.bulle-aide p { margin: 0 0 6px; font-size: .88rem; }
+.volet-aide-mini { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-doux); color: var(--erreur); text-decoration: none; font-size: 16px; }

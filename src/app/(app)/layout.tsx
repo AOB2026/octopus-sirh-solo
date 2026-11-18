@@ -40,6 +40,7 @@ function menu(role: Role): Groupe[] {
       { href: "/demandes", libelle: "Démarches RH", icone: "dossier", compteur: "demandes" },
       { href: "/calendrier", libelle: "Calendrier", icone: "calendrier" },
       { href: "/organigramme", libelle: "Organigramme", icone: "organigramme" },
+      { href: "/bien-etre", libelle: "Santé et bien-être", icone: "visites" },
       { href: "/actualites", libelle: "Actualités", icone: "cloche" },
       { href: "/ce", libelle: "Offres du CSE", icone: "formation" },
     ] },
@@ -136,7 +137,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
         <div className="corps-volet">
           <div className="corps-principal">{children}</div>
           <VoletDroit ouvert={volet.ouvert} ce={volet.ce} planning={volet.planning} actualites={volet.actualites}
-            libelles={{ ce: t(L, "Offres du CSE"), planning: t(L, "Mon planning"), actus: t(L, "Actualités"), replier: t(L, "Replier le volet"), deplier: t(L, "Déplier le volet") }} />
+            libelles={{ ce: t(L, "Offres du CSE"), planning: t(L, "Mon planning"), actus: t(L, "Actualités"), replier: t(L, "Replier le volet"), deplier: t(L, "Déplier le volet"), aide: t(L, "Besoin d'aide ?") }} />
         </div>
         <Octo prenom={s.prenom} suggestions={SUGGESTIONS} libelle={t(L, "Une question ? Octo")} />
       </div>
