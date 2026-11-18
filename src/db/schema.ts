@@ -793,3 +793,16 @@ export const infosPersonnelles = pgTable("infos_personnelles", {
   contactUrgence: text("contact_urgence"),
   modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Actualités internes (lot 45) : publiées par la RH, classées par thème d'abonnement. */
+export const actualites = pgTable("actualites", {
+  id: serial("id").primaryKey(),
+  theme: text("theme").notNull(),           // actualites | seminaires | securite (formations et postes sont lus dans leurs modules)
+  titre: text("titre").notNull(),
+  resume: text("resume").notNull(),
+  contenu: text("contenu").notNull().default(""),
+  dateEvenement: date("date_evenement"),
+  publieLe: date("publie_le").notNull(),
+  idAuteur: integer("id_auteur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});

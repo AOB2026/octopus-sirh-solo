@@ -139,7 +139,7 @@ footer { margin-top: 32px; color: var(--discret); font-size: .85rem; }
   #bascule-menu:checked ~ .lateral { transform: none; visibility: visible; transition-delay: 0s; }
   #bascule-menu:checked ~ .voile-menu { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(5, 12, 26, .5); }
   .menu-burger { display: inline-grid; }
-  .profil-court > div { display: none; }
+  .profil-court > div, .lien-profil > div { display: none; } .recherche-globale { min-width: 0; } .barre-actions { gap: 4px; }
   main { padding: 18px 14px 64px; }
   .barre-haut { padding: 8px 12px; }
 }
@@ -454,3 +454,27 @@ button.puce { background: var(--carte); color: var(--texte); border: 1px solid v
 .raccourcis-liste { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .raccourcis-liste button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; }
 .raccourcis-liste small { font-weight: 400; font-size: .78rem; }
+
+/* Lot 45 : volet droit rétractable (CSE, planning, actualités) */
+.corps-volet { display: flex; align-items: flex-start; gap: 0; min-width: 0; }
+.corps-principal { flex: 1; min-width: 0; }
+.volet-droit { position: sticky; top: 0; width: 290px; flex: 0 0 290px; padding: 16px 14px 80px 0; display: flex; flex-direction: column; gap: 12px; max-height: 100vh; overflow-y: auto; }
+.volet-droit.replie { width: 44px; flex-basis: 44px; padding-right: 6px; }
+.volet-bascule { align-self: flex-start; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--bord); background: var(--carte); color: var(--texte); cursor: pointer; font-size: 18px; line-height: 1; }
+#volet-contenu { display: flex; flex-direction: column; gap: 12px; }
+#volet-contenu[hidden] { display: none; }
+.bulle-volet { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 12px 14px; }
+.bulle-volet h2 { font-size: 0.95rem; margin: 0 0 8px; }
+.vignette { min-height: 92px; display: flex; flex-direction: column; gap: 4px; }
+.vignette p { margin: 0; font-size: 0.85rem; color: var(--discret); }
+.vignette-titre { font-weight: 600; color: var(--texte); }
+.etiquette { align-self: flex-start; font-size: 0.72rem; padding: 2px 8px; border-radius: 99px; background: var(--accent-doux); color: var(--accent-fort); }
+.vignette-nav { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.8rem; }
+.vignette-nav .icone-bouton { width: 26px; height: 26px; font-size: 16px; }
+.lien-tout { margin-left: auto; font-size: 0.8rem; }
+.jour-planning { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--neutre-doux); margin-bottom: 6px; color: var(--texte); text-decoration: none; font-size: 0.85rem; }
+.jour-planning:hover { outline: 2px solid var(--accent); }
+.offres-ce { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+@media (max-width: 1100px) { .corps-volet { flex-direction: column; } .volet-droit, .volet-droit.replie { position: static; width: auto; flex-basis: auto; max-height: none; padding: 0 14px 80px; } }
+@media print { .volet-droit { display: none; } }
+.liste-actus { list-style: none; padding: 0; display: grid; gap: 12px; } .liste-actus h2 { font-size: 1.05rem; margin: 6px 0 4px; }

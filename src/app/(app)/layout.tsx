@@ -2,6 +2,8 @@ import { getGuichetUrl } from "@/lib/api-robot";
 import Link from "next/link";
 import { MenuLateral } from "@/components/menu-lateral";
 import { Octo } from "@/components/octo";
+import { VoletDroit } from "@/components/volet-droit";
+import { construireVolet } from "@/lib/volet-db";
 import { SUGGESTIONS } from "@/lib/assistant";
 import { lirePreferences } from "@/lib/preferences";
 import { t } from "@/lib/i18n";
@@ -38,6 +40,8 @@ function menu(role: Role): Groupe[] {
       { href: "/demandes", libelle: "Démarches RH", icone: "dossier", compteur: "demandes" },
       { href: "/calendrier", libelle: "Calendrier", icone: "calendrier" },
       { href: "/organigramme", libelle: "Organigramme", icone: "organigramme" },
+      { href: "/actualites", libelle: "Actualités", icone: "cloche" },
+      { href: "/ce", libelle: "Offres du CSE", icone: "formation" },
     ] },
     { id: "pilotage", titre: "Pilotage", entrees: [
       { href: "/equipe", libelle: role === "RH_ADMIN" ? "Suivi des absences" : "Mon équipe", icone: "equipe", roles: ["MANAGER", "RH_ADMIN"] },
@@ -83,6 +87,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
   const guichetUrl = await getGuichetUrl(db);
   const initiales = `${s.prenom[0] ?? ""}${s.nom[0] ?? ""}`.toUpperCase() || "?";
   const prefs = await lirePreferences(db, s.idUtilisateur), L = prefs.langue;
+  const volet = await construireVolet(db, acteurF, ref.date);
   return (
     <div className="app">
       <a className="lien-evitement" href="#contenu">Aller au contenu</a>
@@ -128,7 +133,11 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
           </div>
         </header>
         <span id="contenu" tabIndex={-1} />
-        {children}
+        <div className="corps-volet">
+          <div className="corps-principal">{children}</div>
+          <VoletDroit ouvert={volet.ouvert} ce={volet.ce} planning={volet.planning} actualites={volet.actualites}
+            libelles={{ ce: t(L, "Offres du CSE"), planning: t(L, "Mon planning"), actus: t(L, "Actualités"), replier: t(L, "Replier le volet"), deplier: t(L, "Déplier le volet") }} />
+        </div>
         <Octo prenom={s.prenom} suggestions={SUGGESTIONS} libelle={t(L, "Une question ? Octo")} />
       </div>
     </div>

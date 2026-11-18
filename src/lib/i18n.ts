@@ -12,6 +12,7 @@ const EN: Record<string, string> = {
   "Import CSV": "CSV import", "Comptes": "Accounts", "Journal d'activité": "Activity log", "Réglages": "Settings", "Entrées": "Onboarding", "Santé et bien-être": "Health & wellbeing",
   "Règlement intérieur": "Internal rules", "Coffre-fort numérique": "Digital safe", "Prime mobilité": "Mobility allowance", "Application mobile": "Mobile app",
   "Rechercher une personne, un poste, un service…": "Search a person, a job, a department…", "Mon profil": "My profile", "Paramètres": "Settings", "Déconnexion": "Sign out", "Notifications": "Notifications",
+  "Actualités": "News", "Offres du CSE": "Works council offers", "Mon planning": "My schedule", "Replier le volet": "Collapse panel", "Déplier le volet": "Expand panel",
   "Ajouter aux favoris": "Add to favourites", "Retirer des favoris": "Remove from favourites", "Replier": "Collapse", "Déplier": "Expand",
   "Une question ? Octo": "Questions? Ask Octo", "Administrateur RH": "HR administrator", "Manager": "Manager", "Collaborateur": "Employee",
 };

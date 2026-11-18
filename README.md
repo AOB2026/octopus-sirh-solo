@@ -309,3 +309,12 @@ Limites : compréhension par mots-clés (une formulation très inhabituelle peut
 - **Menu latéral** : étoile pour mettre un module en favori (catégorie « Favoris » en tête), catégories repliables ; choix mémorisés dans le profil de l'utilisateur.
 
 Migration 0020 (préférences, informations personnelles). Tests : `tests/preferences.test.ts` ; e2e `lot31.js` (11 contrôles).
+
+## Lot 45 : volet droit (CSE, planning, actualités)
+
+- **Volet droit rétractable** sur toutes les pages : bouton ‹ / › ; l'état replié ou déployé est mémorisé par utilisateur. Sur mobile, le volet passe sous le contenu.
+- **Mon planning** : aujourd'hui et demain (horaires prévus, absences, repos, formations). Un clic ouvre la journée dans la GTA.
+- **Actualités** : les vignettes défilent seules (pause au survol, arrêt si l'utilisateur limite les animations) et se parcourent avec les boutons précédent / suivant. Seuls les thèmes cochés dans *Paramètres → alertes* s'affichent : actualités, séminaires, sécurité (référents incendie), formations à venir, postes internes publiés. Page `/actualites` avec détail ; la RH y publie.
+- **Offres du CSE** : parcs, concerts, dîners-spectacles, musées, matchs, coffrets. Page `/ce`. **Catalogue fictif** (partenaires et prix inventés).
+- Base : table `actualites` (migration 0021) ; 6 actualités fictives ajoutées au démarrage si la table est vide (aucune donnée existante modifiée).
+- Tests : `tests/volet.test.ts`, `tests/e2e/lot32.js` (13 contrôles). Correctif : débordement de la barre du haut sur mobile.
