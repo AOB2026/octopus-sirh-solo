@@ -3,6 +3,7 @@ import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
+import { dossierPglite, urlBase } from "../lib/environnement";
 
 export type Db = PgDatabase<any, typeof schema>;
 
@@ -11,7 +12,7 @@ export type Db = PgDatabase<any, typeof schema>;
  * En local sans DATABASE_URL : base PostgreSQL embarquée (PGlite) dans .data/.
  */
 export async function creerConnexion(): Promise<Db> {
-  const url = process.env.DATABASE_URL;
+  const url = urlBase();
   if (url) {
     const { Pool } = await import("pg");
     const pool = new Pool({
@@ -22,6 +23,6 @@ export async function creerConnexion(): Promise<Db> {
     return drizzlePg(pool, { schema }) as unknown as Db;
   }
   const { PGlite } = await import("@electric-sql/pglite");
-  mkdirSync("./.data", { recursive: true });
-  return drizzlePglite(new PGlite("./.data/pglite"), { schema }) as unknown as Db;
+  mkdirSync(dossierPglite(), { recursive: true });
+  return drizzlePglite(new PGlite(`${dossierPglite()}/pglite`), { schema }) as unknown as Db;
 }

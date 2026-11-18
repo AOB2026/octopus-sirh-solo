@@ -438,3 +438,14 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
 - Les QR codes sont générés côté serveur avec la bibliothèque libre `qrcode`. L'adresse vient de `PUBLIC_URL` ou, à défaut, des en-têtes de la requête (Render).
 - Nouvelle catégorie de menu **Services** : prime mobilité, santé et bien-être, coffre-fort, règlement intérieur, actualités, offres du CSE, application mobile.
 - Test : `tests/e2e/lot40.js`.
+
+## Lot 54 : deux environnements, recette et production
+
+- **Production** : `octopus-sirh` sur la base PostgreSQL Render (`DATABASE_URL`). Rien ne change.
+- **Recette** : nouveau service `octopus-sirh-recette` dans `render.yaml`. C'est le même code avec `ENVIRONNEMENT=recette`, démarré par `npm run start:recette`.
+  - En recette, l'application **n'utilise jamais `DATABASE_URL`** : un garde-fou dans `src/lib/environnement.ts` est vérifié par un test, et le script refuse de démarrer si la base de recette est celle de production.
+  - Base de recette : `DATABASE_URL_RECETTE` si elle est renseignée (une autre base PostgreSQL, par exemple chez un hébergeur gratuit, car l'offre gratuite Render n'autorise qu'une base). Sinon, base embarquée PGlite (`.data-recette`), **réinitialisée à chaque déploiement** : c'est une recette « jetable », rechargée avec le CSV et les données de démonstration.
+  - Les mots de passe de démonstration sont les mêmes qu'en production (empreintes uniquement) ; les raccourcis de connexion RH, Manager et Salarié fonctionnent.
+  - Un **bandeau RECETTE** rayé s'affiche en haut de chaque page, avec le titre d'onglet « [RECETTE] » et une étiquette à côté du logo.
+- Usage conseillé : déployer et tester en recette, puis promouvoir en production. Sur Render, chaque service suit la branche `main` ; pour une vraie promotion, faire pointer la recette sur une branche `recette`.
+- Offre gratuite Render : les services gratuits se mettent en veille après inactivité, et les heures d'instance sont partagées entre les trois services.

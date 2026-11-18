@@ -43,6 +43,27 @@ services:
         value: https://octopus-sirh.onrender.com
       - key: NODE_VERSION
         value: "22"
+  # Environnement de RECETTE (lot 54) : même code, base SÉPARÉE (jamais DATABASE_URL de production).
+  # Sans DATABASE_URL_RECETTE, la base est embarquée (PGlite) et réinitialisée à chaque déploiement : recette « jetable ».
+  # Pour une recette persistante, renseigner DATABASE_URL_RECETTE (autre base PostgreSQL ; l'offre gratuite Render n'en permet qu'une).
+  - type: web
+    name: octopus-sirh-recette
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:recette
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENVIRONNEMENT
+        value: recette
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL_RECETTE
+        sync: false
+      - key: MOBILITE_HORS_LIGNE
+        value: "0"
+      - key: NODE_VERSION
+        value: "22"
 databases:
   - name: octopus-db
     plan: free

@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { EnregistrerSw } from "@/components/enregistrer-sw";
+import { estRecette } from "@/lib/environnement";
 
 export const metadata: Metadata = {
-  title: "Octopus · SIRH",
+  title: process.env.ENVIRONNEMENT === "recette" ? "[RECETTE] Octopus · SIRH" : "Octopus · SIRH",
   description: "SIRH pédagogique : GTA, Administration du personnel et Paie",
   applicationName: "Octopus",
   appleWebApp: { capable: true, title: "Octopus", statusBarStyle: "default" },
@@ -18,7 +19,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("octopus_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}` }} />
       </head>
-      <body>{children}<EnregistrerSw /></body>
+      <body className={estRecette() ? "env-recette" : undefined}>
+        {estRecette() && <div className="bandeau-recette" role="note">Environnement de RECETTE : données de test, séparées de la production et réinitialisées à chaque déploiement.</div>}
+        {children}<EnregistrerSw />
+      </body>
     </html>
   );
 }

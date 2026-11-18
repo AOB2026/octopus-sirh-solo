@@ -13,7 +13,8 @@
     "test": "tsx --test tests/*.test.ts",
     "db:seed-demo": "tsx scripts/seed-demo.ts",
     "db:init-prod": "tsx scripts/init-prod.ts",
-    "start:prod": "tsx scripts/init-prod.ts && next start -p ${PORT:-3000}"
+    "start:prod": "tsx scripts/init-prod.ts && next start -p ${PORT:-3000}",
+    "start:recette": "ENVIRONNEMENT=recette tsx scripts/init-recette.ts && ENVIRONNEMENT=recette next start -p ${PORT:-3000}"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.15",
