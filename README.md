@@ -352,3 +352,26 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
 - Confidentialité : l'IBAN est masqué pour le salarié (FR76 **** **** 0189) et n'apparaît jamais dans le journal.
 - Le compteur « Démarches RH » du menu inclut les déclarations à valider. Rappels légaux affichés : congé de naissance, congé de paternité, congé pour mariage ou PACS.
 - Base : table `declarations` (migration 0023). Tests : `tests/declarations.test.ts`, `tests/e2e/lot35.js` (11 contrôles).
+
+## Lot 49 : dossier en onglets, calendrier, organigramme, tableau de bord, absences
+
+- **Dossier collaborateur en 8 onglets**, chacun accessible par une adresse (`?onglet=`) :
+  - Synthèse ;
+  - Historique carrière : frise avec embauche, contrats et avenants, cycles, changements d'état civil, fin de contrat, sortie et checklist ;
+  - Historique rémunération : salaire de base, bulletins, courbe du net ;
+  - Congés et présence : soldes, absences, cycle, lien GTA ;
+  - Infos personnelles : adresse, téléphone, situation, enfants, personne à prévenir, déclarations ;
+  - Documents ;
+  - Compétences et évolution : compétences, formation, habilitations ;
+  - Performance : entretiens, objectifs.
+
+  Chaque profil ne voit que ses onglets autorisés : le manager n'a ni rémunération ni infos personnelles, et une adresse interdite ramène à la synthèse.
+- **Référentiel d'organisation fictif** (`src/lib/organisation.ts`) : établissement, société, BU et CSP sont déduits du service, de la classification et du matricule, faute de ces données dans le fichier source. En réel, ils viendront du poste (module Entrée).
+- **Calendrier** : filtres **localisation** et **CSP** en plus du service. Un clic sur un nom (grille ou agenda) ouvre le dossier sur l'onglet utile : absence → congés, formation → compétences, entretien → performance, événement RH → carrière.
+- **Organigramme** : **barre de recherche** (nom, matricule, manager, service, poste, société, établissement) et filtre société. Les résultats affichent la chaîne hiérarchique et sont surlignés dans l'arbre.
+- **Tableau de bord** : filtres **service, société, établissement, manager**. Tous les indicateurs sont recalculés sur la population filtrée.
+- **Absences en arborescence** : sous-menu « Mes absences » / « Absences de mon équipe » (ou « Absences de l'entreprise » pour la RH), et onglets en haut des deux pages.
+- Correctifs constatés pendant la campagne complète :
+  - débordement horizontal sur mobile (volet droit) ;
+  - tests e2e ajustés au nouveau libellé « Paramètres » et aux boutons « Ajouter aux favoris ».
+- Tests : `tests/e2e/lot36.js` (15 contrôles) ; les suites existantes pointent vers les bons onglets.

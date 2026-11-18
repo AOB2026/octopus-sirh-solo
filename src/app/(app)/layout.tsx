@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 const LIBELLE = { RH_ADMIN: "Administrateur RH", MANAGER: "Manager", COLLABORATEUR: "Collaborateur" } as const;
 
-type Entree = { href: string; libelle: string; icone: string; roles?: Role[]; pastille?: boolean; compteur?: "formation" | "recrutement" | "performance" | "demandes" };
+type Entree = { href: string; libelle: string; icone: string; roles?: Role[]; pastille?: boolean; compteur?: "formation" | "recrutement" | "performance" | "demandes"; sous?: { href: string; libelle: string }[] };
 type Groupe = { id: string; titre: string; entrees: Entree[] };
 
 function menu(role: Role): Groupe[] {
@@ -35,7 +35,7 @@ function menu(role: Role): Groupe[] {
       { href: "/accueil", libelle: "Accueil", icone: "accueil" },
       { href: "/assistant", libelle: "Octo (assistant RH)", icone: "bulle" },
       { href: "/collaborateurs", libelle: role === "COLLABORATEUR" ? "Mon dossier" : "Collaborateurs", icone: "personnes" },
-      { href: "/absences", libelle: "Absences", icone: "absences" },
+      { href: "/absences", libelle: "Absences", icone: "absences", sous: role === "COLLABORATEUR" ? undefined : [{ href: "/absences", libelle: "Mes absences" }, { href: "/equipe", libelle: role === "RH_ADMIN" ? "Absences de l'entreprise" : "Absences de mon équipe" }] },
       { href: "/cycles", libelle: role === "COLLABORATEUR" ? "Mon cycle horaire" : "Cycles horaires", icone: "calendrier" },
       { href: role === "COLLABORATEUR" ? "/gta/journee" : "/gta", libelle: role === "COLLABORATEUR" ? "Mes temps" : "Temps et activités (GTA)", icone: "calendrier" },
       { href: "/demandes", libelle: "Démarches RH", icone: "dossier", compteur: "demandes" },
@@ -99,7 +99,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
         <Link href="/accueil" className="lateral-marque"><span className="logo" aria-hidden="true">O</span> Octopus</Link>
         <MenuLateral favoris={prefs.favoris} replies={prefs.groupesReplies}
           libelles={{ favoris: t(L, "Favoris"), ajouter: t(L, "Ajouter aux favoris"), retirer: t(L, "Retirer des favoris"), replier: t(L, "Replier"), deplier: t(L, "Déplier") }}
-          groupes={menu(s.role).map((g) => ({ id: g.id, titre: t(L, g.titre), entrees: g.entrees.map((e) => ({ href: e.href, libelle: t(L, e.libelle), icone: e.icone,
+          groupes={menu(s.role).map((g) => ({ id: g.id, titre: t(L, g.titre), entrees: g.entrees.map((e) => ({ href: e.href, libelle: t(L, e.libelle), icone: e.icone, sous: e.sous?.map((x) => ({ href: x.href, libelle: t(L, x.libelle) })),
             badge: e.pastille ? { n: nbAlertes, label: `${nbAlertes} à traiter`, classe: "pastille" }
               : e.compteur === "performance" ? { n: nbPerformance, label: `${nbPerformance} à traiter`, classe: "compteur-menu" }
               : e.compteur === "recrutement" ? { n: nbRecrutement, label: `${nbRecrutement} nouvelle(s) candidature(s)`, classe: "compteur-menu" }

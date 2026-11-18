@@ -7,6 +7,7 @@ import { historique12Mois, joursEnAttente } from "@/lib/gta-db";
 import { frDate } from "@/lib/gta";
 import { FormulaireAbsence } from "./formulaire";
 import { annuler } from "../gta-actions";
+import { NavAbsences } from "@/components/nav-absences";
 
 export const BADGE: Record<string, [string, string]> = {
   soumise: ["En attente", "badge orange"], validee: ["Validée", "badge vert"],
@@ -26,6 +27,7 @@ export default async function MesAbsences() {
   return (
     <main>
       <h1>Mes absences</h1>
+      <NavAbsences actif="moi" role={s.role} />
       {!freelance && (
         <div className="grille">
           <div className="carte"><h2>{Number(c.soldeCp)} j</h2><p>Congés payés{attCp > 0 ? ` (dont ${attCp} j demandés en attente)` : ""}</p></div>

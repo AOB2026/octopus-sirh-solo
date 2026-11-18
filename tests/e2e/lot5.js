@@ -92,7 +92,7 @@ const texte = async (p) => (await p.locator('main').innerText()).replace(/\s+/g,
   await mg.page.goto(BASE + '/substitution'); check('Manager : /substitution interdit', mg.page.url().includes('acces=refuse'));
 
   // --- Documents CDC 8.3 : avenant et convocation
-  await rh.page.goto(BASE + '/collaborateurs/1004'); await rh.page.waitForTimeout(300);
+  await rh.page.goto(BASE + '/collaborateurs/1004?onglet=documents'); await rh.page.waitForTimeout(300);
   const opts = await rh.page.locator('select[name=type] option').allInnerTexts();
   check('Modèles : avenant et convocation proposés', opts.some((o) => /Avenant/.test(o)) && opts.some((o) => /Convocation/.test(o)), opts.length + ' modèles');
   for (const type of ['avenant', 'convocation']) {

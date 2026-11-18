@@ -72,7 +72,7 @@ async function demanderCycle(p, ids, code, date, precision) {
   check('Robot : changement appliqué, ticket clos', /Traité/.test(t) && /Changement appliqué dans le SIRH/.test(t) && new RegExp(`${A.prenom} ${A.nom} : cycle MATIN-35 enregistré`).test(t));
   const sirh = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const ps = await sirh.newPage();
   await ps.goto(SIRH + '/login'); await ps.fill('input[name=email]', 'm.durand@entreprise.fr'); await ps.fill('input[name=motDePasse]', MDP); await ps.click('button[type=submit]'); await ps.waitForURL('**/accueil');
-  await ps.goto(SIRH + '/collaborateurs/' + A.id);
+  await ps.goto(SIRH + '/collaborateurs/' + A.id + '?onglet=conges');
   check('SIRH : fiche mise à jour, origine « Robot » et numéro du ticket', new RegExp(`Robot · ${n1}`).test(await main(ps)) && /inventaire/.test(await main(ps)));
   await ps.goto(SIRH + '/cycles/robot');
   t = await main(ps);

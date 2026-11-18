@@ -67,7 +67,7 @@ async function connecter(browser, email) {
   await m.page.goto(BASE + '/formation/bilan'); check('Manager : bilan annuel interdit', m.page.url().includes('acces=refuse'));
 
   // Fiche collaborateur : section formation
-  await rh.page.goto(BASE + '/collaborateurs/1001');
+  await rh.page.goto(BASE + '/collaborateurs/1001?onglet=competences');
   check('Fiche collaborateur : section Formation', /Formation/.test(await rh.page.innerText('main')));
 
   const ok = res.filter(Boolean).length;

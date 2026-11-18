@@ -82,7 +82,8 @@ const texte = async (p) => (await p.locator('main').innerText()).replace(/\s+/g,
 
   // --- Fiche vue par le manager : ancienneté, âge, historique
   await m2.page.goto(BASE + '/collaborateurs/1004'); t = await texte(m2.page);
-  check('Fiche : âge et ancienneté calculés', /\(\d+ ans\)/.test(t) && /ancienneté : /.test(t));
+  check('Fiche : âge et ancienneté calculés', /Âge\s*\d+ ans/.test(t) && /ancienneté : /.test(t));
+  await m2.page.goto(BASE + '/collaborateurs/1004?onglet=conges'); t = await texte(m2.page);
   check('Fiche : historique des absences présent', /Absences des 12 derniers mois/.test(t));
   await m2.ctx.close();
 

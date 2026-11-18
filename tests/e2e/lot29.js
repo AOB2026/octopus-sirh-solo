@@ -32,7 +32,7 @@ const main = async (p) => (await p.locator('main').innerText()).replace(/\s+/g, 
   await p.getByText('Ajouter un badgeage').click();
   const fa = p.locator('form', { has: p.locator('input[name=op][value=ajouter]') });
   await fa.locator('input[name=heure]').fill('23:30'); await fa.locator('select[name=sens]').selectOption('E'); await fa.locator('input[name=motif]').fill('Test de recette');
-  await fa.getByRole('button', { name: 'Ajouter' }).click(); await p.getByText('Badgeage ajouté.').waitFor();
+  await fa.getByRole('button', { name: 'Ajouter', exact: true }).click(); await p.getByText('Badgeage ajouté.').waitFor();
   await p.reload(); t = await main(p);
   check('Badgeage ajouté : entrée sans sortie détectée (anomalie bloquante)', /sans sortie/.test(t) && /Anomalie bloquante/.test(t));
   const ligne = p.locator('tr', { hasText: '23:30' });

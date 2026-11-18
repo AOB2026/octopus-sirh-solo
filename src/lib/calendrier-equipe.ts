@@ -14,6 +14,8 @@ export type Evenement = {
   detail: string;      // libellé complet (infobulle, agenda, iCalendar)
   attente: boolean;    // en attente de validation ou non confirmé
   heure?: string;      // HH:MM, pour les rendez-vous
+  id?: number;         // collaborateur concerné (lien vers son dossier)
+  onglet?: string;     // onglet du dossier à ouvrir (lot 49)
 };
 
 /** Catégories demandées dans l'URL (« absence,formation ») ; vide ou invalide = toutes. */

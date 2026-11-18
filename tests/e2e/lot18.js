@@ -16,7 +16,7 @@ async function connecter(browser, email) {
   const mg = await connecter(browser, 'a.francois@entreprise.fr');
   await mg.page.goto(BASE + '/collaborateurs');
   const liens = await mg.page.locator('tbody a[href^="/collaborateurs/"]').evaluateAll((a) => a.map((x) => x.getAttribute('href')));
-  const fiche = BASE + liens[liens.length - 1];
+  const fiche = BASE + liens[liens.length - 1] + '?onglet=carriere';
   await rh.page.goto(fiche);
   await rh.page.fill('input[name=dateSortie]', '2027-01-31');
   await rh.page.selectOption('select[name=motif]', 'Démission');

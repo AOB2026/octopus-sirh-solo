@@ -36,7 +36,7 @@ async function connecter(browser, email, mdp = MDP) {
 
   // --- Compte : changement de mot de passe
   const co = await connecter(browser, 'p.dubois@entreprise.fr'); await co.page.waitForURL('**/accueil');
-  await co.page.getByRole('link', { name: 'Mon compte' }).click(); await co.page.waitForURL('**/compte');
+  await co.page.getByRole('link', { name: 'Paramètres', exact: true }).click(); await co.page.waitForURL('**/compte');
   const NOUVEAU = 'Nouveau-Passe-2026';
   const voir = (sel, re) => co.page.waitForFunction(([s, r]) => new RegExp(r).test(document.querySelector(s)?.textContent ?? ''), [sel, re.source], { timeout: 10000 }).then(() => true, () => false);
   const remplir = async (a, n, c) => { await co.page.fill('input[name=actuel]', a); await co.page.fill('input[name=nouveau]', n); await co.page.fill('input[name=confirmation]', c); await co.page.getByRole('button', { name: 'Changer le mot de passe' }).click(); };

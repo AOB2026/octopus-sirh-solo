@@ -6,14 +6,16 @@ import { CATEGORIES, LIBELLE_CATEGORIE, categoriesDemandees, parJour, trier } fr
 import { evenementsEquipe } from "@/lib/calendrier-equipe-db";
 import { getDateReference } from "@/lib/parametres";
 import { grilleMois, moisValide, moisVoisin, cleMois, NOMS_MOIS } from "@/lib/calendrier";
-import { ajouterJours, frDate } from "@/lib/gta";
+import { frDate } from "@/lib/gta";
+import { ETABLISSEMENTS, CSPS } from "@/lib/organisation";
+import type { Evenement } from "@/lib/calendrier-equipe";
 
 export const dynamic = "force-dynamic";
 const MAX_PAR_JOUR = 3;
 
-export default async function Calendrier({ searchParams }: { searchParams: Promise<{ mois?: string; service?: string; cat?: string | string[] }> }) {
+export default async function Calendrier({ searchParams }: { searchParams: Promise<{ mois?: string; service?: string; cat?: string | string[]; etab?: string; csp?: string }> }) {
   const s = await exigerSession();
-  const { mois: m, service = "", cat } = await searchParams;
+  const { mois: m, service = "", cat, etab = "", csp = "" } = await searchParams;
   const cats = Array.isArray(cat) ? cat.join(",") : cat;
   const db = await getDb();
   const ref = await getDateReference(db);
@@ -23,12 +25,13 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
   const rh = s.role === "RH_ADMIN";
 
   const categories = categoriesDemandees(cats);
-  const { evenements, personnes } = await evenementsEquipe(db, s, debut, fin, { service, categories });
+  const { evenements, personnes } = await evenementsEquipe(db, s, debut, fin, { service, categories, etablissement: etab, csp });
   const services = rh ? (await db.selectDistinct({ c: collaborateurs.codeService }).from(collaborateurs)).map((x) => x.c).sort() : [];
   const parJourEvt = parJour(evenements, debut, fin);
   const agenda = trier(evenements.filter((e) => e.dateFin >= `${cleMois(annee, mois)}-01` && e.dateDebut <= `${cleMois(annee, mois)}-31`));
   const prec = moisVoisin(annee, mois, -1), suiv = moisVoisin(annee, mois, 1);
-  const lien = (x: { annee: number; mois: number }) => `/calendrier?${new URLSearchParams({ mois: cleMois(x.annee, x.mois), ...(service && { service }), ...(cats && { cat: cats }) })}`;
+  const lien = (x: { annee: number; mois: number }) => `/calendrier?${new URLSearchParams({ mois: cleMois(x.annee, x.mois), ...(service && { service }), ...(etab && { etab }), ...(csp && { csp }), ...(cats && { cat: cats }) })}`;
+  const vers = (e: Evenement) => (e.id ? `/collaborateurs/${e.id}?onglet=${e.onglet ?? "synthese"}` : null);
   const titre = s.role === "COLLABORATEUR" ? "Mon calendrier" : rh ? "Calendrier de l'entreprise" : "Calendrier de mon équipe";
   return (
     <main>
@@ -40,6 +43,10 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
       <form className="filtres" method="get">
         <input type="hidden" name="mois" value={cleMois(annee, mois)} />
         {rh && <select name="service" defaultValue={service} aria-label="Service"><option value="">Tous les services</option>{services.map((c) => <option key={c} value={c}>{c}</option>)}</select>}
+        {s.role !== "COLLABORATEUR" && <>
+          <select name="etab" defaultValue={etab} aria-label="Localisation"><option value="">Toutes les localisations</option>{ETABLISSEMENTS.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+          <select name="csp" defaultValue={csp} aria-label="Catégorie socioprofessionnelle"><option value="">Toutes les CSP</option>{CSPS.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+        </>}
         <fieldset className="cases"><legend>Afficher</legend>
           {CATEGORIES.map((c) => <label key={c}><input type="checkbox" name="cat" value={c} defaultChecked={categories.includes(c)} /> {LIBELLE_CATEGORIE[c]}</label>)}
         </fieldset>
@@ -58,7 +65,7 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
                   return (
                     <td key={j.iso} className={[!j.dansMois && "hors-mois", (j.weekend || j.ferie) && "ferie", j.iso === ref.date && "aujourdhui"].filter(Boolean).join(" ")} title={j.ferie ? "Jour férié" : undefined}>
                       <span className="jour-num">{Number(j.iso.slice(8))}{j.ferie && <span className="badge gris" style={{ marginLeft: 4 }}>férié</span>}</span>
-                      {visibles.slice(0, MAX_PAR_JOUR).map((e, i) => <span key={i} className={`evt ${e.classe}${e.attente ? " attente" : ""}`} title={`${e.detail}${e.attente ? " (en attente)" : ""}`}>{e.texte}</span>)}
+                      {visibles.slice(0, MAX_PAR_JOUR).map((e, i) => { const h = vers(e), cl = `evt ${e.classe}${e.attente ? " attente" : ""}`, t = `${e.detail}${e.attente ? " (en attente)" : ""}`; return h ? <Link key={i} href={h} className={cl} title={t}>{e.texte}</Link> : <span key={i} className={cl} title={t}>{e.texte}</span>; })}
                       {visibles.length > MAX_PAR_JOUR && <span className="plus">+{visibles.length - MAX_PAR_JOUR} autre{visibles.length - MAX_PAR_JOUR > 1 ? "s" : ""}</span>}
                     </td>
                   );
@@ -73,7 +80,7 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
         <h2>Agenda de {NOMS_MOIS[mois - 1]} {annee}</h2>
         {agenda.length === 0 ? <p className="vide">Aucun événement ce mois-ci.</p> : (
           <ul className="liste-simple agenda">
-            {agenda.map((e, i) => <li key={i}><strong>{e.dateFin === e.dateDebut ? frDate(e.dateDebut) : `${frDate(e.dateDebut)} → ${frDate(e.dateFin)}`}</strong> <span className={`badge ${e.attente ? "gris" : "vert"}`}>{LIBELLE_CATEGORIE[e.categorie]}</span> {e.detail}{e.attente ? " (en attente)" : ""}</li>)}
+            {agenda.map((e, i) => <li key={i}><strong>{e.dateFin === e.dateDebut ? frDate(e.dateDebut) : `${frDate(e.dateDebut)} → ${frDate(e.dateFin)}`}</strong> <span className={`badge ${e.attente ? "gris" : "vert"}`}>{LIBELLE_CATEGORIE[e.categorie]}</span> {vers(e) ? <Link href={vers(e)!}>{e.detail}</Link> : e.detail}{e.attente ? " (en attente)" : ""}</li>)}
           </ul>
         )}
       </section>

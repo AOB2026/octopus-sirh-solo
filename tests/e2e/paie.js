@@ -89,7 +89,7 @@ const texte = async (p) => (await p.locator('main').innerText()).replace(/\s+/g,
 
   // --- Collaborateur 1004 : ses bulletins uniquement
   const c = await connecter(browser, 'c.fontaine@entreprise.fr');
-  await c.page.goto(BASE + '/collaborateurs/1004'); await c.page.waitForTimeout(300);
+  await c.page.goto(BASE + '/collaborateurs/1004?onglet=remuneration'); await c.page.waitForTimeout(300);
   t = await texte(c.page);
   check('Collaborateur : voit ses 2 bulletins avec brut et net', /Bulletins de paie/.test(t) && /octobre 2026/.test(t) && /septembre 2026/.test(t));
   check('Collaborateur : courbe du net affichée', (await c.page.locator('svg[role=img] path').count()) === 1);
@@ -103,14 +103,14 @@ const texte = async (p) => (await p.locator('main').innerText()).replace(/\s+/g,
 
   // --- Manager : ni bulletins ni masse salariale
   const m = await connecter(browser, 'a.francois@entreprise.fr');
-  await m.page.goto(BASE + '/collaborateurs/1004'); await m.page.waitForTimeout(300);
+  await m.page.goto(BASE + '/collaborateurs/1004?onglet=remuneration'); await m.page.waitForTimeout(300);
   check('Manager : pas de bulletins de son équipe', (await m.page.getByText('Bulletins de paie').count()) === 0);
   check('Manager : bulletin d\'un collaborateur refusé', (await m.ctx.request.get(BASE + lien)).status() === 404);
   await m.page.goto(BASE + '/paie/masse'); check('Manager : masse salariale interdite', m.page.url().includes('acces=refuse'));
   const anon = await browser.newContext(); check('Non connecté : export CSV 401', (await anon.request.get(BASE + '/api/paie/export?annee=2026&mois=10')).status() === 401);
 
   // --- RH : fiche avec bulletins
-  await rh.page.goto(BASE + '/collaborateurs/1004'); await rh.page.waitForTimeout(300);
+  await rh.page.goto(BASE + '/collaborateurs/1004?onglet=remuneration'); await rh.page.waitForTimeout(300);
   check('RH : bulletins visibles sur la fiche', /Bulletins de paie/.test(await texte(rh.page)));
 
   // --- Mobile

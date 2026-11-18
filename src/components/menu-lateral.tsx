@@ -9,7 +9,7 @@ import { basculerFavoriAction, basculerGroupeAction } from "@/app/(app)/preferen
  * Menu latéral (lot 44) : catégories repliables (bouton à l'en-tête, état mémorisé dans le profil) et modules favoris,
  * remontés dans une catégorie « Favoris » en tête de menu. Les étoiles sont des boutons accessibles (aria-pressed).
  */
-export type EntreeMenu = { href: string; libelle: string; icone: string; badge?: { n: number; label: string; classe: string } };
+export type EntreeMenu = { href: string; libelle: string; icone: string; badge?: { n: number; label: string; classe: string }; sous?: { href: string; libelle: string }[] };
 export type GroupeMenu = { id: string; titre: string; entrees: EntreeMenu[] };
 type Props = { groupes: GroupeMenu[]; favoris: string[]; replies: string[]; libelles: { favoris: string; ajouter: string; retirer: string; replier: string; deplier: string } };
 
@@ -32,6 +32,7 @@ export function MenuLateral({ groupes, favoris, replies, libelles }: Props) {
           {e.badge && e.badge.n > 0 && <span className={e.badge.classe} aria-label={e.badge.label}>{e.badge.n}</span>}
         </Link>
         <button type="button" className={`etoile${fav ? " active" : ""}`} aria-pressed={fav} aria-label={`${fav ? libelles.retirer : libelles.ajouter} : ${e.libelle}`} title={fav ? libelles.retirer : libelles.ajouter} onClick={() => basculerFav(e.href)}>{fav ? "★" : "☆"}</button>
+        {e.sous && e.sous.length > 0 && <ul className="sous-menu">{e.sous.map((x) => <li key={x.href}><Link href={x.href} aria-current={chemin === x.href ? "page" : undefined}>{x.libelle}</Link></li>)}</ul>}
       </div>
     );
   };

@@ -24,7 +24,7 @@ async function connecter(browser, email) {
   // Déclaration de sortie sur une fiche
   await rh.page.goto(BASE + '/collaborateurs');
   const fiche = await rh.page.locator('tbody tr:has-text("CDI") a[href^="/collaborateurs/"]').first().getAttribute('href');
-  await rh.page.goto(BASE + fiche);
+  await rh.page.goto(BASE + fiche + '?onglet=carriere');
   check('Fiche : section sortie', (await rh.page.getByText('Sortie du collaborateur').count()) === 1);
   await rh.page.fill('input[name=dateSortie]', '2026-10-31');
   await rh.page.getByRole('button', { name: 'Déclarer la sortie' }).click();
@@ -33,7 +33,7 @@ async function connecter(browser, email) {
   await rh.page.goto(BASE + '/pilotage');
   const apres = Number((await rh.page.locator('.kpi .chiffre').first().innerText()).replace(/\D/g, ''));
   check('Effectif actif diminue de 1', apres === effectifAvant - 1, `${effectifAvant} → ${apres}`);
-  await rh.page.goto(BASE + fiche);
+  await rh.page.goto(BASE + fiche + '?onglet=carriere');
   await rh.page.getByRole('button', { name: 'Annuler la sortie' }).click();
   await rh.page.getByRole('button', { name: 'Déclarer la sortie' }).waitFor({ timeout: 10000 });
   check('Sortie annulée', true);

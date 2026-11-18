@@ -1,3 +1,4 @@
+import { correspond, type FiltreOrga } from "./organisation";
 import { and, eq, gte, lte, ne } from "drizzle-orm";
 import type { Db } from "@/db/connect";
 import { collaborateurs, demandesAbsence, journalAudit } from "@/db/schema";
@@ -11,13 +12,14 @@ type Res<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
 const echec = (erreur: string): { ok: false; erreur: string } => ({ ok: false, erreur });
 
 /** Tableau de bord direction : réservé aux RH (données salariales et individuelles sous-jacentes). */
-export async function tableauDirection(db: Db, a: Acteur, ref: string) {
+export async function tableauDirection(db: Db, a: Acteur, ref: string, filtre: FiltreOrga = {}) {
   if (a.role !== "RH_ADMIN") return null;
-  const l = await db.select().from(collaborateurs);
+  const l = (await db.select().from(collaborateurs)).filter((c) => correspond(c, filtre));
   const fiches: Fiche[] = l.map((c) => ({ id: c.idCollaborateur, codeService: c.codeService, typeContrat: c.typeContrat, dateEmbauche: c.dateEmbauche, dateNaissance: c.dateNaissance, dateSortie: c.dateSortie, dateFinContrat: c.dateFinContrat, statut: c.statut, salaireBrut: Number(c.salaireBrutMensuel), tauxTemps: Number(c.tauxTempsTravail) }));
   const abs = await db.select().from(demandesAbsence).where(and(eq(demandesAbsence.statut, "validee"), ne(demandesAbsence.type, "CP"), ne(demandesAbsence.type, "RTT"), gte(demandesAbsence.dateFin, ajouterJours(ref, -400)), lte(demandesAbsence.dateDebut, ref)));
   const param = await getParamPaie(db);
-  return calculerPilotage(fiches, abs.map((x) => ({ idCollaborateur: x.idCollaborateur, type: x.type, dateDebut: x.dateDebut, dateFin: x.dateFin })), ref, param.tauxPatronal);
+  const ids = new Set(l.map((c) => c.idCollaborateur));
+  return calculerPilotage(fiches, abs.filter((x) => ids.has(x.idCollaborateur)).map((x) => ({ idCollaborateur: x.idCollaborateur, type: x.type, dateDebut: x.dateDebut, dateFin: x.dateFin })), ref, param.tauxPatronal);
 }
 
 /** Déclare la sortie d'un collaborateur (offboarding). Le dossier est conservé, le statut passe à « sorti » à partir de la date de sortie. */

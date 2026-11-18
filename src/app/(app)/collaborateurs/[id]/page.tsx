@@ -2,7 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { collaborateurs } from "@/db/schema";
+import { collaborateurs, infosPersonnelles, declarations } from "@/db/schema";
+import { desc } from "drizzle-orm";
+import { organisationDe } from "@/lib/organisation";
+import { SITUATIONS, STATUTS_DECL, TYPES_DECL, estTypeDecl, resumeDeclaration, type StatutDecl } from "@/lib/declarations";
 import { exigerSession } from "@/lib/session";
 import { porteeCollaborateurs, peutVoirSalaire } from "@/lib/droits";
 import { getDateReference } from "@/lib/parametres";
@@ -34,9 +37,13 @@ import { LIBELLE_ETAT, LIBELLE_INSCRIPTION, type StatutInscription } from "@/lib
 const fr = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
 const BADGE: Record<string, [string, string]> = { soumise: ["En attente", "badge orange"], validee: ["Validée", "badge vert"], refusee: ["Refusée", "badge rouge"], annulee: ["Annulée", "badge gris"] };
 
-export default async function Fiche({ params }: { params: Promise<{ id: string }> }) {
+const ONGLETS = { synthese: "Synthèse", carriere: "Historique carrière", remuneration: "Historique rémunération", conges: "Congés et présence", perso: "Infos personnelles", documents: "Documents", competences: "Compétences et évolution", performance: "Performance" } as const;
+type Onglet = keyof typeof ONGLETS;
+
+export default async function Fiche({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ onglet?: string }> }) {
   const s = await exigerSession();
   const id = Number((await params).id);
+  const ongletDemande = (await searchParams).onglet ?? "synthese";
   if (!Number.isInteger(id)) notFound();
   const db = await getDb();
   // La portée est appliquée dans la requête : une fiche hors périmètre est simplement « introuvable ».
@@ -63,28 +70,78 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
   const habilitationsPerso = (await tableauHabilitations(db, acteur, ref.date)).filter((h) => h.idCollaborateur === c.idCollaborateur);
   const typeVisible = (t: string) => (s.role === "RH_ADMIN" || s.idCollaborateur === c.idCollaborateur || t !== "Maladie" ? t : "Absence");
   const ligne = (l: string, v: React.ReactNode) => (<div className="champ"><dt>{l}</dt><dd>{v}</dd></div>);
+  const soi = s.idCollaborateur === c.idCollaborateur;
+  const voitPerso = s.role === "RH_ADMIN" || soi;
+  const visibles: Onglet[] = (Object.keys(ONGLETS) as Onglet[]).filter((o) =>
+    o === "remuneration" ? voitSalaire : o === "perso" ? voitPerso : o === "documents" ? voitDocuments : o === "performance" ? (s.role === "RH_ADMIN" || soi || estSonManager) : true);
+  const onglet: Onglet = (visibles as string[]).includes(ongletDemande) ? (ongletDemande as Onglet) : "synthese";
+  const org = organisationDe(c);
+  const [ip] = voitPerso ? await db.select().from(infosPersonnelles).where(eq(infosPersonnelles.idCollaborateur, c.idCollaborateur)) : [];
+  const decls = voitPerso ? await db.select().from(declarations).where(eq(declarations.idCollaborateur, c.idCollaborateur)).orderBy(desc(declarations.creeLe)) : [];
+  const contrats = docs.filter((d) => d.categorie === "Contrat" || d.categorie === "Avenant");
+  const carriere = [
+    { date: c.dateEmbauche, titre: "Embauche", detail: `${c.typeContrat} · ${c.intitulePoste} · ${c.niveauClassification} · service ${c.codeService}` },
+    ...contrats.map((d) => ({ date: d.dateDocument ?? d.creeLe.toISOString().slice(0, 10), titre: d.categorie, detail: d.nomFichier })),
+    ...cyclesH.map((x) => ({ date: x.dateDebut, titre: "Cycle horaire", detail: `${x.libelle} (${x.code})${x.motif ? ` · ${x.motif}` : ""}` })),
+    ...decls.filter((d) => d.statut === "appliquee" && (d.type === "nom" || d.type === "situation")).map((d) => ({ date: (d.traiteLe ?? d.creeLe).toISOString().slice(0, 10), titre: estTypeDecl(d.type) ? TYPES_DECL[d.type].libelle : d.type, detail: resumeDeclaration(d.type, d.donnees, false) })),
+    ...(c.dateFinContrat ? [{ date: c.dateFinContrat, titre: "Fin de contrat prévue", detail: c.typeContrat }] : []),
+    ...(c.dateSortie ? [{ date: c.dateSortie, titre: "Sortie", detail: c.motifSortie ?? "" }] : []),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  const bulletinsAsc = [...bulletins].reverse();
 
   return (
     <main>
       <p><Link href="/collaborateurs">← Retour à la liste</Link></p>
-      <h1>{c.prenom} {c.nom}</h1>
-      <p className="sous-titre">{c.intitulePoste} · {c.codeService}</p>
+      <h1>{c.prenom} {ip?.nomUsage ? `${ip.nomUsage} (${c.nom})` : c.nom}</h1>
+      <p className="sous-titre">{c.intitulePoste} · {c.codeService} · {org.etablissement} · {org.societe}</p>
+      <nav className="onglets" aria-label="Rubriques du dossier">
+        {visibles.map((o) => <Link key={o} href={`/collaborateurs/${c.idCollaborateur}?onglet=${o}`} aria-current={o === onglet ? "page" : undefined}>{ONGLETS[o]}</Link>)}
+      </nav>
+      <h2 className="sr-only">{ONGLETS[onglet]}</h2>
+      {onglet === "synthese" && <>
       <dl className="carte fiche">
-        {ligne("Numéro", c.idCollaborateur)}
+        {ligne("Numéro (matricule)", c.idCollaborateur)}
         {ligne("E-mail", c.email)}
-        {ligne("Date de naissance", `${fr(c.dateNaissance)} (${ageEnAnnees(c.dateNaissance, ref.date)} ans)`)}
+        {ligne("Âge", `${ageEnAnnees(c.dateNaissance, ref.date)} ans`)}
         {ligne("Date d'embauche", `${fr(c.dateEmbauche)} (ancienneté : ${libelleAnciennete(ancienneteEnMois(c.dateEmbauche, ref.date))})`)}
         {ligne("Contrat", c.typeContrat)}
         {ligne("Fin de contrat", fr(c.dateFinContrat))}
-        {ligne("Classification", c.niveauClassification)}
+        {ligne("Classification", `${c.niveauClassification} (${org.csp})`)}
         {ligne("Temps de travail", `${Math.round(Number(c.tauxTempsTravail) * 100)} %`)}
         {ligne("Manager", manager ? (s.role === "COLLABORATEUR" ? `${manager.prenom} ${manager.nom}` : <Link href={`/collaborateurs/${manager.id}`}>{manager.prenom} {manager.nom}</Link>) : "—")}
-        {ligne("Compétences", c.competencesCles?.split("|").join(", ") ?? "—")}
-        {voitSalaire && ligne("Salaire brut mensuel", `${Number(c.salaireBrutMensuel).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €`)}
+        {ligne("Établissement", org.etablissement)}
+        {ligne("Société · BU", `${org.societe} · ${org.bu}`)}
+        {ligne("Cycle horaire", cycleCourant ? `${cycleCourant.libelle} (${fmtHeures(cycleCourant.heures)}/sem.)` : "—")}
         {voitSalaire && ligne("Solde de congés payés", `${c.soldeCp} j`)}
         {voitSalaire && ligne("Solde de RTT", `${c.soldeRtt} j`)}
       </dl>
-      <h2>Absences des 12 derniers mois</h2>
+      <p className="boutons">{visibles.filter((o) => o !== "synthese").map((o) => <Link key={o} className="btn secondaire petit" href={`/collaborateurs/${c.idCollaborateur}?onglet=${o}`}>{ONGLETS[o]} →</Link>)}</p>
+      {etatV && (
+        <>
+          <h3>Visite médicale</h3>
+          <p>{etatV.derniere ? <>Dernière visite : {fr(etatV.derniere)} ({etatV.type}) · prochaine échéance : {fr(etatV.echeance)}</> : "Aucune visite enregistrée."} <Link href="/visites">Gérer</Link></p>
+        </>
+      )}
+      </>}
+      {onglet === "carriere" && <>
+        <ol className="frise">{carriere.map((e, i) => <li key={i}><time dateTime={e.date}>{fr(e.date)}</time><strong>{e.titre}</strong><span>{e.detail}</span></li>)}</ol>
+      </>}
+      {onglet === "remuneration" && <>
+        <dl className="carte fiche">
+          {ligne("Salaire brut mensuel de base", `${Number(c.salaireBrutMensuel).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €`)}
+          {ligne("Salaire brut annuel (base × 12)", `${(Number(c.salaireBrutMensuel) * 12).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} €`)}
+          {ligne("Classification", `${c.niveauClassification} · ${Math.round(Number(c.tauxTempsTravail) * 100)} %`)}
+        </dl>
+        {bulletins.length === 0 && <p className="sous-titre">Aucun bulletin sur les 12 derniers mois.</p>}
+      </>}
+      {onglet === "conges" && <>
+      <dl className="carte fiche">
+        {voitSalaire && ligne("Solde de congés payés", `${c.soldeCp} j`)}
+        {voitSalaire && ligne("Solde de RTT", `${c.soldeRtt} j`)}
+        {ligne("Temps de travail", `${Math.round(Number(c.tauxTempsTravail) * 100)} %`)}
+      </dl>
+      <p className="boutons">{soi ? <><Link href="/absences">Poser une absence</Link><Link href="/gta/journee">Mes temps</Link></> : s.role !== "COLLABORATEUR" && <Link href={`/gta/journee?c=${c.idCollaborateur}`}>Temps de la personne (GTA)</Link>}</p>
+      <h3>Absences des 12 derniers mois</h3>
       {absences.length === 0 ? <p className="sous-titre">Aucune absence sur la période.</p> : (
         <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
           <table>
@@ -98,13 +155,9 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
           </table>
         </div>
       )}
-      {etatV && (
-        <>
-          <h2>Visite médicale</h2>
-          <p>{etatV.derniere ? <>Dernière visite : {fr(etatV.derniere)} ({etatV.type}) · prochaine échéance : {fr(etatV.echeance)}</> : "Aucune visite enregistrée."} <Link href="/visites">Gérer</Link></p>
-        </>
-      )}
-      {(histoE.length > 0 || objectifsPerso.length > 0) && (
+      </>}
+      {onglet === "performance" && histoE.length === 0 && objectifsPerso.length === 0 && <p className="sous-titre">Aucun entretien ni objectif en cours.</p>}
+      {onglet === "performance" && (histoE.length > 0 || objectifsPerso.length > 0) && (
         <>
           <h2>Entretiens et objectifs</h2>
           {histoE.length > 0 && (
@@ -119,7 +172,12 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
             <ul className="liste-simple">{objectifsPerso.map((x) => (<li key={x.o.id}><strong>{x.o.intitule}</strong><span>{x.o.avancement} % · échéance {fr(x.o.echeance)}</span><span className="badge bleu">{LIBELLE_OBJECTIF[x.o.statut as StatutObjectif]}</span></li>))}</ul>)}
         </>
       )}
-      {histoF && (
+      {onglet === "competences" && <>
+        <h2>Compétences clés</h2>
+        <p>{c.competencesCles ? c.competencesCles.split("|").map((x) => <span key={x} className="badge bleu" style={{ marginRight: 4 }}>{x}</span>) : "Non renseignées."}</p>
+        <p className="sous-titre">Niveau de formation initiale : {c.niveauFormation ?? "—"}{s.role !== "COLLABORATEUR" && <> · <Link href="/competences">Cartographie des compétences</Link></>}</p>
+      </>}
+      {onglet === "competences" && histoF && (
         <>
           <h2>Formation</h2>
           <div className="grille" style={{ marginBottom: 12 }}>
@@ -153,7 +211,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
           )}
         </>
       )}
-      {bulletins.length > 0 && (
+      {onglet === "remuneration" && bulletins.length > 0 && (
         <>
           <h2>Bulletins de paie (12 derniers mois)</h2>
           {s.role === "RH_ADMIN" && c.typeContrat !== "Freelance" && <p className="boutons"><Link href={`/paie/dossiers/${c.idCollaborateur}`}>Dossier de paie</Link></p>}
@@ -172,7 +230,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
           <CourbeNet titre={`Évolution du salaire net de ${c.prenom} ${c.nom}`} points={[...bulletins].reverse().map((b) => ({ libelle: `${String(b.mois).padStart(2, "0")}/${String(b.annee).slice(2)}`, net: b.net }))} />
         </>
       )}
-      {cyclesH.length > 0 && (
+      {onglet === "conges" && cyclesH.length > 0 && (
         <>
           <h2>Cycle horaire</h2>
           {cycleCourant ? <><p><strong>{cycleCourant.libelle}</strong> <span className="badge bleu">{cycleCourant.code}</span> · {fmtHeures(cycleCourant.heures)} par semaine en moyenne · depuis le {frDate(cycleCourant.dateDebut)}</p><GrilleCycle semaines={cycleCourant.semaines} titre="Cycle horaire en vigueur" /></> : <p className="sous-titre">Aucun cycle en vigueur à la date du jour.</p>}
@@ -190,7 +248,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
           </div>
         </>
       )}
-      {voitDocuments && (
+      {onglet === "documents" && voitDocuments && (
         <>
           <h2>Documents du dossier</h2>
           {docs.length === 0 ? <p className="sous-titre">Aucun document dans ce dossier.</p> : (
@@ -217,19 +275,37 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
           {(s.role === "RH_ADMIN" || estSonManager) && <FormulairesDocuments peutGenerer={s.role === "RH_ADMIN"} idCollaborateur={c.idCollaborateur} categories={s.role === "RH_ADMIN" ? [...CATEGORIES_DOCUMENT] : [...CATEGORIES_MANAGER]} types={Object.entries(TYPES_DOCUMENT).map(([k, v]) => [k, v.libelle] as [string, string])} />}
         </>
       )}
-      {s.role === "RH_ADMIN" && (
+      {onglet === "carriere" && s.role === "RH_ADMIN" && (
         <>
           <h2>Sortie du collaborateur</h2>
           {c.dateSortie && <p className="sous-titre">Sortie déclarée le {fr(c.dateSortie)}{c.motifSortie ? ` — ${c.motifSortie}` : ""}.</p>}
           <FormulaireSortie id={c.idCollaborateur} sortieDeclaree={!!c.dateSortie} />
         </>
       )}
-      {depart.length > 0 && (
+      {onglet === "carriere" && depart.length > 0 && (
         <>
           <h2>Checklist de départ</h2>
           <ChecklistDepart idCollaborateur={c.idCollaborateur} dateRef={ref.date} taches={depart.map((t) => ({ id: t.id, libelle: t.libelle, responsable: t.responsable, echeance: t.echeance, fait: t.fait, editable: s.role === "RH_ADMIN" || t.responsable === "Manager" }))} />
         </>
       )}
+      {onglet === "perso" && <>
+        <dl className="carte fiche">
+          {ligne("Nom de naissance", c.nom)}
+          {ligne("Nom d'usage", ip?.nomUsage ?? "—")}
+          {ligne("Date de naissance", `${fr(c.dateNaissance)} (${ageEnAnnees(c.dateNaissance, ref.date)} ans)`)}
+          {ligne("Adresse", ip?.adresse ? `${ip.adresse}, ${ip.codePostal ?? ""} ${ip.ville ?? ""}` : "Non renseignée")}
+          {ligne("Téléphone", ip?.telephone ?? "Non renseigné")}
+          {ligne("E-mail personnel", ip?.emailPerso ?? "Non renseigné")}
+          {ligne("Situation familiale", ip?.situationFamiliale ? (SITUATIONS as Record<string, string>)[ip.situationFamiliale] ?? ip.situationFamiliale : "Non renseignée")}
+          {ligne("Enfants", ip?.enfants ?? 0)}
+          {ligne("Personne à prévenir", ip?.contactUrgence ?? "Non renseignée")}
+        </dl>
+        <p className="boutons">{soi && <Link href="/demandes/declarations">Déclarer un changement</Link>}{s.role === "RH_ADMIN" && c.typeContrat !== "Freelance" && <Link href={`/paie/dossiers/${c.idCollaborateur}`}>Dossier de paie (RIB, n° de sécurité sociale)</Link>}</p>
+        {decls.length > 0 && <>
+          <h3>Déclarations</h3>
+          <ul className="liste-simple">{decls.map((d) => <li key={d.id}><div><strong>{estTypeDecl(d.type) ? TYPES_DECL[d.type].libelle : d.type}</strong> <span className="badge gris">{STATUTS_DECL[d.statut as StatutDecl]}</span> <small>· {d.creeLe.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</small><p className="sous-titre">{resumeDeclaration(d.type, d.donnees, false)}</p></div></li>)}</ul>
+        </>}
+      </>}
     </main>
   );
 }

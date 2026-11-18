@@ -60,11 +60,11 @@ const plus = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(
   await p.getByRole('button', { name: 'Attribuer le cycle aux personnes cochées' }).click(); await p.getByText(/Cycle MATIN-35 attribué à 1 personne/).waitFor();
   await p.goto(BASE + '/cycles');
   check('Tableau : changement à venir affiché', new RegExp('MATIN-35 le ').test(await p.locator('tr', { has: p.locator(`input[value="${A.id}"]`) }).innerText()));
-  await p.goto(BASE + '/collaborateurs/' + A.id);
+  await p.goto(BASE + '/collaborateurs/' + A.id + '?onglet=conges');
   t = await main(p);
   check('Fiche : cycle en vigueur et historique', /Cycle horaire/.test(t) && /Réorganisation du rayon/.test(t) && /Cycle initial selon le contrat/.test(t));
   await p.getByRole('button', { name: 'Annuler ce changement' }).click(); await p.getByText('Réorganisation du rayon').waitFor({ state: 'detached' });
-  await p.goto(BASE + '/collaborateurs/' + A.id);
+  await p.goto(BASE + '/collaborateurs/' + A.id + '?onglet=conges');
   check('Annulation : retour au cycle précédent', !/Réorganisation du rayon/.test(await main(p)));
 
   // --- Robot : simulation, application, rejeu, refus
@@ -80,7 +80,7 @@ const plus = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(
   const retro = await api('/cycles/affectations', { corps: { ...dem, reference: 'GRH-TEST-0003', collaborateurs: [C.id], dateEffet: plus(dateRef, -90) } });
   check('Robot : rétroactivité de 90 jours refusée', retro.j?.ok === false && /rétroactive/.test(retro.j.resultats[0].erreurs[0]));
   check('Robot : demande illisible refusée', (await fetch(BASE + '/api/robot/v1/cycles/affectations', { method: 'POST', headers: { authorization: 'Bearer ' + CLE }, body: '{' })).status === 400);
-  await p.goto(BASE + '/collaborateurs/' + B.id);
+  await p.goto(BASE + '/collaborateurs/' + B.id + '?onglet=conges');
   check('Fiche : changement tracé « Robot » avec le numéro de ticket', /Robot · GRH-TEST-0001/.test(await main(p)));
   await p.goto(BASE + '/cycles/robot');
   t = await main(p);

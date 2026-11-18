@@ -6,6 +6,7 @@ import { getDateReference } from "@/lib/parametres";
 import { tableauDeBord } from "@/lib/gta-db";
 import { frDate } from "@/lib/gta";
 import { Decision } from "./decision";
+import { NavAbsences } from "@/components/nav-absences";
 
 export default async function Equipe() {
   const s = await exigerRole("MANAGER", "RH_ADMIN");
@@ -23,6 +24,7 @@ export default async function Equipe() {
   return (
     <main>
       <h1>{rh ? "Suivi des absences" : "Mon équipe"}</h1>
+      <NavAbsences actif="equipe" role={s.role} />
       <p className="sous-titre">
         {t.equipe.length} personne{t.equipe.length > 1 ? "s" : ""} · semaine du {frDate(t.semaine.debut)} au {frDate(t.semaine.fin)} · date de référence : {frDate(ref.date)}
       </p>

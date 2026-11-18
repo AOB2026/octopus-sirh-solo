@@ -1,4 +1,6 @@
 import { exigerRole } from "@/lib/session";
+import { collaborateurs } from "@/db/schema";
+import { ETABLISSEMENTS, SOCIETES } from "@/lib/organisation";
 import { getDb } from "@/db";
 import { getDateReference } from "@/lib/parametres";
 import { tableauDirection } from "@/lib/pilotage-db";
@@ -9,11 +11,18 @@ export const dynamic = "force-dynamic";
 const n1 = (x: number) => x.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 const eur = (x: number) => x.toLocaleString("fr-FR", { maximumFractionDigits: 0 }) + " €";
 
-export default async function Pilotage() {
+export default async function Pilotage({ searchParams }: { searchParams: Promise<{ service?: string; societe?: string; etab?: string; manager?: string }> }) {
   const s = await exigerRole("RH_ADMIN");
   const db = await getDb();
   const ref = await getDateReference(db);
-  const p = (await tableauDirection(db, { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role }, ref.date))!;
+  const f = await searchParams;
+  const filtre = { service: f.service || undefined, societe: f.societe || undefined, etablissement: f.etab || undefined, manager: Number(f.manager) || undefined };
+  const tous = await db.select({ id: collaborateurs.idCollaborateur, prenom: collaborateurs.prenom, nom: collaborateurs.nom, idManager: collaborateurs.idManager, codeService: collaborateurs.codeService }).from(collaborateurs);
+  const services = [...new Set(tous.map((c) => c.codeService))].sort();
+  const idsManagers = new Set(tous.map((c) => c.idManager).filter((x): x is number => x !== null));
+  const managers = tous.filter((c) => idsManagers.has(c.id)).sort((a, b) => a.nom.localeCompare(b.nom));
+  const filtreActif = Object.values(filtre).some(Boolean);
+  const p = (await tableauDirection(db, { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role }, ref.date, filtre))!;
   const alertes: string[] = [];
   if (p.contratsEchus) alertes.push(`${p.contratsEchus} contrat${p.contratsEchus > 1 ? "s" : ""} à échéance dépassée (considéré${p.contratsEchus > 1 ? "s" : ""} comme sorti${p.contratsEchus > 1 ? "s" : ""} dans ces indicateurs).`);
   if (p.finsContrat60j) alertes.push(`${p.finsContrat60j} fin${p.finsContrat60j > 1 ? "s" : ""} de contrat dans les 60 prochains jours.`);
@@ -23,6 +32,14 @@ export default async function Pilotage() {
     <main>
       <h1>Tableau de bord direction</h1>
       <p className="sous-titre">Indicateurs RH sur 12 mois glissants au {frDate(ref.date)}{ref.simulee ? " (date simulée)" : ""}. Une sortie est une sortie déclarée ou la fin d'un contrat à échéance. La masse salariale est estimée à partir des salaires bruts contractuels.</p>
+      <form className="filtres" method="get" aria-label="Filtres du tableau de bord">
+        <select name="service" defaultValue={f.service ?? ""} aria-label="Service"><option value="">Tous les services</option>{services.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+        <select name="societe" defaultValue={f.societe ?? ""} aria-label="Société"><option value="">Toutes les sociétés</option>{SOCIETES.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+        <select name="etab" defaultValue={f.etab ?? ""} aria-label="Établissement"><option value="">Tous les établissements</option>{ETABLISSEMENTS.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+        <select name="manager" defaultValue={f.manager ?? ""} aria-label="Manager"><option value="">Tous les managers</option>{managers.map((m) => <option key={m.id} value={m.id}>{m.prenom} {m.nom}</option>)}</select>
+        <button type="submit">Filtrer</button>{filtreActif && <a className="btn secondaire petit" href="/pilotage">Réinitialiser</a>}
+      </form>
+      {filtreActif && <p className="info" role="status">Vue filtrée : {p.effectif} personne(s) active(s). Les exports portent sur toute l&apos;entreprise.</p>}
       <p className="boutons"><a href="/api/export/pilotage?format=xlsx">Exporter en Excel</a> <a href="/api/export/pilotage?format=pdf">Exporter en PDF</a> <a href="/api/pilotage/csv">Exporter en CSV</a></p>
       <div className="grille">
         <section className="carte kpi"><h2>Effectif actif</h2><p className="chiffre">{p.effectif}</p><p>{p.variationEffectif === null ? "" : `${p.variationEffectif > 0 ? "+" : ""}${n1(p.variationEffectif)} % sur un an`}</p></section>

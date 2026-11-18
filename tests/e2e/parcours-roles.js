@@ -45,7 +45,7 @@ const nbLignes = async (page) => page.locator('tbody tr').count();
     check('RH_ADMIN connecté', /Bonjour Maxime/.test(await page.locator('h1').innerText()));
     await page.goto(BASE + '/collaborateurs');
     check('RH_ADMIN voit 100 collaborateurs', /100 résultats/.test(await page.locator('.sous-titre').innerText()));
-    await page.goto(BASE + '/collaborateurs/1001');
+    await page.goto(BASE + '/collaborateurs/1001?onglet=remuneration');
     const f = await page.locator('main').innerText();
     check('RH_ADMIN voit le salaire (2 151,01 €) et les accents', /2\s151,01/.test(f) && /Employé N3/.test(f));
     // Import du vrai fichier
@@ -89,7 +89,7 @@ const nbLignes = async (page) => page.locator('tbody tr').count();
     await page.goto(BASE + '/collaborateurs/1004');
     const eq = await page.locator('main').innerText();
     check('Fiche d\'un membre de l\'équipe : ouverte, sans salaire', !/Salaire brut/.test(eq) && /Chargé de recrutement|Christophe/.test(eq));
-    await page.goto(BASE + '/collaborateurs/1002');
+    await page.goto(BASE + '/collaborateurs/1002?onglet=remuneration');
     check('Sa propre fiche : salaire visible', /Salaire brut mensuel/.test(await page.locator('main').innerText()));
     await ctx.close(); }
 

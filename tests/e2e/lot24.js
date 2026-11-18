@@ -18,7 +18,7 @@ const ID = 1004;
   // sortie déclarée (licenciement fin décembre 2026)
   await p.goto(BASE + '/paie/solde/' + ID);
   check('Solde : refusé tant qu\'aucune sortie n\'est déclarée', /Aucune sortie déclarée/.test(await main(p)));
-  await p.goto(BASE + '/collaborateurs/' + ID);
+  await p.goto(BASE + '/collaborateurs/' + ID + '?onglet=carriere');
   await p.fill('input[name=dateSortie]', '2026-12-31'); await p.selectOption('select[name=motif]', 'Licenciement');
   await p.getByRole('button', { name: 'Déclarer la sortie' }).click(); await p.getByRole('heading', { name: 'Checklist de départ' }).waitFor({ timeout: 15000 });
 
