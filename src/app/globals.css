@@ -492,3 +492,4 @@ button.puce { background: var(--carte); color: var(--texte); border: 1px solid v
 .volet-aide-mini { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-doux); color: var(--erreur); text-decoration: none; font-size: 16px; }
 .texte-ri h2 { font-size: 1.02rem; margin: 16px 0 6px; color: var(--accent-fort); } .texte-ri p { margin: 0 0 8px; line-height: 1.55; }
 a.bouton { display: inline-block; background: var(--accent); color: var(--sur-accent); padding: 9px 16px; border-radius: 10px; font-weight: 600; text-decoration: none; } a.bouton:hover { background: var(--accent-fort); color: var(--sur-accent); }
+.info { background: var(--accent-doux); padding: 8px 12px; border-radius: 10px; font-size: .9rem; } .declaration-rh { align-items: flex-start; }

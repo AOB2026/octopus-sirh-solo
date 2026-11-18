@@ -5,6 +5,7 @@ export type CategorieJournal = (typeof CATEGORIES_JOURNAL)[number];
 const A: Record<string, [string, CategorieJournal]> = {
   connexion: ["Connexion", "Connexions et sécurité"], connexion_demo: ["Connexion de démonstration", "Connexions et sécurité"],
   actualite_publiee: ["Actualité publiée", "Administration"], rps_signalement: ["Signalement confidentiel (santé au travail)", "Administration"], rps_suivi: ["Suivi d'un signalement confidentiel", "Administration"],
+  declaration_deposee: ["Déclaration de changement déposée", "Administration"], declaration_appliquee: ["Déclaration validée et appliquée", "Administration"], declaration_refusee: ["Déclaration refusée", "Administration"],
   ri_telecharge: ["Règlement intérieur téléchargé", "Documents"], ri_pris_connaissance: ["Prise de connaissance du règlement intérieur", "Documents"], connexion_echec: ["Échec de connexion", "Connexions et sécurité"], session_creee: ["Session de formation créée", "Formation"],
   compte_debloque: ["Compte débloqué", "Connexions et sécurité"], mdp_change: ["Mot de passe modifié", "Connexions et sécurité"], mdp_changement_refuse: ["Changement de mot de passe refusé", "Connexions et sécurité"],
   mdp_reinitialise: ["Mot de passe réinitialisé", "Connexions et sécurité"], role_modifie: ["Rôle modifié", "Administration"],

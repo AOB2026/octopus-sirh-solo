@@ -337,3 +337,18 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
 - Contenu type conforme à l'article L1321-1 : hygiène et sécurité, discipline, échelle des sanctions, droits de la défense (L1332-2, L1332-4), harcèlement et agissements sexistes (L1321-2). **Texte fictif** : un vrai règlement doit passer par l'avis du CSE, l'inspection du travail et le greffe du conseil de prud'hommes.
 - Les téléchargements et les prises de connaissance sont tracés dans le journal, qui affiche désormais aussi des libellés pour les nouvelles actions.
 - Tests : `tests/reglement-interieur.test.ts`, `tests/e2e/lot34.js`.
+
+## Lot 48 : déclarations dans Démarches RH
+
+- Page `/demandes/declarations`, accessible depuis Démarches RH et depuis *Mon profil* (« Déclarer un changement »). On peut déclarer :
+  - un changement de **nom d'usage** ;
+  - de nouvelles **coordonnées bancaires** : l'IBAN est contrôlé par sa clé modulo 97, le BIC par son format ;
+  - un changement d'**adresse** ;
+  - une **naissance ou adoption** ;
+  - un changement de **situation familiale** ;
+  - de nouvelles **coordonnées personnelles** (téléphone, e-mail, personne à prévenir).
+- **Justificatif** obligatoire selon le cas (RIB, acte d'état civil…). Son type réel est vérifié (PDF, PNG, JPEG, Word) et il est classé dans le dossier à la validation.
+- **Validation RH** obligatoire : rien n'est appliqué avant. À la validation, les informations personnelles et le dossier de paie (IBAN, BIC, situation familiale) sont mis à jour, et **l'ancienne valeur est conservée** dans la déclaration. Le refus exige un motif. La RH ne valide pas sa propre déclaration.
+- Confidentialité : l'IBAN est masqué pour le salarié (FR76 **** **** 0189) et n'apparaît jamais dans le journal.
+- Le compteur « Démarches RH » du menu inclut les déclarations à valider. Rappels légaux affichés : congé de naissance, congé de paternité, congé pour mariage ou PACS.
+- Base : table `declarations` (migration 0023). Tests : `tests/declarations.test.ts`, `tests/e2e/lot35.js` (11 contrôles).

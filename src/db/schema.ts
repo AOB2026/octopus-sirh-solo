@@ -821,3 +821,21 @@ export const rpsSignalements = pgTable("rps_signalements", {
   suivi: jsonb("suivi").$type<{ le: string; par: number; statut: string; note: string }[]>().notNull().default([]),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Déclarations de changement de situation (lot 48) : appliquées au dossier seulement après validation RH ; l'ancienne valeur est conservée. */
+export const declarations = pgTable("declarations", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  type: text("type").notNull(),                 // nom | rib | adresse | naissance | situation | coordonnees
+  donnees: jsonb("donnees").$type<Record<string, string>>().notNull(),
+  ancien: jsonb("ancien").$type<Record<string, string | number | null>>(),
+  justificatif: octets("justificatif"),
+  justificatifNom: text("justificatif_nom"),
+  justificatifMime: text("justificatif_mime"),
+  statut: text("statut").notNull().default("soumise"), // soumise | appliquee | refusee | annulee
+  motif: text("motif"),
+  idDocument: integer("id_document").references(() => documents.id),
+  idTraitant: integer("id_traitant").references(() => utilisateurs.id),
+  traiteLe: timestamp("traite_le", { withTimezone: true }),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});

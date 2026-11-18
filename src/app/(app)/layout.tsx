@@ -17,6 +17,7 @@ import { alertesHabilitations, listerInscriptions } from "@/lib/formation-db";
 import { compterNouveaux } from "@/lib/recrutement-db";
 import { entretiensATraiter } from "@/lib/performance-db";
 import { compterDemandesATraiter } from "@/lib/demandes-admin-db";
+import { compterDeclarations } from "@/lib/declarations-db";
 import { Icone } from "@/components/icones";
 import { BasculeTheme } from "@/components/bascule-theme";
 import { deconnexion } from "../actions";
@@ -85,7 +86,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
   const nbRecrutement = await compterNouveaux(db, acteurF);
   const trait = await entretiensATraiter(db, acteurF);
   const nbPerformance = trait.aConduire.length + trait.aSigner.length;
-  const nbDemandes = await compterDemandesATraiter(db, acteurF);
+  const nbDemandes = await compterDemandesATraiter(db, acteurF) + await compterDeclarations(db, acteurF);
   const guichetUrl = await getGuichetUrl(db);
   const initiales = `${s.prenom[0] ?? ""}${s.nom[0] ?? ""}`.toUpperCase() || "?";
   const prefs = await lirePreferences(db, s.idUtilisateur), L = prefs.langue;

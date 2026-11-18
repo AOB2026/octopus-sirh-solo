@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { getDb } from "@/db";
+import { compterDeclarations } from "@/lib/declarations-db";
 import { exigerSession } from "@/lib/session";
 import { fileDemandesAdmin, mesDemandesAdmin } from "@/lib/demandes-admin-db";
 import { COULEUR_STATUT_DEMANDE, LIBELLE_STATUT_DEMANDE, TYPES_DEMANDE, estType, type StatutDemande } from "@/lib/demandes-admin";
@@ -14,6 +16,7 @@ export default async function Demandes() {
   const db = await getDb();
   const a = { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role };
   const mes = await mesDemandesAdmin(db, a);
+  const nbDecl = await compterDeclarations(db, a);
   const file = s.role === "RH_ADMIN" ? (await fileDemandesAdmin(db, a))! : [];
   const aTraiter = file.filter((x) => x.d.statut === "soumise");
   const historique = file.filter((x) => x.d.statut !== "soumise").slice(0, 30);
@@ -21,6 +24,7 @@ export default async function Demandes() {
     <main>
       <h1>Démarches RH</h1>
       <p className="sous-titre">Demandez une attestation ou adressez une demande aux RH ; suivez ici leur traitement.</p>
+      <p className="carte">Un changement de nom, de RIB, d&apos;adresse, une naissance, un mariage ? <Link href="/demandes/declarations">Déclarer un changement de situation</Link>{nbDecl > 0 && <> · <strong>{nbDecl} déclaration(s) à valider</strong></>}</p>
       {s.role === "RH_ADMIN" && (
         <section aria-label="Demandes à traiter">
           <h2>À traiter ({aTraiter.length})</h2>
