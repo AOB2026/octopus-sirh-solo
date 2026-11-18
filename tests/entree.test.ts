@@ -1,0 +1,67 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { eq } from "drizzle-orm";
+import { PDFDocument } from "pdf-lib";
+import * as schema from "../src/db/schema";
+import { importerCollaborateurs } from "../src/lib/import-db";
+import { codeSuivant, controlerContrat, emailPro } from "../src/lib/entree";
+import { assurerPostesDepuisCollaborateurs, creerPoste, dupliquerPoste, creerContrat, deciderContrat, signerContrat, creerProfil, contratParJeton, listerPostes } from "../src/lib/entree-db";
+import type { Db } from "../src/db/connect";
+
+const REF = "2026-11-19";
+const S = { prenom: "Léa", nom: "Martin", emailPerso: "lea.martin@exemple.fr", dateNaissance: "1998-04-12", typeContrat: "CDI", dateDebut: "2026-12-01", dateFin: null, salaireBrut: 2100, tauxTemps: 1 };
+
+test("règles pures : codes poste, contrôles du contrat, e-mail professionnel", () => {
+  assert.equal(codeSuivant("RH", ["RH-001", "RH-007", "IT-010"]), "RH-008"); assert.equal(codeSuivant("LOG", []), "LOG-001");
+  assert.equal(controlerContrat(S, REF, 1867), null);
+  assert.match(controlerContrat({ ...S, salaireBrut: 1500 }, REF, 1867)!, /SMIC/);
+  assert.match(controlerContrat({ ...S, typeContrat: "CDD", dateFin: "2028-12-31" }, REF, 1867)!, /18 mois/);
+  assert.equal(controlerContrat({ ...S, typeContrat: "CDD", dateFin: "2027-05-31" }, REF, 1867), null);
+  assert.match(controlerContrat({ ...S, dateFin: "2027-01-01" }, REF, 1867)!, /CDI/);
+  assert.equal(emailPro("Léa", "Martin", new Set(["l.martin@entreprise.fr"])), "l.martin2@entreprise.fr");
+});
+
+test("circuit complet : poste, contrat, validations, signature salarié, création du profil", async () => {
+  const db = drizzle(new PGlite(), { schema }) as unknown as Db;
+  await migrate(db as never, { migrationsFolder: "./drizzle" });
+  await importerCollaborateurs(db, new Uint8Array(readFileSync("data/collaborateurs.csv")), "c.csv", { motDePasseInitial: "x" });
+  assert.equal(await assurerPostesDepuisCollaborateurs(db), 103); assert.equal(await assurerPostesDepuisCollaborateurs(db), 0);
+  const us = await db.select().from(schema.utilisateurs);
+  const act = (u: typeof us[number]) => ({ idUtilisateur: u.id, idCollaborateur: u.idCollaborateur, role: u.role as "RH_ADMIN" | "MANAGER" | "COLLABORATEUR" });
+  const rh = act(us.find((u) => u.role === "RH_ADMIN")!);
+  const mgr = act(us.find((u) => u.idCollaborateur === 1002)!);
+  const sal = act(us.find((u) => u.role === "COLLABORATEUR")!);
+  assert.equal((await creerPoste(db, sal, { intitule: "X", codeService: "RH", etablissement: "Siège (Paris 8e)", niveauClassification: "Employé N1", typeContrat: "CDI", salaireReference: null, idManagerPoste: null })).ok, false);
+  const p = await creerPoste(db, rh, { intitule: "Assistant RH", codeService: "RH", etablissement: "Siège (Paris 8e)", niveauClassification: "Employé N2", typeContrat: "CDI", salaireReference: 2000, idManagerPoste: 1002 });
+  assert.ok(p.ok); const d = await dupliquerPoste(db, rh, p.ok ? p.id : 0); assert.ok(d.ok && d.code !== (p.ok && p.code));
+  assert.equal((await listerPostes(db, { statut: "ouvert" })).length, 5);
+  const c = await creerContrat(db, rh, p.ok ? p.id : 0, null, S, REF); assert.ok(c.ok);
+  assert.equal((await creerContrat(db, rh, p.ok ? p.id : 0, null, S, REF)).ok, false, "un seul contrat en cours par poste");
+  const id = c.ok ? c.id : 0;
+  assert.equal((await deciderContrat(db, mgr, id, "valider", "")).ok, false, "étape RH d'abord");
+  assert.ok((await deciderContrat(db, rh, id, "valider", "")).ok);
+  assert.equal((await deciderContrat(db, rh, id, "valider", "")).ok, false, "le manager du poste valide");
+  assert.ok((await deciderContrat(db, mgr, id, "valider", "")).ok);
+  const s = await deciderContrat(db, rh, id, "valider", "", new Date("2026-11-19T10:00:00Z"));
+  assert.ok(s.ok && s.lien?.startsWith("/signature/"));
+  const jeton = s.ok ? s.lien!.split("/").pop()! : "";
+  assert.ok(await contratParJeton(db, jeton));
+  assert.equal((await signerContrat(db, jeton, "Léa Dupont", true, new Date("2026-11-20T10:00:00Z"))).ok, false);
+  assert.equal((await signerContrat(db, jeton, "lea martin", false, new Date("2026-11-20T10:00:00Z"))).ok, false);
+  assert.equal((await signerContrat(db, jeton, "lea martin", true, new Date("2026-12-10T10:00:00Z"))).ok, false, "lien expiré après 14 jours");
+  assert.ok((await signerContrat(db, jeton, "lea martin", true, new Date("2026-11-20T10:00:00Z"))).ok);
+  assert.equal(await contratParJeton(db, jeton), null, "lien à usage unique");
+  const pr = await creerProfil(db, rh, id); assert.ok(pr.ok);
+  const [col] = await db.select().from(schema.collaborateurs).where(eq(schema.collaborateurs.idCollaborateur, pr.ok ? pr.idCollaborateur : 0));
+  assert.equal(col.email, "l.martin@entreprise.fr"); assert.equal(col.idManager, 1002); assert.equal(col.dateEmbauche, "2026-12-01");
+  const [ct] = await db.select().from(schema.contratsEmbauche).where(eq(schema.contratsEmbauche.id, id));
+  assert.equal(ct.statut, "profil_cree"); assert.equal(ct.etapes.length, 6);
+  const [doc] = await db.select().from(schema.documents).where(eq(schema.documents.id, ct.idDocument!));
+  assert.ok((await PDFDocument.load(doc.contenu)).getPageCount() >= 1);
+  const [po] = await db.select().from(schema.postes).where(eq(schema.postes.id, p.ok ? p.id : 0));
+  assert.equal(po.statut, "pourvu"); assert.equal(po.idTitulaire, col.idCollaborateur);
+});

@@ -857,3 +857,49 @@ export const mobiliteChoix = pgTable("mobilite_choix", {
   valideLe: timestamp("valide_le", { withTimezone: true }),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ═══════════════ Lot 51 : module Entrée (postes, contrats, création du profil) ═══════════════ */
+
+/** Référentiel des postes : code unique, rattachement (service, BU, établissement), CSP et manager du poste. */
+export const postes = pgTable("postes", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  intitule: text("intitule").notNull(),
+  codeService: text("code_service").notNull(),
+  bu: text("bu").notNull(),
+  etablissement: text("etablissement").notNull(),
+  csp: text("csp").notNull(),
+  niveauClassification: text("niveau_classification").notNull(),
+  typeContrat: text("type_contrat").notNull().default("CDI"),
+  salaireReference: numeric("salaire_reference", { precision: 10, scale: 2 }),
+  idManagerPoste: integer("id_manager_poste").references(() => collaborateurs.idCollaborateur),
+  statut: text("statut").notNull().default("ouvert"), // ouvert | pourvu | ferme
+  idTitulaire: integer("id_titulaire").references(() => collaborateurs.idCollaborateur),
+  idOrigine: integer("id_origine"), // poste dupliqué
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Contrat d'embauche et son circuit : validation RH → validation manager → signature RRH → signature électronique du salarié → profil créé. */
+export const contratsEmbauche = pgTable("contrats_embauche", {
+  id: serial("id").primaryKey(),
+  idPoste: integer("id_poste").notNull().references(() => postes.id),
+  idCandidat: integer("id_candidat").references(() => candidats.id),
+  prenom: text("prenom").notNull(),
+  nom: text("nom").notNull(),
+  emailPerso: text("email_perso").notNull(),
+  dateNaissance: date("date_naissance").notNull(),
+  typeContrat: text("type_contrat").notNull(),
+  dateDebut: date("date_debut").notNull(),
+  dateFin: date("date_fin"),
+  salaireBrut: numeric("salaire_brut", { precision: 10, scale: 2 }).notNull(),
+  tauxTemps: numeric("taux_temps", { precision: 3, scale: 2 }).notNull().default("1.00"),
+  statut: text("statut").notNull().default("attente_rh"), // attente_rh | attente_manager | attente_rrh | attente_salarie | signe | profil_cree | refuse | annule
+  etapes: jsonb("etapes").$type<{ etape: string; decision: string; par: number | null; nom: string; le: string; motif?: string }[]>().notNull().default([]),
+  jeton: text("jeton").unique(),
+  jetonExpire: timestamp("jeton_expire", { withTimezone: true }),
+  signatureSalarie: jsonb("signature_salarie").$type<{ nom: string; le: string; empreinte: string }>(),
+  idCollaborateurCree: integer("id_collaborateur_cree").references(() => collaborateurs.idCollaborateur),
+  idDocument: integer("id_document").references(() => documents.id),
+  idCreateur: integer("id_createur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});

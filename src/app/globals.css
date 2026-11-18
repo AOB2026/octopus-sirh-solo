@@ -516,3 +516,13 @@ a.bouton { display: inline-block; background: var(--accent); color: var(--sur-ac
 .mode-mobilite.douce { border-left: 5px solid var(--ok); }
 .mode-mobilite.choisi { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-doux); }
 .detail-mobilite table { width: 100%; } .notes-mobilite { font-size: .85rem; color: var(--discret); }
+
+/* Lot 51 : module Entrée */
+.circuit { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 10px 0 16px; counter-reset: etape; }
+.circuit li { counter-increment: etape; padding: 6px 10px; border-radius: 999px; background: var(--neutre-doux); color: var(--discret); font-size: .85rem; }
+.circuit li::before { content: counter(etape) ". "; font-weight: 700; }
+.circuit li.fait { background: var(--ok-doux); color: var(--ok); }
+.circuit li.courant { background: var(--accent); color: var(--sur-accent); font-weight: 600; }
+.courriel-simule { border-left: 4px solid var(--accent); }
+.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 14px; }
+.signature-page { padding-top: 32px; }

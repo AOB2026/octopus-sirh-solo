@@ -7,6 +7,7 @@ import { assurerAffectationsInitiales, assurerCyclesDefaut } from "../src/lib/cy
 import { assurerReglesDefaut, assurerReglesGta } from "../src/lib/regles-paie-db";
 import { genererBadgeagesDemo } from "../src/lib/gta-demo";
 import { assurerActualitesDemo } from "../src/lib/volet-db";
+import { assurerPostesDepuisCollaborateurs } from "../src/lib/entree-db";
 import { chargerDemoAbsences } from "../src/lib/demo/absences";
 import { chargerDemoFormation } from "../src/lib/demo/formation";
 import { chargerDemoRecrutement } from "../src/lib/demo/recrutement";
@@ -30,6 +31,7 @@ async function main() {
   console.log(`Règles GTA : ${await assurerReglesGta(db)} règles de démonstration (valeurs à valider).`);
   console.log(`GTA : ${await genererBadgeagesDemo(db, ref)} badgeages fictifs de démonstration.`);
   console.log(`Actualités : ${await assurerActualitesDemo(db, ref)} actualités fictives.`);
+  console.log(`Postes : ${await assurerPostesDepuisCollaborateurs(db)} postes.`);
   process.exit(0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

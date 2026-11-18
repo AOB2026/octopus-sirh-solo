@@ -396,3 +396,24 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
   - bouton d'actualisation mensuelle des primes carburant au prix du jour (nouvelle version si le montant change) ;
   - **indicateurs RSE** : part de mobilité douce, CO₂ estimé et évité par rapport au tout-voiture (facteurs ADEME, ordres de grandeur), budget mensuel, répartition des modes.
 - Base : table `mobilite_choix` (migration 0024). Tests : `tests/mobilite.test.ts`, `tests/e2e/lot37.js` (10 contrôles).
+
+## Lot 51 : module Entrée (Pilotage)
+
+- Page `/entree` (menu *Pilotage → Entrées*, RH et managers).
+- **Postes**. Le référentiel compte 103 postes, créés au démarrage à partir des collaborateurs, dont 3 postes ouverts fictifs.
+  - Chaque poste porte un **code poste** (automatique `SERVICE-001` ou saisi), un service, une BU, un établissement, une CSP, une classification, un type de contrat, un salaire de référence et un **manager du poste**.
+  - On peut le **dupliquer** (nouveau code), le fermer ou le rouvrir, et filtrer la liste.
+- **Contrats d'embauche** créés sur un poste ouvert, à partir d'un **candidat du module Recrutement** (préremplissage) ou d'une saisie libre.
+  - Contrôles : SMIC au prorata, CDD de 18 mois maximum (L1242-8-1), date de fin selon le contrat, 16 ans minimum, un seul contrat en cours par poste.
+- **Circuit** : validation RH → validation du **manager du poste** (la RH le supplée s'il n'y en a pas) → **signature du RRH** → **e-mail au salarié** avec un lien de signature unique, valable 14 jours → **signature électronique** sur la page publique `/signature/<lien>`.
+  - Le salarié signe en saisissant son nom et en cochant « lu et approuvé ». Une empreinte SHA-256 du contrat est enregistrée.
+  - L'e-mail et la signature sont **simulés**, sans valeur juridique.
+- **Création du profil salarié** depuis le contrat signé :
+  - matricule suivant et e-mail professionnel unique ;
+  - poste, classification, salaire et manager repris du poste et du contrat ;
+  - e-mail personnel enregistré dans les infos personnelles ;
+  - **contrat PDF signé archivé** dans les documents ;
+  - poste marqué pourvu, candidat passé « intégré », cycle horaire initial affecté, notification au manager.
+  - Le compte de connexion se crée ensuite dans *Comptes* : aucun mot de passe n'est généré ici.
+- Chaque étape est horodatée dans le contrat (historique) et tracée au journal.
+- Base : tables `postes` et `contrats_embauche` (migration 0025). Tests : `tests/entree.test.ts`, `tests/e2e/lot38.js` (14 contrôles).
