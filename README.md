@@ -375,3 +375,24 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
   - débordement horizontal sur mobile (volet droit) ;
   - tests e2e ajustés au nouveau libellé « Paramètres » et aux boutons « Ajouter aux favoris ».
 - Tests : `tests/e2e/lot36.js` (15 contrôles) ; les suites existantes pointent vers les bons onglets.
+
+## Lot 50 : prime mobilité
+
+- Page `/mobilite` (menu *Mon espace*). Le **simulateur** compare six modes de trajet pour la distance du salarié : transports en commun, train, voiture, vélo, vélo électrique, marche. Pour chacun il affiche le montant mensuel, le détail et l'empreinte CO₂ annuelle.
+- **Données actualisées chaque jour**, avec une valeur de repli si le service ne répond pas. L'application reste utilisable hors ligne, et `MOBILITE_HORS_LIGNE=1` coupe tout appel externe.
+  - Prix moyen du carburant en Île-de-France : flux officiel *Prix des carburants*, data.economie.gouv.fr, mis en cache une fois par jour.
+  - Distance domicile-travail : adresse géocodée par la Géoplateforme IGN, puis itinéraire routier OSRM, mis en cache par adresse. Sinon, estimation à vol d'oiseau × 1,3, ou saisie manuelle. Waze n'a pas d'API publique.
+  - Tarifs Navigo 2026 : 90,80 € toutes zones.
+- **Règles de calcul.** Les taux de l'entreprise sont fictifs ; les plafonds sont réels.
+  - Abonnement transport : remboursement de 50 %.
+  - Voiture : 50 % des frais de carburant ou de recharge, dans la limite du plafond exonéré (1 000 €/an en 2026, puis droit commun).
+  - Vélo et vélo électrique : forfait mobilités durables + **prime verte de 20 €/mois**.
+  - Marche : budget équipement + prime verte, **soumis à cotisations** (hors forfait mobilités durables).
+- **Circuit** : le salarié choisit, le **N+1 valide** (la RH le fait pour les personnes sans manager), et l'application en paie démarre **au 1er du mois suivant**. Concrètement :
+  - les éléments de paie « Mobilité : … » sont créés et les précédents clôturés ;
+  - l'abonnement transport est inscrit au dossier de paie ;
+  - les choix sont versionnés, jamais écrasés.
+- **RH** :
+  - bouton d'actualisation mensuelle des primes carburant au prix du jour (nouvelle version si le montant change) ;
+  - **indicateurs RSE** : part de mobilité douce, CO₂ estimé et évité par rapport au tout-voiture (facteurs ADEME, ordres de grandeur), budget mensuel, répartition des modes.
+- Base : table `mobilite_choix` (migration 0024). Tests : `tests/mobilite.test.ts`, `tests/e2e/lot37.js` (10 contrôles).

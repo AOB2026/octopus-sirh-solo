@@ -839,3 +839,21 @@ export const declarations = pgTable("declarations", {
   traiteLe: timestamp("traite_le", { withTimezone: true }),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Choix de mode de déplacement domicile-travail (lot 50) : déclaré par le salarié, validé par le N+1, puis appliqué à la paie. Versionné (jamais écrasé). */
+export const mobiliteChoix = pgTable("mobilite_choix", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  mode: text("mode").notNull(),                 // transports_commun | train | voiture | velo | velo_electrique | marche
+  parametres: jsonb("parametres").$type<Record<string, string | number>>().notNull(),
+  distanceKm: numeric("distance_km", { precision: 6, scale: 1 }).notNull(),
+  sourceDistance: text("source_distance").notNull(), // itineraire | estimation | saisie
+  montantMensuel: numeric("montant_mensuel", { precision: 8, scale: 2 }).notNull(),
+  detail: jsonb("detail").$type<{ libelle: string; montant: number; nature: string }[]>().notNull(),
+  statut: text("statut").notNull().default("soumis"), // soumis | valide | refuse | annule | remplace
+  dateEffet: date("date_effet"),
+  motif: text("motif"),
+  idValideur: integer("id_valideur").references(() => utilisateurs.id),
+  valideLe: timestamp("valide_le", { withTimezone: true }),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});

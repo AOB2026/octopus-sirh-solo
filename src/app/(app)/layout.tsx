@@ -41,6 +41,7 @@ function menu(role: Role): Groupe[] {
       { href: "/demandes", libelle: "Démarches RH", icone: "dossier", compteur: "demandes" },
       { href: "/calendrier", libelle: "Calendrier", icone: "calendrier" },
       { href: "/organigramme", libelle: "Organigramme", icone: "organigramme" },
+      { href: "/mobilite", libelle: "Prime mobilité", icone: "velo" },
       { href: "/bien-etre", libelle: "Santé et bien-être", icone: "visites" },
       { href: "/reglement-interieur", libelle: "Règlement intérieur", icone: "dossier" },
       { href: "/actualites", libelle: "Actualités", icone: "cloche" },
