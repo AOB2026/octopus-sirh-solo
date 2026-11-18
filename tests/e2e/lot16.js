@@ -5,7 +5,7 @@ const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const BASE = 'http://localhost:3100', MDP = 'Octopus!2026';
 const res = [];
 const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : 'ÉCHEC ') + nom + (d ? ' — ' + d : '')); };
-const PAGES = ['/accueil', '/collaborateurs', '/pilotage', '/calendrier', '/organigramme', '/documents/generer', '/journal', '/performance', '/demandes', '/sorties', '/competences', '/paie', '/paie/dossiers', '/paie/dossiers/1004', '/paie/retenues', '/paie/reglementaire', '/paie/simulateur', '/paie/solde/1004', '/cycles', '/cycles/definitions', '/cycles/robot', '/paie/regles', '/paie/minima', '/paie/anomalies', '/paie/datalab', '/gta', '/gta/journee', '/gta/saisie-masse', '/gta/periodes', '/gta/compteurs'];
+const PAGES = ['/accueil', '/collaborateurs', '/pilotage', '/calendrier', '/organigramme', '/documents/generer', '/journal', '/performance', '/demandes', '/sorties', '/competences', '/paie', '/paie/dossiers', '/paie/dossiers/1004', '/paie/retenues', '/paie/reglementaire', '/paie/simulateur', '/paie/solde/1004', '/cycles', '/cycles/definitions', '/cycles/robot', '/paie/regles', '/paie/minima', '/paie/anomalies', '/paie/datalab', '/gta', '/gta/journee', '/gta/saisie-masse', '/gta/periodes', '/gta/compteurs', '/assistant'];
 (async () => {
   const browser = await chromium.launch();
   for (const [nom, vp] of [['bureau', { width: 1280, height: 900 }], ['mobile', { width: 375, height: 740 }]]) {

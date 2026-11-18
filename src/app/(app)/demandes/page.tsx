@@ -49,6 +49,7 @@ export default async function Demandes() {
               <li key={x.d.id}>
                 <div>
                   <strong>{libelle(x.d.type)}</strong> <span className={`badge ${COULEUR_STATUT_DEMANDE[x.d.statut as StatutDemande]}`}>{LIBELLE_STATUT_DEMANDE[x.d.statut as StatutDemande]}</span> <small>· le {jour(x.d.creeLe)}</small>
+                  {x.d.commentaire && <p className="sous-titre">Votre message : « {x.d.commentaire} »</p>}
                   {x.d.reponse && <p>Réponse des RH : {x.d.reponse}</p>}
                   {x.d.idDocument && <p><a href={`/api/documents/${x.d.idDocument}`}>Télécharger le document</a></p>}
                 </div>

@@ -26,6 +26,7 @@ function menu(role: Role): Groupe[] {
   const g: Groupe[] = [
     { titre: "Mon espace", entrees: [
       { href: "/accueil", libelle: "Accueil", icone: "accueil" },
+      { href: "/assistant", libelle: "Assistant RH", icone: "bulle" },
       { href: "/collaborateurs", libelle: role === "COLLABORATEUR" ? "Mon dossier" : "Collaborateurs", icone: "personnes" },
       { href: "/absences", libelle: "Absences", icone: "absences" },
       { href: "/cycles", libelle: role === "COLLABORATEUR" ? "Mon cycle horaire" : "Cycles horaires", icone: "calendrier" },
@@ -131,6 +132,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
         </header>
         <span id="contenu" tabIndex={-1} />
         {children}
+        <Link href="/assistant" className="bouton-assistant">Une question ? Assistant RH</Link>
       </div>
     </div>
   );

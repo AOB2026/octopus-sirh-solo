@@ -23,6 +23,7 @@ const CHEMINS: Record<string, string> = {
   soleil: "M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
   cloche: "M12 4a5.5 5.5 0 0 0-5.5 5.5c0 5-2 6-2 6h15s-2-1-2-6A5.5 5.5 0 0 0 12 4ZM10.2 19a2 2 0 0 0 3.6 0",
   sortie: "M9 4.5H5.5v15H9M14 8l4 4-4 4M18 12H9.5",
+  bulle: "M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3ZM8.5 10.5h7",
 };
 
 export function Icone({ nom, taille = 18 }: { nom: string; taille?: number }) {

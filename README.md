@@ -14,7 +14,7 @@ npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de c
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
 npm test             # 135 tests automatiques (calculs, droits, base en mémoire)
-# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js, lot23.js à lot29.js (dans cet ordre ; 562 contrôles) ; audit-a11y.js pour l'accessibilité
+# Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js, lot23.js à lot30.js (dans cet ordre ; 578 contrôles) ; audit-a11y.js pour l'accessibilité
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
 Santé de l'application : http://localhost:3000/api/health
@@ -287,3 +287,14 @@ Menu « Temps et activités (GTA) » (salarié : « Mes temps »). Pile inchang�
 **Export vers la paie, MANUEL (lot 41)** : dans la période de paie, « Prévisualiser l'import GTA » puis « Confirmer l'import dans la paie ». Possible seulement si la période GTA du mois est clôturée. Rapprochement GTA/paie, rejets listés (matricule non payé), heures sup./compl. remplacées, lignes `[GTA]` d'un import précédent remplacées (pas de doublon), journalisation. Valorisation : taux horaire temps plein × majoration du référentiel.
 
 Non réalisé : SSO, double authentification, Redis, Docker, géolocalisation, badgeuses physiques réelles, saisie collective d'absences dans la matrice (les absences passent par le circuit de demande et de validation, pour respecter les soldes), multi-établissements (un seul établissement dans les données). Migration 0019 (additive). Tests : `tests/gta-temps.test.ts`, `tests/gta-distribution.test.ts` ; e2e `lot29.js` (31 contrôles).
+
+## Lot 42 : Assistant RH (chatbot du portail salarié)
+
+Menu « Assistant RH » et bouton flottant sur toutes les pages (`/assistant`). L'assistant fonctionne **dans le SIRH, sans service externe ni intelligence artificielle payante** : les questions sont analysées localement (mots-clés, synonymes, accents et fautes de frappe courantes tolérés), aucune donnée n'est envoyée à un tiers.
+
+- **Situation personnelle**, lue en direct dans le SIRH et **uniquement pour le salarié connecté** (même un manager ou la RH n'obtient que sa propre situation ; une question sur un autre salarié est refusée) : solde de congés payés et de RTT (avec congés validés à venir, demandes en attente et derniers mouvements), acquisition des congés, demandes d'absence, contrat, ancienneté, période d'essai, temps de travail, poste et classification, salaire contractuel, dernier bulletin, manager, horaires de la semaine (cycle et GTA), heures supplémentaires du mois, visite médicale, formations, entretien, mutuelle, minimum conventionnel. Chaque réponse renvoie vers l'écran utile.
+- **Convention collective IDCC 2216 et Code du travail** : base de 23 fiches (pause rémunérée de 5 %, prime annuelle, primes conventionnelles, événements familiaux, enfant malade, congés payés, RTT, heures supplémentaires, dimanche, jours fériés, nuit, durées maximales et repos, période d'essai, préavis, maladie, temps partiel, classification, mutuelle, visite médicale, entretien professionnel, transport, don de jours). Chaque réponse cite ses sources et rappelle qu'elle est indicative.
+- **Escalade** : quand l'assistant ne sait pas répondre, il propose de transmettre la question à la RH ; elle arrive dans « Démarches RH » (type « Autre demande ») et la réponse revient dans le portail.
+- **Confidentialité** : les questions ne sont pas conservées ; seul le type de question est journalisé (statistiques d'usage).
+
+Limites : compréhension par mots-clés (une formulation très inhabituelle peut ne pas être comprise ; l'assistant le dit et propose la RH) ; les contenus conventionnels sont des repères à vérifier, à faire valider par la RH avant un usage réel. Tests : `tests/assistant.test.ts` ; e2e `lot30.js` (16 contrôles).
