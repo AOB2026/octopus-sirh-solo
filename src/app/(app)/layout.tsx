@@ -41,12 +41,15 @@ function menu(role: Role): Groupe[] {
       { href: "/demandes", libelle: "Démarches RH", icone: "dossier", compteur: "demandes" },
       { href: "/calendrier", libelle: "Calendrier", icone: "calendrier" },
       { href: "/organigramme", libelle: "Organigramme", icone: "organigramme" },
+    ] },
+    { id: "services", titre: "Services", entrees: [
       { href: "/mobilite", libelle: "Prime mobilité", icone: "velo" },
       { href: "/bien-etre", libelle: "Santé et bien-être", icone: "visites" },
-      { href: "/reglement-interieur", libelle: "Règlement intérieur", icone: "dossier" },
       { href: "/coffre-fort", libelle: "Coffre-fort numérique", icone: "comptes" },
+      { href: "/reglement-interieur", libelle: "Règlement intérieur", icone: "dossier" },
       { href: "/actualites", libelle: "Actualités", icone: "cloche" },
       { href: "/ce", libelle: "Offres du CSE", icone: "formation" },
+      { href: "/application", libelle: "Application mobile", icone: "accueil" },
     ] },
     { id: "pilotage", titre: "Pilotage", entrees: [
       { href: "/equipe", libelle: role === "RH_ADMIN" ? "Suivi des absences" : "Mon équipe", icone: "equipe", roles: ["MANAGER", "RH_ADMIN"] },

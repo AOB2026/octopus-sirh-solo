@@ -429,3 +429,12 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
 - Le salarié dépose ses nouveaux documents en un clic ; la RH fait un **dépôt groupé** après la paie.
 - **Accès après le départ** : le coffre reste accessible même si le compte SIRH est désactivé ou si le document d'origine est supprimé, grâce à la copie. Ce cas est vérifié par les tests.
 - Base : tables `coffre_comptes` et `coffre_documents` (migration 0026). Tests : `tests/coffre.test.ts`, `tests/e2e/lot39.js` (10 contrôles).
+
+## Lot 53 : application mobile par QR code, menu « Services »
+
+- Page `/application` : **QR code** à scanner avec le téléphone (vers `/login`) et consignes d'installation iPhone (Safari) et Android (Chrome). Un bouton « Installer l'application » apparaît sur les navigateurs compatibles. Un second QR code donne accès au coffre-fort.
+- Le QR code est aussi proposé sur la **page de connexion** (« Installer l'application sur mon téléphone »).
+- L'application web installable (manifeste et service worker du lot 22) offre une icône sur l'écran d'accueil, le plein écran, des raccourcis et une page hors ligne.
+- Les QR codes sont générés côté serveur avec la bibliothèque libre `qrcode`. L'adresse vient de `PUBLIC_URL` ou, à défaut, des en-têtes de la requête (Render).
+- Nouvelle catégorie de menu **Services** : prime mobilité, santé et bien-être, coffre-fort, règlement intérieur, actualités, offres du CSE, application mobile.
+- Test : `tests/e2e/lot40.js`.

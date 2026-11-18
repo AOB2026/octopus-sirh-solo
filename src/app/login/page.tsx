@@ -3,6 +3,8 @@ import { getSession } from "@/lib/session";
 import { FormulaireConnexion } from "./formulaire";
 import { RaccourcisDemo } from "./raccourcis";
 import { raccourcisActifs } from "../actions";
+import { QrCode } from "@/components/qr-code";
+import { urlPublique } from "@/lib/url-publique";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +29,10 @@ export default async function Login() {
           <p className="sous-titre">Utilisez votre adresse e-mail professionnelle.</p>
           <FormulaireConnexion />
           {(await raccourcisActifs()) && <RaccourcisDemo />}
+          <details className="qr-login"><summary>Installer l&apos;application sur mon téléphone</summary>
+            <QrCode valeur={`${await urlPublique()}/login?source=qr`} taille={170} libelle="QR code pour ouvrir Octopus sur votre téléphone" />
+            <p className="discret">Scannez, puis « Ajouter à l&apos;écran d&apos;accueil ».</p>
+          </details>
           <p className="sous-titre" style={{ marginTop: 18, fontSize: ".84rem" }}>Mot de passe oublié ? Demandez sa réinitialisation à votre service RH : un mot de passe provisoire vous sera remis.</p>
         </div>
       </main>
