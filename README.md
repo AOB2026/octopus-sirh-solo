@@ -329,3 +329,11 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
 - **Confidentialité** : le journal d'audit et les notifications ne contiennent ni description ni nom. Cadre légal rappelé : L1152-1, L1153-1, L4121-1, référents harcèlement.
 - Octo oriente vers cette page (questions « harcèlement », « stress », « épuisement »…).
 - Base : table `rps_signalements` (migration 0022). Tests : `tests/rps.test.ts`, `tests/e2e/lot33.js` (12 contrôles).
+
+## Lot 47 : règlement intérieur
+
+- Page `/reglement-interieur` (menu *Mon espace* et lien depuis *Mon profil*) : texte en ligne, **PDF téléchargeable** et bouton « J'ai pris connaissance ». La RH voit combien de comptes ont pris connaissance du texte.
+- Le PDF reprend **l'adresse de l'entreprise** (paramètres) et porte une **signature électronique simulée du PDG** : paraphe, nom, fonction, date et empreinte SHA-256 du texte. Mention « sans valeur juridique ». Par défaut, la signataire est fictive (Claire Morel) ; on peut la changer avec les paramètres `entreprise_pdg` et `entreprise_pdg_fonction`.
+- Contenu type conforme à l'article L1321-1 : hygiène et sécurité, discipline, échelle des sanctions, droits de la défense (L1332-2, L1332-4), harcèlement et agissements sexistes (L1321-2). **Texte fictif** : un vrai règlement doit passer par l'avis du CSE, l'inspection du travail et le greffe du conseil de prud'hommes.
+- Les téléchargements et les prises de connaissance sont tracés dans le journal, qui affiche désormais aussi des libellés pour les nouvelles actions.
+- Tests : `tests/reglement-interieur.test.ts`, `tests/e2e/lot34.js`.

@@ -41,6 +41,7 @@ function menu(role: Role): Groupe[] {
       { href: "/calendrier", libelle: "Calendrier", icone: "calendrier" },
       { href: "/organigramme", libelle: "Organigramme", icone: "organigramme" },
       { href: "/bien-etre", libelle: "Santé et bien-être", icone: "visites" },
+      { href: "/reglement-interieur", libelle: "Règlement intérieur", icone: "dossier" },
       { href: "/actualites", libelle: "Actualités", icone: "cloche" },
       { href: "/ce", libelle: "Offres du CSE", icone: "formation" },
     ] },

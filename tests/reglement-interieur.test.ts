@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { PDFDocument } from "pdf-lib";
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import * as schema from "../src/db/schema";
+import { genererReglementPdf, empreinteRi, ARTICLES } from "../src/lib/reglement-interieur";
+import { getPdg, prendreConnaissance, aPrisConnaissance, tauxPriseConnaissance } from "../src/lib/reglement-interieur-db";
+import { getEntreprise } from "../src/lib/parametres";
+import type { Db } from "../src/db/connect";
+
+test("règlement intérieur : PDF signé (simulation), empreinte stable, prise de connaissance unique", async () => {
+  const db = drizzle(new PGlite(), { schema }) as unknown as Db;
+  await migrate(db as never, { migrationsFolder: "./drizzle" });
+  const e = await getEntreprise(db), pdg = await getPdg(db);
+  assert.equal(pdg.nom, "Claire Morel");
+  assert.ok(ARTICLES.some((a) => /L1332-2/.test(a.texte.join(" "))) && ARTICLES.some((a) => /L1153-1/.test(a.texte.join(" "))));
+  const pdf = await genererReglementPdf(e, pdg, "Jean Noël", new Date("2026-11-18T08:00:00Z"));
+  const doc = await PDFDocument.load(pdf);
+  assert.ok(doc.getPageCount() >= 2); assert.match(doc.getTitle() ?? "", /glement int/);
+  assert.equal(empreinteRi(e), empreinteRi(e)); assert.notEqual(empreinteRi(e), empreinteRi({ ...e, adresse: "autre" }));
+  await db.insert(schema.parametres).values([{ cle: "entreprise_pdg", valeur: "Paul Durand", description: "x" }]);
+  assert.equal((await getPdg(db)).nom, "Paul Durand");
+  const [u] = await db.insert(schema.utilisateurs).values({ email: "x@y.fr", motDePasseHash: "h", role: "COLLABORATEUR" }).returning();
+  const a = { idUtilisateur: u.id, idCollaborateur: null, role: "COLLABORATEUR" as const };
+  assert.equal(await aPrisConnaissance(db, a), null);
+  await prendreConnaissance(db, a); await prendreConnaissance(db, a);
+  assert.ok(await aPrisConnaissance(db, a));
+  assert.deepEqual(await tauxPriseConnaissance(db), { lus: 1, total: 1 });
+});

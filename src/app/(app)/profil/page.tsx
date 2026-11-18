@@ -29,7 +29,7 @@ export default async function Profil() {
       <div className="profil-entete carte">
         {prefs.photo ? <img src={prefs.photo} alt="" className="profil-photo" /> : <span className="avatar profil-photo" aria-hidden="true">{`${c.prenom[0]}${c.nom[0]}`}</span>}
         <div><h1>{c.prenom} {ip?.nomUsage ? `${ip.nomUsage} (née ${c.nom})` : c.nom}</h1><p className="sous-titre">{c.intitulePoste} · {c.codeService} · matricule {c.idCollaborateur}</p>
-          <p className="boutons"><Link href="/compte">Paramètres (langue, photo, alertes)</Link><Link href={`/collaborateurs/${c.idCollaborateur}`}>Mon dossier complet</Link><Link href="/demandes">Déclarer un changement</Link></p></div>
+          <p className="boutons"><Link href="/compte">Paramètres (langue, photo, alertes)</Link><Link href={`/collaborateurs/${c.idCollaborateur}`}>Mon dossier complet</Link><Link href="/demandes">Déclarer un changement</Link><Link href="/reglement-interieur">Règlement intérieur</Link></p></div>
       </div>
       <div className="cartes-gta">
         <section className="carte" aria-labelledby="t-perso"><h2 id="t-perso">Mes données personnelles</h2>
