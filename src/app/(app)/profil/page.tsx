@@ -1,3 +1,5 @@
+import { etatMobilite } from "@/lib/mobilite-db";
+import { MODES, type Mode } from "@/lib/mobilite";
 import Link from "next/link";
 import { and, eq, ne, or, inArray } from "drizzle-orm";
 import { exigerSession } from "@/lib/session";
@@ -23,6 +25,7 @@ export default async function Profil() {
   const equipe = await db.select().from(collaborateurs).where(and(ne(collaborateurs.idCollaborateur, c.idCollaborateur), c.idManager ? or(eq(collaborateurs.idManager, c.idManager), eq(collaborateurs.idManager, c.idCollaborateur)) : eq(collaborateurs.idManager, c.idCollaborateur)));
   const rhIds = (await db.select({ id: utilisateurs.idCollaborateur }).from(utilisateurs).where(and(eq(utilisateurs.role, "RH_ADMIN"), eq(utilisateurs.actif, true)))).map((x) => x.id).filter((x): x is number => x !== null);
   const rh = rhIds.length ? (await db.select().from(collaborateurs).where(inArray(collaborateurs.idCollaborateur, rhIds))).filter((x) => !x.dateSortie).slice(0, 4) : [];
+  const mob = await etatMobilite(db, c.idCollaborateur);
   const directs = equipe.filter((x) => x.idManager === c.idCollaborateur), collegues = equipe.filter((x) => x.idManager !== c.idCollaborateur && !x.dateSortie);
   return (
     <main>
@@ -41,6 +44,7 @@ export default async function Profil() {
             <div><dt>E-mail personnel</dt><dd>{ip?.emailPerso ?? "Non renseigné"}</dd></div>
             <div><dt>Situation familiale</dt><dd>{ip?.situationFamiliale ?? "Non renseignée"}{ip?.enfants ? ` · ${ip.enfants} enfant(s)` : ""}</dd></div>
             <div><dt>Contrat</dt><dd>{c.typeContrat} depuis le {frDate(c.dateEmbauche)} · {Math.round(Number(c.tauxTempsTravail) * 100)} %</dd></div>
+            <div><dt>Mode de déplacement</dt><dd>{mob.valide ? <>{MODES[mob.valide.mode as Mode]?.libelle} · prime {Number(mob.valide.montantMensuel).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} € par mois</> : "Non déclaré"}{mob.enAttente && <> · en attente : {MODES[mob.enAttente.mode as Mode]?.libelle}</>} · <Link href="/mobilite">{mob.valide ? "modifier" : "choisir"}</Link></dd></div>
           </dl>
           <p className="sous-titre">Une donnée a changé ? Faites une déclaration dans « Démarches RH » : la RH la valide puis met votre dossier à jour.</p>
         </section>

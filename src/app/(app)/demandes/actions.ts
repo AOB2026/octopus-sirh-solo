@@ -1,4 +1,5 @@
 "use server";
+import { solderNotifications } from "@/lib/solder-notifications";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { exigerSession, exigerRole } from "@/lib/session";
@@ -29,5 +30,5 @@ export async function traiterDemande(_: Etat, f: FormData): Promise<Etat> {
   const db = await getDb();
   const r = await traiterDemandeAdmin(db, acteur(s), Number(f.get("id")), texte(f, "decision"), texte(f, "reponse"), (await getDateReference(db)).date);
   if (!r.ok) return { erreur: r.erreur };
-  rafraichir(); return { ok: "Demande traitée." };
+  await solderNotifications(await getDb(), s.idUtilisateur); rafraichir(); return { ok: "Demande traitée." };
 }

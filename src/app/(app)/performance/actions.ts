@@ -1,4 +1,5 @@
 "use server";
+import { solderNotifications } from "@/lib/solder-notifications";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
@@ -42,14 +43,14 @@ export async function enregistrerEntretien(_: Etat, f: FormData): Promise<Etat> 
   const soumettre = f.get("action") === "soumettre";
   const r = await saisirEntretien(db, acteur(s), Number(f.get("id")), d as never, soumettre, ref);
   if (!r.ok) return { erreur: r.erreur };
-  rafraichir(); return { ok: soumettre ? "Entretien soumis : le collaborateur peut maintenant le signer." : "Brouillon enregistré." };
+  await solderNotifications(await getDb(), s.idUtilisateur); rafraichir(); return { ok: soumettre ? "Entretien soumis : le collaborateur peut maintenant le signer." : "Brouillon enregistré." };
 }
 
 export async function signer(_: Etat, f: FormData): Promise<Etat> {
   const s = await exigerSession();
   const r = await signerEntretien(await getDb(), acteur(s), Number(f.get("id")), texte(f, "commentaire"));
   if (!r.ok) return { erreur: r.erreur };
-  rafraichir(); return { ok: "Entretien signé. Merci !" };
+  await solderNotifications(await getDb(), s.idUtilisateur); rafraichir(); return { ok: "Entretien signé. Merci !" };
 }
 
 export async function rouvrir(_: Etat, f: FormData): Promise<Etat> {

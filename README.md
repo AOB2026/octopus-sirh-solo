@@ -460,3 +460,16 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
 - **Actions groupées** sur les anomalies cochées : prise en charge, ou justification avec une décision commune. Les alertes seulement : une anomalie bloquante doit toujours être corrigée. Les actions sont tracées au journal.
 - La **« fiche de paie modèle »** (autre présentation du bulletin) attend le modèle fourni par l'utilisateur.
 - Tests : `tests/datalab.test.ts` (complété) et `tests/e2e/lot28.js` (38 contrôles).
+
+## Correctifs du 19 novembre 2026
+
+- **Mode de déplacement dans le dossier** : le mode choisi pour la prime mobilité (vélo, à pied, transports…) apparaît dans l'onglet *Synthèse* du dossier collaborateur et dans *Mon profil*. On y voit aussi le montant de la prime (pour les profils autorisés à voir la rémunération), la date d'effet, l'éventuel choix en attente et un lien pour le modifier.
+- **Langue anglaise sur les écrans** : en plus du menu, les écrans sont traduits (accueil, absences, calendrier, profil, paramètres, dossier, démarches et déclarations, formation, entretiens, prime mobilité, santé et bien-être, actualités, offres du CSE, coffre-fort, application, Octo, organigramme, notifications, gestion des temps, volet droit).
+  - Fonctionnement : un dictionnaire (`src/lib/i18n-pages-en.ts`) est appliqué dans le navigateur, y compris aux contenus chargés après coup.
+  - Restent en français : les données (noms, intitulés de postes, organismes) et les textes juridiques longs.
+- **Échéances toujours à venir** : chaque jour, si un événement de démonstration récurrent n'a plus de date future (séminaire des managers, petit-déjeuner d'accueil, exercice d'évacuation), une nouvelle occurrence est **ajoutée**. De même, chaque formation garde au moins une session future. Rien n'est modifié ni supprimé, et la démonstration reste vivante quelle que soit la date de présentation.
+- **Cloche des notifications rafraîchie** :
+  - ouvrir une notification la marque comme lue et met à jour le compteur ;
+  - après une action (validation ou refus d'une absence, d'une formation, d'un choix de mobilité, d'une déclaration, d'un contrat, suivi d'un signalement, entretien), les notifications qui menaient à cette page sont soldées et le compteur se met à jour sans recharger.
+- **Menu** : replier une catégorie ou ajouter un favori reste acquis à l'écran (l'état ne se rétablissait plus à l'ancien après l'enregistrement).
+- Test : `tests/e2e/lot41.js` (11 contrôles), `tests/volet.test.ts` complété.

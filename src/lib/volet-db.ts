@@ -1,6 +1,6 @@
-import { and, desc, eq, gte, lte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lte, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { actualites, formationSessions, formations, offres, journalAudit } from "@/db/schema";
+import { actualites, formationSessions, formations, offres, journalAudit, parametres } from "@/db/schema";
 import type { Acteur, Resultat } from "./gta-db";
 import { ajouterJours, frDate } from "./gta";
 import { lirePreferences, ABONNEMENTS, type Abonnement } from "./preferences";
@@ -11,6 +11,7 @@ export type Vignette = { titre: string; detail: string; href: string; etiquette:
 export type Volet = { ce: Vignette[]; planning: { date: string; libelle: string; lignes: string[] }[]; actualites: Vignette[]; ouvert: boolean; abonnements: Abonnement[] };
 
 export async function construireVolet(db: Db, a: Acteur, ref: string): Promise<Volet> {
+  try { await assurerEcheancesDemo(db, ref); } catch { /* sans incidence sur l'affichage */ }
   const prefs = await lirePreferences(db, a.idUtilisateur);
   // CE : une offre par catégorie en tête de défilement, puis les autres
   const ce = [...OFFRES_CE].sort((x, y) => x.categorie.localeCompare(y.categorie)).map((o) => ({ titre: o.titre, detail: `${o.prixCe.toLocaleString("fr-FR")} € au lieu de ${o.prixPublic.toLocaleString("fr-FR")} € · ${o.partenaire}`, href: `/ce#${o.id}`, etiquette: CATEGORIES_CE[o.categorie] }));
@@ -69,4 +70,39 @@ export async function publierActualite(db: Db, a: Acteur, o: { theme: string; ti
   const [r] = await db.insert(actualites).values({ theme: o.theme, titre: o.titre.trim().slice(0, 120), resume: o.resume.trim().slice(0, 200), contenu: o.contenu.trim().slice(0, 5000), dateEvenement: o.dateEvenement || null, publieLe: ref, idAuteur: a.idUtilisateur }).returning({ id: actualites.id });
   await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "actualite_publiee", objet: String(r.id), detail: { titre: o.titre } });
   return { ok: true, id: r.id };
+}
+
+/**
+ * Échéances de démonstration toujours à venir (correctif) : chaque jour, si un événement fictif récurrent (séminaire,
+ * petit-déjeuner d'accueil, exercice d'évacuation) n'a plus d'occurrence future, une nouvelle occurrence est AJOUTÉE
+ * (rien n'est modifié ni supprimé) ; de même, chaque formation du catalogue garde au moins une session future.
+ * Ainsi la démonstration reste vivante quelle que soit la date de présentation.
+ */
+const RECURRENTS = [
+  { titre: "Séminaire des managers", ecart: 21 }, { titre: "Petit-déjeuner d'accueil des nouveaux arrivants", ecart: 9 }, { titre: "Exercice d'évacuation incendie", ecart: 14 },
+];
+export async function assurerEcheancesDemo(db: Db, ref: string, force = false): Promise<{ actualites: number; sessions: number }> {
+  if (!force) {
+    const [p] = await db.select().from(parametres).where(eq(parametres.cle, "demo_echeances_maj"));
+    if (p?.valeur === ref) return { actualites: 0, sessions: 0 };
+  }
+  let na = 0, ns = 0;
+  for (const r of RECURRENTS) {
+    const l = await db.select().from(actualites).where(and(eq(actualites.titre, r.titre), isNull(actualites.idAuteur))).orderBy(desc(actualites.dateEvenement));
+    if (!l.length || (l[0].dateEvenement && l[0].dateEvenement >= ajouterJours(ref, 3))) continue;
+    const m = l[0];
+    await db.insert(actualites).values({ theme: m.theme, titre: m.titre, resume: m.resume, contenu: m.contenu, dateEvenement: ajouterJours(ref, r.ecart), publieLe: ajouterJours(ref, -2) });
+    na++;
+  }
+  const forms = await db.select({ id: formations.id }).from(formations);
+  for (const f of forms) {
+    const sess = await db.select().from(formationSessions).where(eq(formationSessions.idFormation, f.id)).orderBy(desc(formationSessions.dateDebut));
+    if (!sess.length || sess[0].dateDebut >= ajouterJours(ref, 14)) continue;
+    const d = sess[0], duree = Math.max(0, Math.round((Date.parse(d.dateFin) - Date.parse(d.dateDebut)) / 86400000));
+    const debut = ajouterJours(ref, 21 + (f.id % 5) * 7);
+    await db.insert(formationSessions).values({ idFormation: f.id, dateDebut: debut, dateFin: ajouterJours(debut, duree), lieu: d.lieu, places: d.places });
+    ns++;
+  }
+  await db.insert(parametres).values({ cle: "demo_echeances_maj", valeur: ref, description: "Dernière mise à jour des échéances de démonstration" }).onConflictDoUpdate({ target: parametres.cle, set: { valeur: ref } });
+  return { actualites: na, sessions: ns };
 }

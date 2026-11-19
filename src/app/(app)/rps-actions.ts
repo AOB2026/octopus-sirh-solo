@@ -1,4 +1,5 @@
 "use server";
+import { solderNotifications } from "@/lib/solder-notifications";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { exigerSession } from "@/lib/session";
@@ -20,5 +21,5 @@ export async function traiterSignalementAction(_: Etat, f: FormData): Promise<Et
   const r = await traiterSignalement(db, acteur(s), Number(f.get("id")), String(f.get("statut") ?? ""), String(f.get("note") ?? ""));
   if (!r.ok) return { erreur: r.erreur };
   revalidatePath("/bien-etre/signalements");
-  return { ok: "Suivi enregistré." };
+  await solderNotifications(await getDb(), s.idUtilisateur); return { ok: "Suivi enregistré." };
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MenuLateral } from "@/components/menu-lateral";
 import { Octo } from "@/components/octo";
 import { VoletDroit } from "@/components/volet-droit";
+import { TraducteurPages } from "@/components/traducteur-pages";
 import { construireVolet } from "@/lib/volet-db";
 import { SUGGESTIONS } from "@/lib/assistant";
 import { lirePreferences } from "@/lib/preferences";
@@ -147,6 +148,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
           <VoletDroit ouvert={volet.ouvert} ce={volet.ce} planning={volet.planning} actualites={volet.actualites}
             libelles={{ ce: t(L, "Offres du CSE"), planning: t(L, "Mon planning"), actus: t(L, "Actualités"), replier: t(L, "Replier le volet"), deplier: t(L, "Déplier le volet"), aide: t(L, "Besoin d'aide ?") }} />
         </div>
+        <TraducteurPages langue={L} />
         <Octo prenom={s.prenom} suggestions={SUGGESTIONS} libelle={t(L, "Une question ? Octo")} />
       </div>
     </div>

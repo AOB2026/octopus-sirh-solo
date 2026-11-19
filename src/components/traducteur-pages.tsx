@@ -1,0 +1,42 @@
+"use client";
+import { useEffect } from "react";
+import { MOTIFS_EN, PAGES_EN } from "@/lib/i18n-pages-en";
+
+/**
+ * Traduction des écrans en anglais (correctif) : remplace, après l'affichage, les textes connus du dictionnaire
+ * dans la page (contenu central, volet, barre supérieure), y compris les contenus chargés ensuite (observateur).
+ * Les données (noms, intitulés) et les zones marquées data-no-translate ne sont pas modifiées.
+ */
+const ATTRS = ["placeholder", "aria-label", "title"] as const;
+function traduireTexte(t: string): string | null {
+  const c = t.trim(); if (!c) return null;
+  const d = PAGES_EN[c];
+  if (d !== undefined) return t.replace(c, d);
+  for (const [re, rep] of MOTIFS_EN) if (re.test(c)) return t.replace(c, c.replace(re, rep));
+  return null;
+}
+function traduire(racine: Node) {
+  const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let n: Node | null = racine;
+  while (n) {
+    if (n.nodeType === Node.ELEMENT_NODE) {
+      const e = n as Element;
+      if (e.closest("[data-no-translate], script, style, textarea")) { n = w.nextNode(); continue; }
+      for (const a of ATTRS) { const v = e.getAttribute(a); if (v) { const r = traduireTexte(v); if (r !== null && r !== v) e.setAttribute(a, r); } }
+    } else if (n.nodeType === Node.TEXT_NODE && n.parentElement && !n.parentElement.closest("[data-no-translate], script, style, textarea")) {
+      const v = n.textContent ?? ""; const r = traduireTexte(v); if (r !== null && r !== v) n.textContent = r;
+    }
+    n = w.nextNode();
+  }
+}
+export function TraducteurPages({ langue }: { langue: string }) {
+  useEffect(() => {
+    if (langue !== "en") return;
+    document.documentElement.lang = "en";
+    traduire(document.body);
+    const o = new MutationObserver((ms) => { for (const m of ms) { if (m.type === "characterData") traduire(m.target); else m.addedNodes.forEach((x) => traduire(x)); } });
+    o.observe(document.body, { subtree: true, childList: true, characterData: true });
+    return () => { o.disconnect(); document.documentElement.lang = "fr"; };
+  }, [langue]);
+  return null;
+}

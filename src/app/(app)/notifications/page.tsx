@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getDb } from "@/db";
 import { exigerSession } from "@/lib/session";
 import { listerNotifications } from "@/lib/notifications-db";
-import { toutMarquerLu } from "./actions";
+import { ouvrirNotification, toutMarquerLu } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,7 @@ export default async function Notifications() {
         <ul className="liste-simple">
           {liste.map((n) => (
             <li key={n.id} className={n.lue ? "" : "non-lue"}>
-              <strong>{n.lien ? <Link href={n.lien}>{n.titre}</Link> : n.titre}</strong>
+              <strong>{n.lien ? <form action={ouvrirNotification.bind(null, n.id)} className="form-lien"><button type="submit" className="bouton-lien">{n.titre}</button></form> : n.titre}</strong>
               {n.message && <span style={{ color: "var(--discret)" }}>{n.message}</span>}
               <span className="meta">{new Date(n.creeLe).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" })}</span>
             </li>

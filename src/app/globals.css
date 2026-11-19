@@ -546,3 +546,4 @@ a.bouton { display: inline-block; background: var(--accent); color: var(--sur-ac
 .bandeau-recette { background: repeating-linear-gradient(45deg, #b45309, #b45309 14px, #92400e 14px, #92400e 28px); color: #fff; text-align: center; font-weight: 700; padding: 6px 12px; font-size: .88rem; position: sticky; top: 0; z-index: 60; }
 .env-recette .lateral-marque::after { content: "RECETTE"; margin-left: 8px; font-size: .65rem; background: #b45309; color: #fff; padding: 2px 6px; border-radius: 6px; }
 .badge.violet { background: #ede9fe; color: #5b21b6; } [data-theme=dark] .badge.violet { background: #2e1065; color: #ddd6fe; } .action-groupee { align-items: end; }
+.form-lien { display: inline; margin: 0; } .bouton-lien { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-align: left; } .bouton-lien:hover { color: var(--accent-fort); }

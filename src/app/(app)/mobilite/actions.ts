@@ -1,4 +1,5 @@
 "use server";
+import { solderNotifications } from "@/lib/solder-notifications";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { exigerSession } from "@/lib/session";
@@ -24,7 +25,7 @@ export async function deciderChoixAction(_: Etat, f: FormData): Promise<Etat> {
   const r = await deciderChoix(db, acteur(s), Number(f.get("id")), decision, String(f.get("motif") ?? ""), ref);
   if (!r.ok) return { erreur: r.erreur };
   revalidatePath("/mobilite");
-  return { ok: decision === "valide" ? "Choix validé : appliqué en paie au 1er du mois prochain." : "Choix refusé." };
+  await solderNotifications(await getDb(), s.idUtilisateur); return { ok: decision === "valide" ? "Choix validé : appliqué en paie au 1er du mois prochain." : "Choix refusé." };
 }
 export async function actualiserAction(_: Etat): Promise<Etat> {
   const s = await exigerSession(), db = await getDb(), ref = (await getDateReference(db)).date;

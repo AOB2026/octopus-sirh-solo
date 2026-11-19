@@ -30,8 +30,9 @@ const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : '�
   await p.waitForTimeout(800); await p.reload();
   check('Favori : catégorie « Favoris » en tête du menu', /^favoris/i.test(await p.locator('.lateral nav .menu-bloc').first().innerText()) && /Calendrier/.test(await p.locator('.lateral nav .menu-bloc').first().innerText()));
   const bt = p.locator('.lateral nav button.bascule-groupe', { hasText: 'Talents' });
-  await bt.click();
-  check('Catégorie repliée (bouton aria-expanded)', (await bt.getAttribute('aria-expanded')) === 'false' && await p.locator('#groupe-talents').isHidden());
+  await p.waitForLoadState('networkidle'); const avantBt = await bt.getAttribute('aria-expanded'); await bt.click();
+  await p.waitForFunction(() => document.querySelector('#groupe-talents')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+  check('Catégorie repliée (bouton aria-expanded)', (await bt.getAttribute('aria-expanded')) === 'false' && await p.locator('#groupe-talents').isHidden(), 'avant=' + avantBt + ' apres=' + (await bt.getAttribute('aria-expanded')) + ' n=' + (await bt.count()));
   await p.waitForTimeout(800); await p.reload();
   check('Repli mémorisé', (await p.locator('.lateral nav button.bascule-groupe', { hasText: 'Talents' }).getAttribute('aria-expanded')) === 'false');
   await p.locator('.lateral nav button.bascule-groupe', { hasText: 'Talents' }).click(); await p.waitForTimeout(500);

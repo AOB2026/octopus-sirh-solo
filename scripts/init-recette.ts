@@ -12,7 +12,7 @@ import { assurerModelesDefaut } from "../src/lib/courriers-db";
 import { assurerAffectationsInitiales, assurerCyclesDefaut } from "../src/lib/cycles-db";
 import { assurerReglesDefaut, assurerReglesGta } from "../src/lib/regles-paie-db";
 import { genererBadgeagesDemo } from "../src/lib/gta-demo";
-import { assurerActualitesDemo } from "../src/lib/volet-db";
+import { assurerActualitesDemo, assurerEcheancesDemo } from "../src/lib/volet-db";
 import { assurerPostesDepuisCollaborateurs } from "../src/lib/entree-db";
 import { chargerDemoAbsences } from "../src/lib/demo/absences";
 import { chargerDemoFormation } from "../src/lib/demo/formation";
@@ -38,7 +38,7 @@ async function main() {
   await chargerDemoFormation(db, ref); await chargerDemoRecrutement(db, ref); await chargerDemoPerformance(db, ref);
   await assurerModelesDefaut(db); await assurerCyclesDefaut(db); await assurerAffectationsInitiales(db);
   await assurerReglesDefaut(db); await assurerReglesGta(db); await genererBadgeagesDemo(db, ref);
-  await assurerActualitesDemo(db, ref); await assurerPostesDepuisCollaborateurs(db);
+  await assurerActualitesDemo(db, ref); await assurerEcheancesDemo(db, ref, true); await assurerPostesDepuisCollaborateurs(db);
   await appliquerMotsDePasseDemo(db); // mêmes mots de passe de démonstration qu'en production (empreintes uniquement)
   console.log("Recette prête.");
   process.exit(0);

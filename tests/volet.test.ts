@@ -9,7 +9,7 @@ import * as schema from "../src/db/schema";
 import { importerCollaborateurs } from "../src/lib/import-db";
 import { assurerAffectationsInitiales, assurerCyclesDefaut } from "../src/lib/cycles-db";
 import { assurerReglesGta } from "../src/lib/regles-paie-db";
-import { construireVolet, assurerActualitesDemo, publierActualite } from "../src/lib/volet-db";
+import { construireVolet, assurerActualitesDemo, publierActualite, assurerEcheancesDemo } from "../src/lib/volet-db";
 import { ecrirePreferences } from "../src/lib/preferences";
 import { OFFRES_CE } from "../src/lib/ce";
 import type { Db } from "../src/db/connect";
@@ -46,4 +46,15 @@ test("volet droit : CSE, planning sur deux jours, actualités filtrées par abon
   assert.ok(r.ok);
   await ecrirePreferences(db, u.id, { abonnements: ["securite"] });
   assert.ok((await construireVolet(db, a, AUJ)).actualites.some((x) => x.titre === "Nouveaux extincteurs"));
+  // échéances de démonstration : à une date de présentation ultérieure, les événements récurrents ont une occurrence future
+  const PLUS_TARD = "2027-03-01";
+  const [f] = await db.insert(schema.formations).values({ intitule: "Gestes et postures", domaine: "Sécurité", dureeHeures: "7", organisme: "Interne", typeFormation: "présentiel" }).returning();
+  await db.insert(schema.formationSessions).values({ idFormation: f.id, dateDebut: "2026-11-20", dateFin: "2026-11-20", lieu: "Siège", places: 10 });
+  const e = await assurerEcheancesDemo(db, PLUS_TARD, true);
+  assert.equal(e.actualites, 3); assert.equal(e.sessions, 1);
+  assert.deepEqual(await assurerEcheancesDemo(db, PLUS_TARD), { actualites: 0, sessions: 0 }, "une fois par jour");
+  assert.deepEqual(await assurerEcheancesDemo(db, PLUS_TARD, true), { actualites: 0, sessions: 0 }, "pas de doublon");
+  await ecrirePreferences(db, u.id, { abonnements: ["seminaires", "formations"] });
+  const v3 = await construireVolet(db, a, PLUS_TARD);
+  assert.ok(v3.actualites.some((x) => /Séminaire des managers/.test(x.titre)) && v3.actualites.some((x) => x.titre === "Gestes et postures"));
 });

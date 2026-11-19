@@ -1,4 +1,5 @@
 "use server";
+import { solderNotifications } from "@/lib/solder-notifications";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
@@ -38,7 +39,7 @@ export async function deciderContratAction(_: Etat, f: FormData): Promise<Etat> 
   const r = await deciderContrat(db, acteur(s), id, f.get("decision") === "refuser" ? "refuser" : "valider", txt(f, "motif"));
   if (!r.ok) return { erreur: r.erreur };
   revalidatePath(`/entree/contrats/${id}`);
-  return { ok: r.lien ? "Contrat signé par le RRH : le lien de signature a été envoyé au salarié (simulation)." : "Étape enregistrée." };
+  await solderNotifications(await getDb(), s.idUtilisateur); return { ok: r.lien ? "Contrat signé par le RRH : le lien de signature a été envoyé au salarié (simulation)." : "Étape enregistrée." };
 }
 export async function creerProfilAction(_: Etat, f: FormData): Promise<Etat> {
   const s = await exigerSession(), db = await getDb();

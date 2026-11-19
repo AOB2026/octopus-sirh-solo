@@ -1,5 +1,5 @@
 "use client";
-import { useOptimistic, useTransition } from "react";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Icone } from "./icones";
@@ -15,13 +15,13 @@ type Props = { groupes: GroupeMenu[]; favoris: string[]; replies: string[]; libe
 
 export function MenuLateral({ groupes, favoris, replies, libelles }: Props) {
   const chemin = usePathname();
-  const [, demarrer] = useTransition();
-  const [favs, majFavs] = useOptimistic(favoris, (_, n: string[]) => n);
-  const [rep, majRep] = useOptimistic(replies, (_, n: string[]) => n);
+  // État local (et non optimiste) : le menu reflète immédiatement le choix et le garde, même si la mise en page n'est pas rechargée.
+  const [favs, majFavs] = useState(favoris);
+  const [rep, majRep] = useState(replies);
   const toutes = groupes.flatMap((g) => g.entrees);
   const lesFavoris = favs.map((h) => toutes.find((e) => e.href === h)).filter((e): e is EntreeMenu => !!e);
-  const basculerFav = (href: string) => demarrer(async () => { const n = favs.includes(href) ? favs.filter((x) => x !== href) : [...favs, href]; majFavs(n); await basculerFavoriAction(href); });
-  const basculerGrp = (id: string) => demarrer(async () => { const n = rep.includes(id) ? rep.filter((x) => x !== id) : [...rep, id]; majRep(n); await basculerGroupeAction(id); });
+  const basculerFav = (href: string) => { majFavs((f) => (f.includes(href) ? f.filter((x) => x !== href) : [...f, href])); void basculerFavoriAction(href); };
+  const basculerGrp = (id: string) => { majRep((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id])); void basculerGroupeAction(id); };
   const lien = (e: EntreeMenu, prefixe: string) => {
     const actif = chemin === e.href || chemin.startsWith(e.href + "/");
     const fav = favs.includes(e.href);

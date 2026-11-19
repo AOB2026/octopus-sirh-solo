@@ -5,6 +5,8 @@ import { getDb } from "@/db";
 import { collaborateurs, infosPersonnelles, declarations } from "@/db/schema";
 import { desc } from "drizzle-orm";
 import { organisationDe } from "@/lib/organisation";
+import { etatMobilite } from "@/lib/mobilite-db";
+import { MODES, type Mode } from "@/lib/mobilite";
 import { SITUATIONS, STATUTS_DECL, TYPES_DECL, estTypeDecl, resumeDeclaration, type StatutDecl } from "@/lib/declarations";
 import { exigerSession } from "@/lib/session";
 import { porteeCollaborateurs, peutVoirSalaire } from "@/lib/droits";
@@ -76,6 +78,7 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
     o === "remuneration" ? voitSalaire : o === "perso" ? voitPerso : o === "documents" ? voitDocuments : o === "performance" ? (s.role === "RH_ADMIN" || soi || estSonManager) : true);
   const onglet: Onglet = (visibles as string[]).includes(ongletDemande) ? (ongletDemande as Onglet) : "synthese";
   const org = organisationDe(c);
+  const mob = await etatMobilite(db, c.idCollaborateur);
   const [ip] = voitPerso ? await db.select().from(infosPersonnelles).where(eq(infosPersonnelles.idCollaborateur, c.idCollaborateur)) : [];
   const decls = voitPerso ? await db.select().from(declarations).where(eq(declarations.idCollaborateur, c.idCollaborateur)).orderBy(desc(declarations.creeLe)) : [];
   const contrats = docs.filter((d) => d.categorie === "Contrat" || d.categorie === "Avenant");
@@ -114,6 +117,7 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
         {ligne("Cycle horaire", cycleCourant ? `${cycleCourant.libelle} (${fmtHeures(cycleCourant.heures)}/sem.)` : "—")}
         {voitSalaire && ligne("Solde de congés payés", `${c.soldeCp} j`)}
         {voitSalaire && ligne("Solde de RTT", `${c.soldeRtt} j`)}
+        {ligne("Mode de déplacement", <>{mob.valide ? `${MODES[mob.valide.mode as Mode]?.libelle ?? mob.valide.mode}${MODES[mob.valide.mode as Mode]?.douce ? " (mobilité douce)" : ""}` : "Non déclaré"}{voitSalaire && mob.valide ? ` · prime ${Number(mob.valide.montantMensuel).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} € par mois depuis le ${fr(mob.valide.dateEffet)}` : ""}{mob.enAttente ? ` · nouveau choix en attente : ${MODES[mob.enAttente.mode as Mode]?.libelle}` : ""}{soi && <> · <Link href="/mobilite">modifier</Link></>}</>)}
       </dl>
       <p className="boutons">{visibles.filter((o) => o !== "synthese").map((o) => <Link key={o} className="btn secondaire petit" href={`/collaborateurs/${c.idCollaborateur}?onglet=${o}`}>{ONGLETS[o]} →</Link>)}</p>
       {etatV && (

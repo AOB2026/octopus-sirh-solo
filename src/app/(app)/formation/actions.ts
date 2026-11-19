@@ -1,4 +1,5 @@
 "use server";
+import { solderNotifications } from "@/lib/solder-notifications";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
@@ -64,7 +65,7 @@ export async function decider(_: Etat, f: FormData): Promise<Etat> {
     : await deciderManager(db, acteur(s), id, refus ? "refuser" : "valider", texte(f, "motif"));
   if (!r.ok) return { erreur: r.erreur };
   revalidatePath("/formation", "layout");
-  return { ok: refus ? "Demande refusée." : f.get("etape") === "rh" ? "Inscription confirmée." : "Demande validée : transmise aux RH." };
+  await solderNotifications(await getDb(), s.idUtilisateur); return { ok: refus ? "Demande refusée." : f.get("etape") === "rh" ? "Inscription confirmée." : "Demande validée : transmise aux RH." };
 }
 
 export async function annuler(_: Etat, f: FormData): Promise<Etat> {

@@ -1,4 +1,5 @@
 "use server";
+import { solderNotifications } from "@/lib/solder-notifications";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { exigerSession } from "@/lib/session";
@@ -28,7 +29,7 @@ export async function traiterDeclarationAction(_: Etat, f: FormData): Promise<Et
   const r = await traiterDeclaration(db, acteur(s), Number(f.get("id")), decision, String(f.get("motif") ?? ""));
   if (!r.ok) return { erreur: r.erreur };
   revalidatePath("/demandes/declarations"); revalidatePath("/", "layout");
-  return { ok: decision === "appliquee" ? "Déclaration validée : dossier mis à jour." : "Déclaration refusée." };
+  await solderNotifications(await getDb(), s.idUtilisateur); return { ok: decision === "appliquee" ? "Déclaration validée : dossier mis à jour." : "Déclaration refusée." };
 }
 export async function annulerDeclarationAction(id: number) {
   const s = await exigerSession();
