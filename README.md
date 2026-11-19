@@ -513,3 +513,18 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
 - **Modifier** (objet, modalité, lieu, lien, message), **reporter** (nouveaux créneaux, les anciens sont conservés mais désactivés, chacun rechoisit) et **supprimer** (motif obligatoire) : chaque action **notifie les participants** et s'inscrit dans l'historique daté du rendez-vous et au journal.
 - Fuseau horaire de Paris géré (heures d'été et d'hiver).
 - Base : tables `rendez_vous`, `rdv_creneaux` et `rdv_participants` (migration 0028). Tests : `tests/rdv.test.ts`, `tests/e2e/lot43.js` (12 contrôles).
+
+## Lot 58 : retranscription d'entretien
+
+- Depuis un rendez-vous confirmé, bouton **Enregistrement et compte-rendu** (page `/rendez-vous/[id]/entretien`). Le lien de visio (Jitsi, ou Teams/Zoom collé) y est repris.
+- **Accords** : l'organisateur propose l'enregistrement après une information RGPD (finalité, consentement libre, reconnaissance vocale, IA, droit d'arrêt, effacement). Chaque personne présente accepte ou refuse ; chaque décision est **horodatée**. Sans l'accord de tous, aucune captation : l'entretien a lieu normalement.
+- **Captation** : reconnaissance vocale du navigateur de l'organisateur (Chrome ou Edge, en français ; Chrome transmet le son à Google pour la transcription, ce qui est annoncé). Aucun fichier audio n'est conservé. Si le navigateur ne la propose pas, l'organisateur saisit des notes.
+- **Arrêt à la demande** : tout participant clique sur « Arrêter la captation ». Elle s'interrompt aussitôt, aucun texte n'est plus accepté et la reprise est bloquée tant que la personne n'a pas levé sa demande. L'entretien continue. Retirer son accord a le même effet.
+- **Compte-rendu** : en fin d'entretien, le formulaire RH type est pré-rempli (points abordés, bilan, difficultés, objectifs, formation, évolution, conclusions, commentaires) :
+  - par l'IA Claude si la variable `ANTHROPIC_API_KEY` est définie sur Render (service payant, facultatif ; modèle réglable par `ANTHROPIC_MODEL`) ;
+  - sinon par un tri local par mots-clés, sans IA externe.
+  - Le manager le modifie à l'écran ou le **télécharge en Word (.docx)**.
+- **Mentions automatiques** dans le Word et le PDF : accords à l'enregistrement et à la retranscription (noms et heures), plages de captation, arrêts demandés, mode de rédaction (IA Claude ou traitement local) et prises de connaissance.
+- **Prise de connaissance** : après finalisation, chaque personne présente est notifiée et confirme sa lecture (horodatée, avec un commentaire facultatif ajouté au compte-rendu). Quand tout le monde l'a fait, le **PDF est versé dans le dossier** de chaque participant (catégorie « Entretien »), et la transcription brute est effacée. Le salarié peut l'ouvrir, le télécharger et l'imprimer.
+- Limite : pour un rendez-vous « un par personne » avec plusieurs invités, l'enregistrement est refusé (un entretien = un rendez-vous).
+- Base : table `entretiens_rdv` (migration 0029). Tests : `tests/entretien.test.ts`, `tests/e2e/lot44.js` (15 contrôles).

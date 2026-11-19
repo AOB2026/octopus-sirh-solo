@@ -37,6 +37,9 @@ export default async function DetailRdv({ params }: { params: Promise<{ id: stri
       {!annule && rdv.modalite === "visio" && rdv.lienVisio && (
         <p className="carte lien-visio"><strong>Visioconférence</strong> · {confirmePourMoi ? <a href={rdv.lienVisio} target="_blank" rel="noopener noreferrer" className="bouton">Rejoindre la visio ↗</a> : "le lien sera actif une fois le rendez-vous confirmé"} <small>{rdv.lienVisio}</small></p>
       )}
+      {!annule && confirmePourMoi && rdv.statut === "confirme" && (
+        <p className="carte"><strong>Entretien</strong> · <Link href={`/rendez-vous/${rdv.id}/entretien`} className="bouton secondaire">Enregistrement et compte-rendu</Link> <small>accords, retranscription, compte-rendu à lire</small></p>
+      )}
 
       {moi && !l.estOrganisateur && !annule && (
         <section aria-labelledby="t-choix">

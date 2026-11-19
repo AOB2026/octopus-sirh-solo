@@ -204,6 +204,13 @@
       "when": 1795116633182,
       "tag": "0028_useful_thunderbolt",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795117398813,
+      "tag": "0029_puzzling_the_hand",
+      "breakpoints": true
     }
   ]
 }

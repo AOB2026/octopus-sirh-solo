@@ -573,3 +573,10 @@ body { padding-bottom: 34px; }
 .choix-creneaux input[type=datetime-local] { margin: 4px 8px 4px 0; }
 .liste-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 12px; }
 .lien-visio { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-left: 4px solid var(--accent); }
+/* Lot 58 : entretien */
+.pre-ligne { white-space: pre-line; }
+pre.transcription { white-space: pre-wrap; max-height: 16rem; overflow: auto; font-family: inherit; font-size: .9rem; }
+.captation .provisoire { color: var(--discret); }
+.arret-captation button[type=submit] { background: var(--erreur); border-color: var(--erreur); color: #fff; }
+.compte-rendu h3 { margin: .8rem 0 .2rem; font-size: 1rem; }
+.mentions { padding-left: 1.1rem; }

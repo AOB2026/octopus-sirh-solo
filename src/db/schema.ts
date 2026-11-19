@@ -982,3 +982,30 @@ export const rdvParticipants = pgTable("rdv_participants", {
   commentaire: text("commentaire"),
   repondLe: timestamp("repond_le", { withTimezone: true }),
 }, (t) => [uniqueIndex("rdv_participants_unique").on(t.idRdv, t.idCollaborateur)]);
+
+/* ═══════════════ Lot 58 : retranscription d'entretien (visio) ═══════════════ */
+
+/**
+ * Entretien rattaché à un rendez-vous confirmé. Consentements tracés, segments de captation (arrêts à la demande d'un participant),
+ * transcription brute (effacée à la clôture), formulaire type modifiable, prises de connaissance horodatées, PDF versé aux dossiers.
+ */
+export const entretiensRdv = pgTable("entretiens_rdv", {
+  id: serial("id").primaryKey(),
+  idRdv: integer("id_rdv").notNull().unique().references(() => rendezVous.id),
+  idOrganisateur: integer("id_organisateur").notNull().references(() => utilisateurs.id),
+  participants: jsonb("participants").$type<{ idCollaborateur: number; nom: string; idUtilisateur: number | null }[]>().notNull(),
+  consentements: jsonb("consentements").$type<{ idUtilisateur: number; nom: string; decision: "accepte" | "refuse"; le: string }[]>().notNull().default([]),
+  captation: text("captation").notNull().default("non_demarree"), // non_demarree | en_cours | suspendue | terminee
+  segments: jsonb("segments").$type<{ debut: string; fin?: string; motif?: string }[]>().notNull().default([]),
+  demandesArret: jsonb("demandes_arret").$type<{ idUtilisateur: number; nom: string; le: string; levee?: string }[]>().notNull().default([]),
+  transcription: text("transcription"),
+  transcriptionInfo: text("transcription_info"),
+  formulaire: jsonb("formulaire").$type<Record<string, string>>(),
+  redaction: text("redaction"), // ia_claude | pre_remplissage_local | manuelle
+  statut: text("statut").notNull().default("preparation"), // preparation | en_cours | redaction | a_lire | clos
+  prisesConnaissance: jsonb("prises_connaissance").$type<{ idUtilisateur: number; nom: string; le: string }[]>().notNull().default([]),
+  documents: jsonb("documents").$type<Record<string, number>>().notNull().default({}),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  finaliseLe: timestamp("finalise_le", { withTimezone: true }),
+  closLe: timestamp("clos_le", { withTimezone: true }),
+});

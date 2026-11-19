@@ -116,6 +116,14 @@ export const PAGES_EN: Record<string, string> = {
   "Quels sont mes horaires cette semaine ?": "What are my hours this week?", "Ai-je fait des heures supplémentaires ce mois-ci ?": "Did I work overtime this month?", "Combien de jours pour un mariage ?": "How many days off for a wedding?", "La pause est-elle payée ?": "Is the break paid?",
   "Qu'est-ce que la prime annuelle ?": "What is the annual bonus?", "Quand est ma prochaine visite médicale ?": "When is my next medical check-up?",
 
+  // ── Entretien (lot 58)
+  "Entretien et compte-rendu": "Meeting and minutes", "Enregistrement et compte-rendu": "Recording and minutes", "Proposer l'enregistrement": "Propose recording", "Demander l'accord des participants": "Ask participants for consent",
+  "Accords à l'enregistrement et à la retranscription": "Consent to recording and transcription", "Horodatage": "Timestamp", "Accepte": "Accepts", "Refuse": "Refuses",
+  "Votre décision": "Your decision", "Modifier ma décision": "Change my decision", "J'accepte l'enregistrement et la retranscription": "I accept recording and transcription", "Je refuse": "I refuse", "Je retire mon accord": "I withdraw my consent",
+  "Pendant l'entretien": "During the meeting", "Arrêter la captation": "Stop recording", "Démarrer la captation": "Start recording", "Reprendre la captation": "Resume recording", "Suspendre la captation": "Pause recording",
+  "Terminer l'entretien et préparer le compte-rendu": "End the meeting and prepare the minutes", "Compte-rendu (modifiable)": "Minutes (editable)", "Télécharger en Word (.docx)": "Download as Word (.docx)", "Enregistrer le compte-rendu": "Save the minutes",
+  "Finaliser et envoyer pour prise de connaissance": "Finalise and send for acknowledgement", "Compte-rendu": "Minutes", "Prises de connaissance": "Acknowledgements", "J'ai pris connaissance de ce compte-rendu": "I have read these minutes", "Ouvrir le PDF": "Open the PDF", "Version Word": "Word version", "Mentions": "Notices",
+  "Points abordés": "Topics discussed", "Bilan et réussites de la période": "Review and achievements", "Difficultés rencontrées": "Difficulties encountered", "Objectifs fixés": "Objectives set", "Besoins de formation et d'accompagnement": "Training and support needs", "Souhaits d'évolution": "Career wishes", "Conclusions et suites à donner": "Conclusions and next steps", "Commentaires du collaborateur": "Employee comments",
   // ── Rendez-vous
   "Rendez-vous": "Appointments", "Proposer un rendez-vous": "Propose an appointment", "À répondre": "To answer", "Organisés par moi": "Organised by me", "Mes rendez-vous": "My appointments", "Aucune proposition en attente.": "No pending proposal.",
   "Choisissez votre créneau": "Choose your time slot", "Votre rendez-vous": "Your appointment", "Envoyer ma réponse": "Send my answer", "Participants": "Participants", "Personne": "Person", "Réponse": "Answer", "Créneau": "Time slot", "Commentaire": "Comment", "Historique": "History",
