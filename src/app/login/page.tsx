@@ -4,6 +4,7 @@ import { FormulaireConnexion } from "./formulaire";
 import { RaccourcisDemo } from "./raccourcis";
 import { raccourcisActifs } from "../actions";
 import { QrCode } from "@/components/qr-code";
+import { BandeauRgpd } from "@/components/bandeau-rgpd";
 import { urlPublique } from "@/lib/url-publique";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function Login() {
           <p className="sous-titre" style={{ marginTop: 18, fontSize: ".84rem" }}>Mot de passe oublié ? Demandez sa réinitialisation à votre service RH : un mot de passe provisoire vous sera remis.</p>
         </div>
       </main>
+      <BandeauRgpd connecte={false} />
     </div>
   );
 }

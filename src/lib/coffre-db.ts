@@ -89,7 +89,7 @@ export async function synchroniserCoffre(db: Db, idCollaborateur: number): Promi
   const docs = await db.select().from(documents).where(eq(documents.idCollaborateur, idCollaborateur));
   let n = 0;
   for (const d of docs) {
-    const categorie = idsBulletins.has(d.id) ? "bulletin" : ["Contrat", "Avenant"].includes(d.categorie) ? "contrat" : d.categorie === "Attestation" ? "attestation" : null;
+    const categorie = idsBulletins.has(d.id) ? "bulletin" : ["Contrat", "Avenant"].includes(d.categorie) ? "contrat" : d.categorie === "Attestation" || d.categorie === "Charte" ? "attestation" : d.categorie === "Entretien" ? "autre" : null;
     if (!categorie || deja.has(`document:${d.id}`)) continue;
     await db.insert(coffreDocuments).values({ idCompte: compte.id, source: `document:${d.id}`, categorie, titre: d.nomFichier.replace(/\.[a-z]+$/i, "").replace(/[-_]/g, " "), nomFichier: d.nomFichier, typeMime: d.typeMime, contenu: d.contenu, dateDocument: d.dateDocument ?? d.creeLe.toISOString().slice(0, 10) }).onConflictDoNothing();
     n++;

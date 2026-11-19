@@ -2,6 +2,7 @@
 export const TYPES_DEMANDE = {
   attestation_travail: { libelle: "Attestation de travail", auto: true, aide: "Document attestant de votre emploi dans l'entreprise (banque, bailleur, administration)." },
   attestation_salaire: { libelle: "Attestation de salaire", auto: true, aide: "Document indiquant votre rémunération brute mensuelle." },
+  rgpd: { libelle: "Exercice de mes droits RGPD", auto: false, aide: "Accès, rectification, effacement, limitation, opposition ou portabilité de vos données. Réponse sous un mois (article 12 du RGPD)." },
   autre: { libelle: "Autre demande", auto: false, aide: "Question ou demande libre adressée aux RH (mise à jour de vos informations, justificatif…)." },
 } as const;
 export type TypeDemande = keyof typeof TYPES_DEMANDE;

@@ -473,3 +473,23 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
   - après une action (validation ou refus d'une absence, d'une formation, d'un choix de mobilité, d'une déclaration, d'un contrat, suivi d'un signalement, entretien), les notifications qui menaient à cette page sont soldées et le compteur se met à jour sans recharger.
 - **Menu** : replier une catégorie ou ajouter un favori reste acquis à l'écran (l'état ne se rétablissait plus à l'ancien après l'enregistrement).
 - Test : `tests/e2e/lot41.js` (11 contrôles), `tests/volet.test.ts` complété.
+
+## Lot 56 : RGPD
+
+- **Bandeau RGPD fixe** en bas de chaque écran, sur le portail et sur les pages publiques (connexion, signature de contrat, coffre-fort). Il reste visible sans défiler, même sur mobile, et ne s'imprime pas. Il contient :
+  - **RGPD** (page dédiée) ;
+  - Charte des données ;
+  - Mes droits ;
+  - lien direct vers le **règlement (UE) 2016/679** (EUR-Lex) ;
+  - CNIL ;
+  - contact du DPO (fictif).
+- **Charte de protection des données personnelles** : le modèle fourni est repris intégralement (articles 1 à 17) et complété avec les informations du règlement intérieur. On y trouve la société, l'adresse, la version, la date d'application, la signature de la PDG, le renvoi aux articles 6, 7 et 8 du RI, le DPO, le délai de réponse d'un mois et la notification CNIL sous 72 h.
+  - La charte est **téléchargeable en PDF**.
+  - Le salarié la **signe électroniquement** : prénom et nom saisis à l'identique, case « Lu et approuvé », empreinte SHA-256. Le **PDF signé est classé dans son dossier** (nouvelle catégorie « Charte »), donc aussi dans son coffre-fort, et il est exportable et imprimable.
+- **Droits des personnes** :
+  - téléchargement de toutes ses données en JSON (accès et portabilité), sans mot de passe ni contenu de fichier ;
+  - formulaire d'exercice des droits (accès, rectification, effacement, limitation, opposition, portabilité), transmis à la RH et au DPO et suivi dans Démarches RH (nouveau type « Exercice de mes droits RGPD »).
+- **Registre des traitements du SIRH** (art. 30) : finalités, bases légales, données et durées de conservation, d'après le référentiel CNIL RH du 2 avril 2026 et le Code du travail. À valider par un DPO réel.
+- **RH** : taux de signature de la charte et relance des non-signataires par notification.
+- Page publique `/confidentialite` (sans connexion). Libellés traduits en anglais.
+- Base : table `signatures_documents` (migration 0027). Tests : `tests/rgpd.test.ts`, `tests/e2e/lot42.js` (13 contrôles).

@@ -547,3 +547,17 @@ a.bouton { display: inline-block; background: var(--accent); color: var(--sur-ac
 .env-recette .lateral-marque::after { content: "RECETTE"; margin-left: 8px; font-size: .65rem; background: #b45309; color: #fff; padding: 2px 6px; border-radius: 6px; }
 .badge.violet { background: #ede9fe; color: #5b21b6; } [data-theme=dark] .badge.violet { background: #2e1065; color: #ddd6fe; } .action-groupee { align-items: end; }
 .form-lien { display: inline; margin: 0; } .bouton-lien { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-align: left; } .bouton-lien:hover { color: var(--accent-fort); }
+
+/* Lot 56 : bandeau RGPD fixe en bas d'écran */
+.bandeau-rgpd { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; font-size: .8rem; background: #0f2342; color: #e8eefc; border-top: 1px solid rgba(255,255,255,.15); white-space: nowrap; overflow-x: auto; }
+.bandeau-rgpd a { color: #e8eefc; text-decoration: underline; text-underline-offset: 2px; }
+.bandeau-rgpd a:hover, .bandeau-rgpd a:focus-visible { color: #fff; }
+.bandeau-rgpd .lien-rgpd { font-weight: 700; text-decoration: none; background: rgba(255,255,255,.12); padding: 2px 8px; border-radius: 6px; }
+.bandeau-rgpd .sep { opacity: .5; }
+body { padding-bottom: 34px; }
+.bouton-assistant { bottom: 46px; } .octo-fenetre { bottom: 102px; height: min(600px, calc(100vh - 140px)); }
+@media (max-width: 640px) { .bandeau-rgpd .masque-mobile { display: none; } }
+@media print { .bandeau-rgpd { display: none; } body { padding-bottom: 0; } }
+.texte-charte h2 { font-size: 1.02rem; margin: 18px 0 6px; color: var(--accent-fort); }
+.texte-charte p, .texte-charte li { line-height: 1.55; }
+.etat-signature { border-left: 4px solid var(--ok); }

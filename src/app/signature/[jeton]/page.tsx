@@ -1,3 +1,4 @@
+import { BandeauRgpd } from "@/components/bandeau-rgpd";
 import { getDb } from "@/db";
 import { contratParJeton } from "@/lib/entree-db";
 import { getEntreprise } from "@/lib/parametres";
@@ -14,6 +15,7 @@ export default async function Signature({ params }: { params: Promise<{ jeton: s
   const e = await getEntreprise(db);
   const valide = x && x.c.statut === "attente_salarie" && x.c.jetonExpire && x.c.jetonExpire > new Date();
   return (
+    <>
     <main className="etroit signature-page">
       <h1>Signature de votre contrat</h1>
       {!valide ? <p className="erreur" role="alert">Ce lien n&apos;est plus valide (contrat déjà signé ou lien expiré). Contactez le service RH de {e.nom}.</p> : <>
@@ -30,5 +32,7 @@ export default async function Signature({ params }: { params: Promise<{ jeton: s
         <p className="discret">Signature électronique simulée, sans valeur juridique (projet pédagogique, entreprise fictive).</p>
       </>}
     </main>
+      <BandeauRgpd connecte={false} />
+    </>
   );
 }

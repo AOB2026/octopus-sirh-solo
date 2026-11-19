@@ -116,6 +116,11 @@ export const PAGES_EN: Record<string, string> = {
   "Quels sont mes horaires cette semaine ?": "What are my hours this week?", "Ai-je fait des heures supplémentaires ce mois-ci ?": "Did I work overtime this month?", "Combien de jours pour un mariage ?": "How many days off for a wedding?", "La pause est-elle payée ?": "Is the break paid?",
   "Qu'est-ce que la prime annuelle ?": "What is the annual bonus?", "Quand est ma prochaine visite médicale ?": "When is my next medical check-up?",
 
+  // ── RGPD
+  "Charte des données": "Data charter", "Mes droits": "My rights", "Contact DPO": "Contact the DPO", "Protection des données personnelles (RGPD)": "Personal data protection (GDPR)", "Charte": "Charter", "Registre des traitements": "Record of processing", "Réglementation": "Regulations",
+  "Charte de protection des données personnelles": "Personal data protection charter", "Mes droits sur mes données": "My rights over my data", "Registre des traitements du SIRH": "HRIS record of processing activities", "Télécharger la charte (PDF)": "Download the charter (PDF)",
+  "Signer électroniquement la charte": "Sign the charter electronically", "Lu et approuvé": "Read and approved", "Télécharger mes données (JSON)": "Download my data (JSON)", "Corriger une donnée (déclaration)": "Correct my data (declaration)", "Envoyer ma demande au DPO": "Send my request to the DPO", "Droit à exercer": "Right to exercise", "Lire la charte": "Read the charter",
+  "Traitement": "Processing", "Finalité": "Purpose", "Base légale": "Legal basis", "Données": "Data", "Durée de conservation": "Retention period",
   // ── Organigramme, notifications, GTA
   "Organigramme": "Organisation chart", "Nom, matricule, manager, service, société…": "Name, employee number, manager, department, company…", "Société": "Company", "Toutes": "All",
   "Notifications": "Notifications", "Vous êtes à jour.": "You are up to date.", "Tout marquer comme lu": "Mark all as read", "Aucune notification pour le moment. Vous serez prévenu ici des demandes à traiter et des décisions qui vous concernent.": "No notifications yet. You will be notified here of requests to handle and decisions that concern you.",

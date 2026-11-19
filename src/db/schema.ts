@@ -932,3 +932,16 @@ export const coffreDocuments = pgTable("coffre_documents", {
   dateDocument: date("date_document"),
   deposeLe: timestamp("depose_le", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("coffre_documents_source").on(t.idCompte, t.source)]);
+
+/** Signatures électroniques (simulées) de documents de l'entreprise par les salariés (lot 56 : charte RGPD). Une ligne par version signée. */
+export const signaturesDocuments = pgTable("signatures_documents", {
+  id: serial("id").primaryKey(),
+  document: text("document").notNull(),        // charte_rgpd
+  version: text("version").notNull(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  idUtilisateur: integer("id_utilisateur").notNull().references(() => utilisateurs.id),
+  nomSaisi: text("nom_saisi").notNull(),
+  empreinte: text("empreinte").notNull(),
+  idDocument: integer("id_document").references(() => documents.id),
+  signeLe: timestamp("signe_le", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("signatures_documents_unique").on(t.document, t.version, t.idCollaborateur)]);

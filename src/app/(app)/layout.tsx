@@ -4,6 +4,7 @@ import { MenuLateral } from "@/components/menu-lateral";
 import { Octo } from "@/components/octo";
 import { VoletDroit } from "@/components/volet-droit";
 import { TraducteurPages } from "@/components/traducteur-pages";
+import { BandeauRgpd } from "@/components/bandeau-rgpd";
 import { construireVolet } from "@/lib/volet-db";
 import { SUGGESTIONS } from "@/lib/assistant";
 import { lirePreferences } from "@/lib/preferences";
@@ -48,6 +49,7 @@ function menu(role: Role): Groupe[] {
       { href: "/bien-etre", libelle: "Santé et bien-être", icone: "visites" },
       { href: "/coffre-fort", libelle: "Coffre-fort numérique", icone: "comptes" },
       { href: "/reglement-interieur", libelle: "Règlement intérieur", icone: "dossier" },
+      { href: "/rgpd", libelle: "Données personnelles (RGPD)", icone: "comptes" },
       { href: "/actualites", libelle: "Actualités", icone: "cloche" },
       { href: "/ce", libelle: "Offres du CSE", icone: "formation" },
       { href: "/application", libelle: "Application mobile", icone: "accueil" },
@@ -149,6 +151,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
             libelles={{ ce: t(L, "Offres du CSE"), planning: t(L, "Mon planning"), actus: t(L, "Actualités"), replier: t(L, "Replier le volet"), deplier: t(L, "Déplier le volet"), aide: t(L, "Besoin d'aide ?") }} />
         </div>
         <TraducteurPages langue={L} />
+        <BandeauRgpd />
         <Octo prenom={s.prenom} suggestions={SUGGESTIONS} libelle={t(L, "Une question ? Octo")} />
       </div>
     </div>

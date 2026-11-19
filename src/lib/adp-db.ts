@@ -48,7 +48,7 @@ export async function marquerAlerte(db: Db, a: Acteur, cle: string, statut: "tra
 
 // ───────────── Documents (GED) ─────────────
 
-export const CATEGORIES_DOCUMENT = ["Contrat", "Avenant", "Pièce d'identité", "Diplôme", "Attestation", "Justificatif médical", "Courrier", "Autre"] as const;
+export const CATEGORIES_DOCUMENT = ["Contrat", "Avenant", "Pièce d'identité", "Diplôme", "Attestation", "Charte", "Entretien", "Justificatif médical", "Courrier", "Autre"] as const;
 /** Catégories qu'un manager peut déposer pour son équipe : jamais de document contractuel, d'identité ou médical. */
 export const CATEGORIES_MANAGER = ["Attestation", "Diplôme", "Autre"] as const;
 export const TAILLE_MAX_OCTETS = 5 * 1024 * 1024;
