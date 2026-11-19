@@ -561,3 +561,15 @@ body { padding-bottom: 34px; }
 .texte-charte h2 { font-size: 1.02rem; margin: 18px 0 6px; color: var(--accent-fort); }
 .texte-charte p, .texte-charte li { line-height: 1.55; }
 .etat-signature { border-left: 4px solid var(--ok); }
+.calendrier .evt.rdv { background: #fef3c7; color: #92400e; font-weight: 600; } [data-theme=dark] .calendrier .evt.rdv { background: #451a03; color: #fde68a; }
+
+/* Lot 57 : rendez-vous */
+.grille-jours { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0; }
+.jour-creneaux { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; background: var(--neutre-doux); }
+.jour-creneaux strong { font-size: .85rem; text-transform: capitalize; }
+.pastille-creneau { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--accent); background: var(--carte); color: var(--accent-fort); font-weight: 600; cursor: pointer; font-size: .9rem; }
+.pastille-creneau:has(input:checked) { background: var(--accent); color: var(--sur-accent); }
+.pastille-creneau.pris { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
+.choix-creneaux input[type=datetime-local] { margin: 4px 8px 4px 0; }
+.liste-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 12px; }
+.lien-visio { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-left: 4px solid var(--accent); }

@@ -37,6 +37,7 @@ function menu(role: Role): Groupe[] {
       { href: "/accueil", libelle: "Accueil", icone: "accueil" },
       { href: "/assistant", libelle: "Octo (assistant RH)", icone: "bulle" },
       { href: "/collaborateurs", libelle: role === "COLLABORATEUR" ? "Mon dossier" : "Collaborateurs", icone: "personnes" },
+      { href: "/rendez-vous", libelle: "Rendez-vous", icone: "calendrier" },
       { href: "/absences", libelle: "Absences", icone: "absences", sous: role === "COLLABORATEUR" ? undefined : [{ href: "/absences", libelle: "Mes absences" }, { href: "/equipe", libelle: role === "RH_ADMIN" ? "Absences de l'entreprise" : "Absences de mon équipe" }] },
       { href: "/cycles", libelle: role === "COLLABORATEUR" ? "Mon cycle horaire" : "Cycles horaires", icone: "calendrier" },
       { href: role === "COLLABORATEUR" ? "/gta/journee" : "/gta", libelle: role === "COLLABORATEUR" ? "Mes temps" : "Temps et activités (GTA)", icone: "calendrier" },

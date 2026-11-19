@@ -493,3 +493,23 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
 - **RH** : taux de signature de la charte et relance des non-signataires par notification.
 - Page publique `/confidentialite` (sans connexion). Libellés traduits en anglais.
 - Base : table `signatures_documents` (migration 0027). Tests : `tests/rgpd.test.ts`, `tests/e2e/lot42.js` (13 contrôles).
+
+## Lot 57 : gestionnaire de rendez-vous
+
+- Page `/rendez-vous` (menu *Mon espace*) : propositions à répondre, rendez-vous organisés et rendez-vous à venir.
+- **Proposer un rendez-vous** (manager pour son équipe, RH pour tout le personnel). On choisit :
+  - l'objet ;
+  - le type : RH, projet, réunion, entretien, autre ;
+  - la modalité : sur place (lieu), en visio, par téléphone ;
+  - la durée ;
+  - un ou plusieurs participants.
+- **Créneaux suggérés d'après le calendrier de l'organisateur** : jours ouvrés, 9 h-12 h et 14 h-18 h, hors week-ends, jours fériés, absences et rendez-vous déjà pris, au plus 3 par jour. On peut aussi ajouter des créneaux libres. Un créneau en conflit avec l'agenda de l'organisateur est refusé.
+- **Deux organisations** :
+  - **un rendez-vous par personne** : chacun réserve son créneau, comme sur Doctolib, et un créneau pris n'est plus proposé aux autres ;
+  - **un rendez-vous commun** : chacun vote, puis l'organisateur retient un créneau (par défaut le plus choisi).
+- Le collaborateur reçoit une **alerte** (notification et proposition « À choisir » dans son calendrier). Il choisit son créneau, ou indique « aucun ne convient » avec ses disponibilités.
+- **Validation par l'organisateur** : le rendez-vous est alors **inséré automatiquement dans le calendrier** des personnes concernées (nouvelle catégorie « Mes rendez-vous », lien direct vers le rendez-vous) et dans l'export iCalendar (.ics).
+- **Visio** : un lien Jitsi Meet est créé automatiquement (gratuit, sans compte), sauf si l'organisateur colle un lien Teams, Zoom, Google Meet ou Whereby. Le bouton « Rejoindre la visio » est actif une fois le rendez-vous confirmé.
+- **Modifier** (objet, modalité, lieu, lien, message), **reporter** (nouveaux créneaux, les anciens sont conservés mais désactivés, chacun rechoisit) et **supprimer** (motif obligatoire) : chaque action **notifie les participants** et s'inscrit dans l'historique daté du rendez-vous et au journal.
+- Fuseau horaire de Paris géré (heures d'été et d'hiver).
+- Base : tables `rendez_vous`, `rdv_creneaux` et `rdv_participants` (migration 0028). Tests : `tests/rdv.test.ts`, `tests/e2e/lot43.js` (12 contrôles).

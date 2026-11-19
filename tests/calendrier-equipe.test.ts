@@ -20,9 +20,9 @@ const REF = "2026-11-08";
 const ev = (o: Partial<Evenement>): Evenement => ({ categorie: "absence", classe: "cp", dateDebut: "2026-11-02", dateFin: "2026-11-04", texte: "A", detail: "Alice : CP", attente: false, ...o });
 
 test("catégories : filtre l'URL, ignore les valeurs inconnues", () => {
-  assert.equal(categoriesDemandees(undefined).length, 5);
+  assert.equal(categoriesDemandees(undefined).length, 6);
   assert.deepEqual(categoriesDemandees("formation,absence"), ["formation", "absence"]);
-  assert.equal(categoriesDemandees("nimporte,quoi").length, 5);
+  assert.equal(categoriesDemandees("nimporte,quoi").length, 6);
 });
 
 test("répartition par jour, recadrée sur la fenêtre", () => {

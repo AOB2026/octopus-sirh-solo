@@ -7,6 +7,7 @@ import { evenementsEquipe } from "@/lib/calendrier-equipe-db";
 import { getDateReference } from "@/lib/parametres";
 import { grilleMois, moisValide, moisVoisin, cleMois, NOMS_MOIS } from "@/lib/calendrier";
 import { frDate } from "@/lib/gta";
+import { evenementsRdv } from "@/lib/rdv-db";
 import { ETABLISSEMENTS, CSPS } from "@/lib/organisation";
 import type { Evenement } from "@/lib/calendrier-equipe";
 
@@ -25,13 +26,15 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
   const rh = s.role === "RH_ADMIN";
 
   const categories = categoriesDemandees(cats);
-  const { evenements, personnes } = await evenementsEquipe(db, s, debut, fin, { service, categories, etablissement: etab, csp });
+  const eq0 = await evenementsEquipe(db, s, debut, fin, { service, categories: categories.filter((c) => c !== "rendezvous"), etablissement: etab, csp });
+  const personnes = eq0.personnes;
+  const evenements = categories.includes("rendezvous") ? [...eq0.evenements, ...(await evenementsRdv(db, { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role }, debut, fin))] : eq0.evenements;
   const services = rh ? (await db.selectDistinct({ c: collaborateurs.codeService }).from(collaborateurs)).map((x) => x.c).sort() : [];
   const parJourEvt = parJour(evenements, debut, fin);
   const agenda = trier(evenements.filter((e) => e.dateFin >= `${cleMois(annee, mois)}-01` && e.dateDebut <= `${cleMois(annee, mois)}-31`));
   const prec = moisVoisin(annee, mois, -1), suiv = moisVoisin(annee, mois, 1);
   const lien = (x: { annee: number; mois: number }) => `/calendrier?${new URLSearchParams({ mois: cleMois(x.annee, x.mois), ...(service && { service }), ...(etab && { etab }), ...(csp && { csp }), ...(cats && { cat: cats }) })}`;
-  const vers = (e: Evenement) => (e.id ? `/collaborateurs/${e.id}?onglet=${e.onglet ?? "synthese"}` : null);
+  const vers = (e: Evenement) => e.lien ?? (e.id ? `/collaborateurs/${e.id}?onglet=${e.onglet ?? "synthese"}` : null);
   const titre = s.role === "COLLABORATEUR" ? "Mon calendrier" : rh ? "Calendrier de l'entreprise" : "Calendrier de mon équipe";
   return (
     <main>

@@ -945,3 +945,40 @@ export const signaturesDocuments = pgTable("signatures_documents", {
   idDocument: integer("id_document").references(() => documents.id),
   signeLe: timestamp("signe_le", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("signatures_documents_unique").on(t.document, t.version, t.idCollaborateur)]);
+
+/* ═══════════════ Lot 57 : gestionnaire de rendez-vous ═══════════════ */
+
+/** Rendez-vous proposé par un manager (ou la RH) à un ou plusieurs collaborateurs, avec plusieurs créneaux au choix. */
+export const rendezVous = pgTable("rendez_vous", {
+  id: serial("id").primaryKey(),
+  idOrganisateur: integer("id_organisateur").notNull().references(() => utilisateurs.id),
+  idCollabOrganisateur: integer("id_collab_organisateur").references(() => collaborateurs.idCollaborateur),
+  titre: text("titre").notNull(),
+  type: text("type").notNull(),               // rh | projet | reunion | entretien | autre
+  modalite: text("modalite").notNull(),       // sur_place | visio | telephone
+  lieu: text("lieu"),
+  lienVisio: text("lien_visio"),
+  dureeMin: integer("duree_min").notNull(),
+  mode: text("mode").notNull(),               // collectif (un créneau commun) | individuel (un créneau par personne)
+  message: text("message"),
+  statut: text("statut").notNull().default("en_attente"), // en_attente | a_valider | confirme | annule
+  idCreneauRetenu: integer("id_creneau_retenu"),
+  historique: jsonb("historique").$type<{ le: string; par: string; action: string; detail?: string }[]>().notNull().default([]),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+export const rdvCreneaux = pgTable("rdv_creneaux", {
+  id: serial("id").primaryKey(),
+  idRdv: integer("id_rdv").notNull().references(() => rendezVous.id),
+  debut: timestamp("debut", { withTimezone: true }).notNull(),
+  fin: timestamp("fin", { withTimezone: true }).notNull(),
+  actif: boolean("actif").notNull().default(true), // false après un report (jamais supprimé)
+});
+export const rdvParticipants = pgTable("rdv_participants", {
+  id: serial("id").primaryKey(),
+  idRdv: integer("id_rdv").notNull().references(() => rendezVous.id),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  idCreneau: integer("id_creneau"),
+  statut: text("statut").notNull().default("invite"), // invite | choisi | confirme | indisponible
+  commentaire: text("commentaire"),
+  repondLe: timestamp("repond_le", { withTimezone: true }),
+}, (t) => [uniqueIndex("rdv_participants_unique").on(t.idRdv, t.idCollaborateur)]);
