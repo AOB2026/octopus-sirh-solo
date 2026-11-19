@@ -5,9 +5,9 @@ import { listerPeriodes } from "@/lib/paie-db";
 import { libelleMois } from "@/lib/paie";
 import { getParamReg } from "@/lib/paie-reg-db";
 import { SEUILS_DEFAUT, LIBELLE_CATEGORIE, type Categorie } from "@/lib/paie-reglementaire";
-import { listerAnomalies, syntheseAnomalies, STATUTS_ANOMALIE, type StatutAnomalie } from "@/lib/anomalies-paie-db";
+import { listerAnomalies, syntheseAnomalies, syntheseParControle, clesRecurrentes, STATUTS_ANOMALIE, type StatutAnomalie } from "@/lib/anomalies-paie-db";
 import { FormulaireAction } from "@/components/formulaire-action";
-import { anomalieAction, seuilsAction, synchroniserAnomaliesAction } from "../../paie-pilotage-actions";
+import { actionGroupeeAnomaliesAction, anomalieAction, controlesDatalabAction, seuilsAction, synchroniserAnomaliesAction } from "../../paie-pilotage-actions";
 
 export const dynamic = "force-dynamic";
 const COUL: Record<string, string> = { ouverte: "rouge", en_cours: "orange", corrigee: "bleu", justifiee: "vert", disparue: "gris" };
@@ -25,6 +25,9 @@ export default async function Anomalies({ searchParams }: { searchParams: Promis
   const liste = per ? await listerAnomalies(db, a, { idPeriode: per.id, statut: sp.statut || undefined, priorite: sp.priorite || undefined, controle: sp.controle || undefined, q: sp.q, aTraiter: sp.statut ? false : sp.tout !== "1" }) : [];
   const syn = per ? await syntheseAnomalies(db, per.id) : null;
   const codes = [...new Set(liste.map((x) => x.controle))].sort();
+  const parControle = per ? await syntheseParControle(db, per.id) : [];
+  const recurrentes = per ? await clesRecurrentes(db, per.id) : new Set<string>();
+  const lien = (o: Record<string, string>) => `/paie/anomalies?${new URLSearchParams({ periode: String(per?.id ?? ""), ...o })}`;
   const enCours = per?.statut === "en_cours";
   return (
     <main>
@@ -47,19 +50,34 @@ export default async function Anomalies({ searchParams }: { searchParams: Promis
         </div>}
         <div className="actions-ligne">
           {enCours && <FormulaireAction action={synchroniserAnomaliesAction} bouton="Exécuter les contrôles" className="carte formulaire compact"><input type="hidden" name="idPeriode" value={per.id} /><p className="sous-titre">Recalcule la période et met à jour les anomalies (les anomalies corrigées qui ne sont plus détectées sont résolues).</p></FormulaireAction>}
+          {enCours && <FormulaireAction action={controlesDatalabAction} bouton="Exécuter les contrôles DataLab" secondaire className="carte formulaire compact"><input type="hidden" name="idPeriode" value={per.id} /><p className="sous-titre">Lance les requêtes de contrôle du DataLab (minima, variations, primes inhabituelles, absences GTA non reprises…) et ajoute leurs résultats ici (codes DL_).</p></FormulaireAction>}
           <p><a href={`/api/paie/anomalies?periode=${per.id}`}>Exporter les anomalies (CSV)</a> · <Link href={`/paie/${per.id}`}>Préparer la période</Link></p>
         </div>
         {!enCours && <p className="sous-titre">Période validée : anomalies figées à la date de validation (preuve de contrôle).</p>}
-        <p className="sous-titre">{liste.length} anomalie{liste.length > 1 ? "s" : ""}</p>
+        {parControle.length > 0 && <details className="carte" open={!sp.controle}><summary>Synthèse par contrôle ({parControle.length})</summary>
+          <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Synthèse par contrôle"><table>
+            <thead><tr><th>Contrôle</th><th>À traiter</th><th>dont bloquantes</th><th>Justifiées</th><th>Total</th></tr></thead>
+            <tbody>{parControle.map((c) => <tr key={c.controle}><td><Link href={lien({ controle: c.controle, tout: "1" })}><code>{c.controle}</code></Link> {c.libelle}</td><td>{c.aTraiter}</td><td>{c.bloquant ? <span className="badge rouge">{c.bloquant}</span> : 0}</td><td>{c.justifiees}</td><td>{c.total}</td></tr>)}</tbody>
+          </table></div>
+        </details>}
+        <p className="sous-titre">{liste.length} anomalie{liste.length > 1 ? "s" : ""}{recurrentes.size > 0 && ` · ${liste.filter((x) => recurrentes.has(`${x.idCollaborateur}|${x.controle}`)).length} déjà présente(s) le mois précédent`}</p>
+        {enCours && liste.length > 0 && (
+          <FormulaireAction action={actionGroupeeAnomaliesAction} id="groupe-anomalies" afficherBouton={false} className="carte formulaire en-ligne action-groupee">
+            <label>Action sur les anomalies cochées<select name="actionGroupe" defaultValue="prendre"><option value="prendre">Prendre en charge</option><option value="justifier">Justifier (alertes uniquement)</option></select></label>
+            <label>Décision commune (pour justifier)<input name="decision" maxLength={300} /></label>
+            <button type="submit">Appliquer</button>
+          </FormulaireAction>
+        )}
         <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Anomalies (défilement horizontal possible)">
-          <table>
-            <thead><tr><th>Priorité</th><th>Salarié</th><th>Contrôle</th><th>Détecté / attendu</th><th>Statut</th><th>Suivi</th></tr></thead>
+          <table className="table-anomalies">
+            <thead><tr>{enCours && <th><span className="sr-only">Sélection</span></th>}<th>Priorité</th><th>Salarié</th><th>Contrôle</th><th>Détecté / attendu</th><th>Statut</th><th>Suivi</th></tr></thead>
             <tbody>
               {liste.map((x) => (
                 <tr key={x.id}>
+                  {enCours && <td><input type="checkbox" name="ids" value={x.id} form="groupe-anomalies" defaultChecked={["ouverte", "en_cours", "corrigee"].includes(x.statut)} aria-label={`Sélectionner l'anomalie ${x.controle} de ${x.prenom} ${x.nom}`} /></td>}
                   <td><span className={`badge ${x.priorite === "bloquant" ? "rouge" : "orange"}`}>{x.priorite === "bloquant" ? "Bloquant" : "Alerte"}</span></td>
                   <td><Link href={`/paie/${per.id}/agent/${x.idCollaborateur}`}>{x.prenom} {x.nom}</Link><br /><span className="sous-titre">{x.idCollaborateur} · {x.service}</span></td>
-                  <td><code>{x.controle}</code><br />{x.libelle}</td>
+                  <td><code>{x.controle}</code>{recurrentes.has(`${x.idCollaborateur}|${x.controle}`) && <> <span className="badge violet" title="Déjà détectée sur la période précédente">récurrente</span></>}<br />{x.libelle}</td>
                   <td>{x.valeurDetectee}{x.valeurAttendue ? <><br /><span className="sous-titre">attendu {x.valeurAttendue}</span></> : null}</td>
                   <td><span className={`badge ${COUL[x.statut] ?? "gris"}`}>{STATUTS_ANOMALIE[x.statut as StatutAnomalie] ?? x.statut}</span>{x.proprietaire && <><br /><span className="sous-titre">{x.proprietaire}</span></>}</td>
                   <td>

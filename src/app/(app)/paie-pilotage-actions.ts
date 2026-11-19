@@ -107,3 +107,21 @@ export async function supprimerRequeteAction(_: Etat, form: FormData): Promise<E
   revalidatePath("/paie/datalab");
   redirect("/paie/datalab");
 }
+
+export async function controlesDatalabAction(_: Etat, form: FormData): Promise<Etat> {
+  const s = await exigerRole("RH_ADMIN");
+  const { executerControlesDatalab } = await import("@/lib/anomalies-paie-db");
+  const r = await executerControlesDatalab(await getDb(), { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role }, Number(form.get("idPeriode")));
+  if (!r.ok) return { erreur: r.erreur };
+  revalidatePath("/paie/anomalies");
+  return { ok: `Contrôles DataLab : ${r.nouvelles} nouvelle(s) anomalie(s), ${r.disparues} résolue(s). ${r.parControle.filter((c) => c.n > 0).map((c) => `${c.nom} (${c.n})`).join(", ") || "Aucun écart détecté."}` };
+}
+export async function actionGroupeeAnomaliesAction(_: Etat, form: FormData): Promise<Etat> {
+  const s = await exigerRole("RH_ADMIN");
+  const { actionGroupee } = await import("@/lib/anomalies-paie-db");
+  const ids = form.getAll("ids").map(Number).filter(Number.isInteger);
+  const r = await actionGroupee(await getDb(), { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role }, ids, form.get("actionGroupe") === "justifier" ? "justifier" : "prendre", String(form.get("decision") ?? ""));
+  if (!r.ok) return { erreur: r.erreur };
+  revalidatePath("/paie/anomalies");
+  return { ok: `${r.traitees} anomalie(s) traitée(s)${r.ignorees ? `, ${r.ignorees} ignorée(s) (déjà traitées ou bloquantes)` : ""}.` };
+}

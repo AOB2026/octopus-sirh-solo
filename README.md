@@ -449,3 +449,14 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
   - Un **bandeau RECETTE** rayé s'affiche en haut de chaque page, avec le titre d'onglet « [RECETTE] » et une étiquette à côté du logo.
 - Usage conseillé : déployer et tester en recette, puis promouvoir en production. Sur Render, chaque service suit la branche `main` ; pour une vraie promotion, faire pointer la recette sur une branche `recette`.
 - Offre gratuite Render : les services gratuits se mettent en veille après inactivité, et les heures d'instance sont partagées entre les trois services.
+
+## Lot 55 : DataLab et centre d'anomalies de paie
+
+- **Contrôles DataLab → centre d'anomalies** : un bouton exécute les requêtes de contrôle du DataLab sur la période. Il couvre notamment les minima, les variations de brut, le net négatif, les absences GTA non reprises, les primes inhabituelles et les rappels sans commentaire.
+  - Chaque salarié détecté devient une anomalie (code `DL_…`, priorité alerte) avec le détail des valeurs.
+  - Les anomalies DataLab qui ne ressortent plus sont résolues automatiquement, sans doublon. Les contrôles du calcul ne les effacent pas.
+- **Synthèse par contrôle** : nombre à traiter, bloquantes, justifiées et total. Un lien filtre la liste sur un contrôle.
+- **Récurrence** : badge « récurrente » quand la même anomalie (même salarié, même contrôle) existait déjà le mois précédent.
+- **Actions groupées** sur les anomalies cochées : prise en charge, ou justification avec une décision commune. Les alertes seulement : une anomalie bloquante doit toujours être corrigée. Les actions sont tracées au journal.
+- La **« fiche de paie modèle »** (autre présentation du bulletin) attend le modèle fourni par l'utilisateur.
+- Tests : `tests/datalab.test.ts` (complété) et `tests/e2e/lot28.js` (38 contrôles).

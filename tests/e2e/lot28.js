@@ -46,16 +46,16 @@ const main = async (p) => (await p.locator('main').innerText()).replace(/\s+/g, 
 
   // --- Lot 35 : centre d'anomalies
   await p.goto(`${BASE}/paie/anomalies?periode=${idP}`);
-  await p.getByRole('button', { name: 'Exécuter les contrôles' }).click(); await p.locator('p.succes, p.erreur').first().waitFor({ timeout: 90000 });
+  await p.getByRole('button', { name: 'Exécuter les contrôles', exact: true }).click(); await p.locator('p.succes, p.erreur').first().waitFor({ timeout: 90000 });
   await p.goto(`${BASE}/paie/anomalies?periode=${idP}&q=1009`);
   t = await main(p);
   check('Anomalies : doublon (bloquant) et prime élevée (alerte) enregistrés', /DOUBLON_LIGNE/.test(t) && /PRIME_ELEVEE/.test(t) && /Bloquant/.test(t));
-  const ligneDoublon = p.locator('tr', { hasText: 'DOUBLON_LIGNE' });
+  const ligneDoublon = p.locator('table.table-anomalies tr', { hasText: 'DOUBLON_LIGNE' });
   await ligneDoublon.locator('summary').click();
   await ligneDoublon.locator('select[name=action]').selectOption('commenter');
   await ligneDoublon.locator('input[name=commentaire]').fill('Vu avec le manager');
   await ligneDoublon.getByRole('button', { name: 'Enregistrer' }).click(); await ligneDoublon.getByText('Anomalie mise à jour').waitFor();
-  const lignePrime = p.locator('tr', { hasText: 'PRIME_ELEVEE' });
+  const lignePrime = p.locator('table.table-anomalies tr', { hasText: 'PRIME_ELEVEE' });
   await lignePrime.locator('summary').click();
   check('Une anomalie bloquante ne peut pas être justifiée (option absente)', (await ligneDoublon.locator('option[value=justifier]').count()) === 0);
   await lignePrime.locator('select[name=action]').selectOption('justifier');
@@ -63,7 +63,7 @@ const main = async (p) => (await p.locator('main').innerText()).replace(/\s+/g, 
   check('Justification sans décision refusée', true);
   await lignePrime.locator('input[name=decision]').fill('Prime d\'inventaire validée par la direction');
   await lignePrime.locator('input[name=justificatif]').fill('Note DRH 2027-01');
-  await lignePrime.getByRole('button', { name: 'Enregistrer' }).click(); await p.locator('tr', { hasText: 'PRIME_ELEVEE' }).waitFor({ state: 'detached' });
+  await lignePrime.getByRole('button', { name: 'Enregistrer' }).click(); await p.locator('table.table-anomalies tr', { hasText: 'PRIME_ELEVEE' }).waitFor({ state: 'detached' });
   await p.goto(`${BASE}/paie/anomalies?periode=${idP}&q=1009&tout=1`);
   t = await main(p);
   check('Anomalie justifiée avec décision et justificatif (preuve)', /Justifiée/.test(t) && /validée par la direction/.test(t) && /Note DRH 2027-01/.test(t));
@@ -73,10 +73,20 @@ const main = async (p) => (await p.locator('main').innerText()).replace(/\s+/g, 
   // seuils : prime maximale relevée à 10 000 € → l'alerte disparaît au contrôle suivant
   await p.goto(`${BASE}/paie/anomalies?periode=${idP}`);
   await p.fill('input[name=primeMax]', '10000'); await p.getByRole('button', { name: 'Enregistrer les seuils' }).click(); await p.getByText(/Seuils enregistrés/).waitFor();
-  await p.getByRole('button', { name: 'Exécuter les contrôles' }).click(); await p.locator('p.succes, p.erreur').first().waitFor({ timeout: 90000 });
+  await p.getByRole('button', { name: 'Exécuter les contrôles', exact: true }).click(); await p.locator('p.succes, p.erreur').first().waitFor({ timeout: 90000 });
   await p.goto(`${BASE}/paie/${idP}/agent/1009`);
   check('Seuil paramétré : plus d\'alerte de prime à 3 000 €', !/supérieur à 10 000/.test(await main(p)) && !/PRIME/.test(await main(p)) && /Ligne saisie deux fois/.test(await main(p)));
   await p.goto(`${BASE}/paie/anomalies?periode=${idP}`); await p.fill('input[name=primeMax]', '2000'); await p.getByRole('button', { name: 'Enregistrer les seuils' }).click(); await p.getByText(/Seuils enregistrés/).waitFor();
+  // --- Lot 55 : contrôles DataLab dans le centre d'anomalies, synthèse par contrôle, action groupée
+  await p.goto(`${BASE}/paie/anomalies?periode=${idP}`);
+  await p.getByRole('button', { name: 'Exécuter les contrôles DataLab' }).click(); await p.locator('p.succes, p.erreur').first().waitFor({ timeout: 90000 });
+  check('Contrôles DataLab exécutés', /Contrôles DataLab/.test(await p.locator('p.succes').first().innerText()));
+  await p.reload();
+  check('Synthèse par contrôle affichée', (await p.locator('details', { hasText: 'Synthèse par contrôle' }).count()) === 1);
+  const nCoches = await p.locator('input[name=ids]:checked').count();
+  await p.selectOption('select[name=actionGroupe]', 'prendre'); await p.getByRole('button', { name: 'Appliquer' }).click();
+  await p.locator('.action-groupee p.succes, .action-groupee p.erreur').first().waitFor({ timeout: 30000 });
+  check('Action groupée : prise en charge', /traitée/.test(await p.locator('.action-groupee').innerText()), `${nCoches} cochées`);
 
   // --- Lot 34 : référentiel des règles et minima
   await p.goto(BASE + '/paie/regles');
