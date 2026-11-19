@@ -12,7 +12,7 @@ const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : '�
   const man = await ctx.request.get(BASE + '/manifest.webmanifest');
   check('Manifeste PWA (standalone, icônes)', man.status() === 200 && (await man.json()).display === 'standalone');
   await p.locator('.raccourcis-demo button', { hasText: 'Salarié' }).click(); await p.waitForURL('**/accueil');
-  check('Menu : catégorie « Services »', /Services/i.test(await p.locator('.lateral nav').innerText()) && (await p.locator('#groupe-services a').count()) === 7);
+  check('Menu : catégorie « Services »', /Services/i.test(await p.locator('.lateral nav').innerText()) && (await p.locator('#groupe-services a').count()) === 8);
   await p.locator('#groupe-services a[href="/application"]').click(); await p.waitForURL('**/application');
   check('Page application : 2 QR codes (portail et coffre-fort)', (await p.locator('main .qr-code svg').count()) === 2);
   check('Lien du QR code vers la connexion', /localhost:3100\/login/.test(await p.locator('main').innerText()));
