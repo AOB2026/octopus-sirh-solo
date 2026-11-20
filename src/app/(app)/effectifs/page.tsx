@@ -16,7 +16,7 @@ export default async function Effectifs() {
     <main>
       <h1>Tableau de bord des effectifs</h1>
       <p className="sous-titre">Personnes en poste au {frDate(ref.date)}{ref.simulee ? " (date simulée)" : ""}. Les freelances sont comptés dans l'effectif.</p>
-      <p className="boutons"><a href="/api/effectifs/pdf">Exporter en PDF</a></p>
+      <p className="boutons"><a href="/api/effectifs/pdf">Exporter en PDF</a> <a href="/api/effectifs/pptx">Exporter en PowerPoint</a> <a href="/api/effectifs/xlsx">Exporter en Excel (liste complète)</a></p>
       <div className="grille">
         <section className="carte"><h2>Effectif</h2><p className="chiffre">{st.total}</p></section>
         <section className="carte"><h2>Taux de contrats précaires</h2><p className="chiffre">{n1(st.tauxPrecaires)} %</p><p>{st.precaires} CDD, stages et alternances sur {st.total}</p></section>

@@ -40,7 +40,7 @@ export default async function Pilotage({ searchParams }: { searchParams: Promise
         <button type="submit">Filtrer</button>{filtreActif && <a className="btn secondaire petit" href="/pilotage">Réinitialiser</a>}
       </form>
       {filtreActif && <p className="info" role="status">Vue filtrée : {p.effectif} personne(s) active(s). Les exports portent sur toute l&apos;entreprise.</p>}
-      <p className="boutons"><a href="/api/export/pilotage?format=xlsx">Exporter en Excel</a> <a href="/api/export/pilotage?format=pdf">Exporter en PDF</a> <a href="/api/pilotage/csv">Exporter en CSV</a></p>
+      <p className="boutons"><a href="/api/export/pilotage?format=xlsx">Exporter en Excel</a> <a href="/api/export/pilotage?format=pdf">Exporter en PDF</a> <a href="/api/pilotage/csv">Exporter en CSV</a> <a href={`/api/pilotage/pptx?${new URLSearchParams(Object.entries({ service: f.service, societe: f.societe, etab: f.etab, manager: f.manager }).filter(([, v]) => v) as [string, string][])}`}>Exporter en PowerPoint</a></p>
       <div className="grille">
         <section className="carte kpi"><h2>Effectif actif</h2><p className="chiffre">{p.effectif}</p><p>{p.variationEffectif === null ? "" : `${p.variationEffectif > 0 ? "+" : ""}${n1(p.variationEffectif)} % sur un an`}</p></section>
         <section className="carte kpi"><h2>Turnover</h2><p className="chiffre">{n1(p.turnover)} %</p><p>{p.entrees12} entrées, {p.sorties12} sorties</p></section>

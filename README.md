@@ -593,3 +593,14 @@ Migration 0031. Tests : `tests/rdv-lot60.test.ts`, `tests/absences-lot60.test.ts
 - **Sorties** : recherche, filtres (service, contrat, dates de sortie), tri, et 10 départs par page.
 
 Migration 0032. Tests : `tests/alertes-lot61.test.ts`, `tests/e2e/lot47.js` (18 contrôles).
+
+## Lot 62 : exports PowerPoint et Excel
+
+- **Tableau de bord direction > Exporter en PowerPoint** : une présentation 16:9 qui reprend les filtres de la page. Elle contient :
+  - une couverture et une diapositive de 7 chiffres clés ;
+  - des graphiques natifs, donc modifiables dans PowerPoint : effectif, entrées et sorties, masse salariale, absentéisme, contrats, services ;
+  - le tableau des indicateurs par service.
+- **Tableau de bord des effectifs** :
+  - **Exporter en PowerPoint** : chiffres clés, contrats, pyramide des âges, effectif et ancienneté par service ;
+  - **Exporter en Excel** : liste complète des personnes en poste (identité, poste, service, entreprise, localisation, CSP, manager, contrat, ancienneté, temps de travail, âge, salaires, soldes), via le moteur du Reporting.
+- Réservé aux RH. Chaque export est journalisé. Librairie `pptxgenjs`. Tests : `tests/pptx.test.ts`, `tests/e2e/lot48.js` (7 contrôles).
