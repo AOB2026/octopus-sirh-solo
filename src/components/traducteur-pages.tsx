@@ -22,6 +22,12 @@ function traduireTexte(t: string, profondeur = 0): string | null {
     if (m !== undefined) { let i = 0; return t.replace(c, m.replace(/#/g, () => nombres[i++] ?? "#")); }
   }
   if (profondeur < 3) for (const [re, f] of MOTIFS_EN_2) { const x = c.match(re); if (x) return t.replace(c, f(x, (y) => traduireTexte(y, profondeur + 1) ?? y)); }
+  // Listes « A, B, C + 4 » : traduites seulement si chaque élément est connu.
+  if (profondeur === 0 && c.includes(", ")) {
+    const m = c.match(/^(.+?)( \+ \d+)?$/)!;
+    const parts = m[1].split(", ").map((p) => PAGES_EN[p] ?? PAGES_EN_2[p]);
+    if (parts.every((p) => p !== undefined)) return t.replace(c, parts.join(", ") + (m[2] ?? ""));
+  }
   return null;
 }
 function traduire(racine: Node) {

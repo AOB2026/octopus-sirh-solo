@@ -59,7 +59,7 @@ const texte = async (p) => (await p.locator('main').innerText()).replace(/\s+/g,
   const ligne = m.page.locator('tr', { hasText: 'Christophe FONTAINE' }).filter({ hasText: '01/03/2027' });
   await m.page.screenshot({ path: '/tmp/gta-equipe.png', fullPage: true });
   await ligne.locator('button:has-text("Valider")').click();
-  await m.page.waitForFunction(() => !document.body.innerText.includes('01/03/2027 → 05/03/2027'), null, { timeout: 15000 });
+  await m.page.waitForFunction(() => ![...document.querySelectorAll('tr')].some((r) => r.innerText.includes('01/03/2027 → 05/03/2027') && r.querySelector('button')), null, { timeout: 15000 });
   check('Demande validée : disparaît des demandes à traiter', true);
   await m.ctx.close();
 
@@ -76,7 +76,7 @@ const texte = async (p) => (await p.locator('main').innerText()).replace(/\s+/g,
   await l2.locator('button:has-text("Refuser")').click();
   await l2.locator('input[name=motif]').fill('Période de forte activité');
   await l2.locator('button:has-text("Confirmer le refus")').click();
-  await m2.page.waitForFunction(() => !document.body.innerText.includes('08/03/2027 → 09/03/2027'), null, { timeout: 15000 });
+  await m2.page.waitForFunction(() => ![...document.querySelectorAll('tr')].some((r) => r.innerText.includes('08/03/2027 → 09/03/2027') && r.querySelector('button')), null, { timeout: 15000 });
   await c.page.goto(BASE + '/absences'); t = await texte(c.page);
   check('Refus visible avec son motif, solde inchangé', /Refusée.*Période de forte activité/.test(t) && /8.4 j/.test(t));
 

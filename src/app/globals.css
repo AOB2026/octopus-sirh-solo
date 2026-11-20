@@ -641,3 +641,4 @@ fieldset.choix-radio label.case { display: inline-flex; align-items: center; gap
 .circuit-noms li small { display: block; font-weight: 400; color: var(--discret); }
 .courriel-simule pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 .liste-commentaires li.resolu { opacity: .6; } .liste-commentaires q { background: #fde68a33; } form.en-ligne { display: inline; }
+table.tableau-cycles td:first-child input[type=checkbox] { position: relative; z-index: 1; }

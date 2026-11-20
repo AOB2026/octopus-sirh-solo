@@ -85,7 +85,7 @@ export default async function Cycles({ searchParams }: { searchParams: Promise<{
             )}
             <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Cycles par salarié (défilement horizontal possible)">
               <table className="large tableau-cycles">
-                <colgroup>{s.role === "RH_ADMIN" && <col style={{ width: "3%" }} />}<col style={{ width: "17%" }} /><col style={{ width: "8%" }} /><col style={{ width: "10%" }} /><col style={{ width: "24%" }} /><col style={{ width: "10%" }} /><col style={{ width: "13%" }} /><col style={{ width: "15%" }} /></colgroup>
+                <colgroup>{s.role === "RH_ADMIN" && <col style={{ width: "2.75rem" }} />}<col style={{ width: "17%" }} /><col style={{ width: "8%" }} /><col style={{ width: "10%" }} /><col style={{ width: "24%" }} /><col style={{ width: "10%" }} /><col style={{ width: "13%" }} /><col style={{ width: "15%" }} /></colgroup>
                 <thead><tr>{s.role === "RH_ADMIN" && <th><span className="sr-only">Sélection</span></th>}<th>Salarié</th><th>Service</th><th>Contrat</th><th>Cycle en vigueur</th><th>Depuis</th><th>Origine</th><th>Changement à venir</th></tr></thead>
                 <tbody>
                   {lignes.map((t) => (

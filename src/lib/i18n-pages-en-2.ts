@@ -1581,6 +1581,7 @@ export const PAGES_EN_2: Record<string, string> = {
 
 /** Modèles avec nombres : « # » remplace chaque nombre, dans le même ordre en français et en anglais. */
 export const MODELES_EN: Record<string, string> = {
+  "# personne(s), # service(s)": "# person(s), # department(s)",
   "# % de participation, merci à tous.": "# % participation, thank you all.",
   "# ans (prescription des salaires, art. L#-#)": "# years (limitation period for wages, art. L#-#)",
   "# booléen": "# boolean",

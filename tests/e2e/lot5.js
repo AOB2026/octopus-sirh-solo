@@ -24,15 +24,15 @@ const texte = async (p) => (await p.locator('main').innerText()).replace(/\s+/g,
   await rh.page.goto(BASE + '/organigramme');
   const noeuds = await rh.page.locator('.noeud').count();
   check('Organigramme : toute l\'entreprise affichée', noeuds === TOTAL && TOTAL >= 100, `${noeuds} nœuds pour ${TOTAL} personnes`);
-  check('RH : toutes les fiches cliquables', (await rh.page.locator('.noeud a').count()) === TOTAL);
+  check('RH : toutes les fiches cliquables', (await rh.page.locator('.noeud a[href^="/collaborateurs"]').count()) === TOTAL);
   await rh.page.screenshot({ path: '/tmp/lot5-orga.png', fullPage: false });
   await rh.page.selectOption('select[name=service]', 'IT'); await rh.page.getByRole('button', { name: 'Filtrer' }).click(); await rh.page.waitForURL(/service=IT/);
   const nIT = await rh.page.locator('.noeud').count();
   check('Filtre par service : uniquement le département', nIT > 0 && nIT < 30 && /service IT/.test(await texte(rh.page)), `${nIT} personnes`);
   await mg.page.goto(BASE + '/organigramme');
-  check('Manager : voit toute la structure mais ne clique que sur son périmètre', (await mg.page.locator('.noeud').count()) === TOTAL && (await mg.page.locator('.noeud a').count()) <= 6 && (await mg.page.locator('.noeud a').count()) >= 1);
+  check('Manager : voit toute la structure mais ne clique que sur son périmètre', (await mg.page.locator('.noeud').count()) === TOTAL && (await mg.page.locator('.noeud a[href^="/collaborateurs"]').count()) <= 6 && (await mg.page.locator('.noeud a[href^="/collaborateurs"]').count()) >= 1);
   await co.page.goto(BASE + '/organigramme');
-  check('Collaborateur : voit la structure, une seule fiche cliquable (la sienne)', (await co.page.locator('.noeud').count()) === TOTAL && (await co.page.locator('.noeud a').count()) === 1);
+  check('Collaborateur : voit la structure, une seule fiche cliquable (la sienne)', (await co.page.locator('.noeud').count()) === TOTAL && (await co.page.locator('.noeud a[href^="/collaborateurs"]').count()) === 1);
 
   // --- Effectifs
   await rh.page.goto(BASE + '/effectifs');

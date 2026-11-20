@@ -41,11 +41,11 @@ const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : '�
   await p.locator('input[type=file]').setInputFiles(path.join(__dirname, 'photo-test.png'));
   await p.locator('img.photo-apercu').waitFor();
   await p.selectOption('select[name=langue]', 'en');
-  await p.getByRole('button', { name: 'Enregistrer mes paramètres' }).click(); await p.getByText('Paramètres enregistrés.').waitFor();
+  await p.getByRole('button', { name: /Enregistrer mes paramètres|Save my settings/ }).click(); await p.getByText('Paramètres enregistrés.').waitFor();
   await p.goto(BASE + '/accueil');
   check('Photo affichée dans la barre supérieure', (await p.locator('.lien-profil img.avatar-photo').count()) === 1);
   check('Langue anglaise : menu traduit', /Home/.test(await p.locator('.lateral nav').innerText()) && /my space/i.test(await p.locator('.lateral nav').innerText()));
-  await p.goto(BASE + '/compte'); await p.selectOption('select[name=langue]', 'fr'); await p.getByRole('button', { name: 'Enregistrer mes paramètres' }).click(); await p.getByText('Paramètres enregistrés.').waitFor();
+  await p.goto(BASE + '/compte'); await p.selectOption('select[name=langue]', 'fr'); await p.getByRole('button', { name: /Enregistrer mes paramètres|Save my settings/ }).click(); await p.getByText('Paramètres enregistrés.').waitFor();
   await browser.close();
   const ok = res.filter(Boolean).length;
   console.log(`${ok}/${res.length} vérifications réussies`);

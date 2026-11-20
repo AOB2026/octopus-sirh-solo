@@ -79,7 +79,7 @@ const nbLignes = async (page) => page.locator('tbody tr').count();
     await page.waitForURL('**/accueil');
     await page.goto(BASE + '/import');
     check('MANAGER renvoyé hors de /import', page.url().includes('/accueil?acces=refuse'));
-    check('Message « pas d\'accès » affiché', /pas accès/.test(await page.locator('main .erreur').innerText()));
+    check('Message « pas d\'accès » affiché', /pas accès/.test(await page.locator('main p.erreur').innerText()));
     check('MANAGER ne voit pas le lien Import', (await page.locator('nav >> text=Import CSV').count()) === 0);
     await page.goto(BASE + '/collaborateurs');
     const n = await nbLignes(page);
