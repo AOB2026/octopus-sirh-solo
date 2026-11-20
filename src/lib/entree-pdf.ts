@@ -1,12 +1,13 @@
-import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
+import { PDFDocument, StandardFonts, degrees, rgb, type PDFPage } from "pdf-lib";
 import type { contratsEmbauche, postes } from "@/db/schema";
 import type { Entreprise } from "./parametres";
-import { frDate } from "./gta";
+import { articlesContrat } from "./entree";
 
 const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
 
 /** Contrat de travail (modèle simplifié, entreprise fictive) avec le circuit de signature : RRH puis salarié (signatures électroniques simulées). */
-export async function genererContratPdf(c: typeof contratsEmbauche.$inferSelect, p: typeof postes.$inferSelect, e: Entreprise): Promise<Uint8Array> {
+/** `apercu` : filigrane « projet » tant que le contrat n'est pas signé. */
+export async function genererContratPdf(c: typeof contratsEmbauche.$inferSelect, p: typeof postes.$inferSelect & { managerNom?: string }, e: Entreprise, apercu = false): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(sûr(`Contrat de travail - ${c.prenom} ${c.nom}`)); pdf.setProducer("Octopus SIRH");
   const N = await pdf.embedFont(StandardFonts.Helvetica), G = await pdf.embedFont(StandardFonts.HelveticaBold), I = await pdf.embedFont(StandardFonts.HelveticaOblique);
@@ -18,19 +19,11 @@ export async function genererContratPdf(c: typeof contratsEmbauche.$inferSelect,
   page.drawText(sûr(e.nom), { x: M, y, size: 14, font: G, color: bleu }); y -= 15;
   page.drawText(sûr(e.adresse), { x: M, y, size: 9.5, font: N, color: gris }); y -= 8;
   page.drawLine({ start: { x: M, y }, end: { x: M + L, y }, thickness: 1, color: bleu }); y -= 36;
-  const titre = `CONTRAT DE TRAVAIL À DURÉE ${c.typeContrat === "CDI" ? "INDÉTERMINÉE" : "DÉTERMINÉE"}`.replace("DÉTERMINÉE", c.typeContrat === "Alternance" ? "DÉTERMINÉE (ALTERNANCE)" : c.typeContrat === "Stage" ? "DÉTERMINÉE (CONVENTION DE STAGE)" : "DÉTERMINÉE");
+  const titre = articlesContrat(c, p, e).titre;
   page.drawText(sûr(titre), { x: (W - G.widthOfTextAtSize(sûr(titre), 15)) / 2, y, size: 15, font: G, color: bleu }); y -= 30;
-  para(`Entre ${e.nom}, ${e.adresse}, représentée par son responsable des ressources humaines, d'une part, et ${c.prenom} ${c.nom}, né(e) le ${frDate(c.dateNaissance)}, d'autre part, il est convenu ce qui suit.`);
-  const temps = Math.round(Number(c.tauxTemps) * 100);
-  const articles: [string, string][] = [
-    ["Article 1 - Engagement", `${c.prenom} ${c.nom} est engagé(e) à compter du ${frDate(c.dateDebut)}${c.dateFin ? ` jusqu'au ${frDate(c.dateFin)}` : ""}, en qualité de ${p.intitule} (poste ${p.code}), au sein du service ${p.codeService}, établissement ${p.etablissement}.`],
-    ["Article 2 - Classification", `Le salarié relève de la classification ${p.niveauClassification} (${p.csp}) de la convention collective nationale du commerce de détail et de gros à prédominance alimentaire (IDCC 2216).`],
-    ["Article 3 - Période d'essai", c.typeContrat === "CDI" ? "Le contrat ne deviendra définitif qu'à l'issue d'une période d'essai dont la durée est fixée par la convention collective selon la catégorie, renouvelable une fois dans les conditions prévues par celle-ci." : "La période d'essai est fixée conformément à l'article L1242-10 du Code du travail."],
-    ["Article 4 - Durée du travail", `La durée du travail est de ${temps} % de la durée légale (35 heures par semaine${temps < 100 ? ", temps partiel" : ""}), selon le cycle horaire en vigueur dans l'établissement.`],
-    ["Article 5 - Rémunération", `Le salaire mensuel brut est fixé à ${Number(c.salaireBrut).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} euros, versé en fin de mois.`],
-    ["Article 6 - Dispositions diverses", "Le salarié s'engage à respecter le règlement intérieur, dont il a reçu un exemplaire, ainsi que les consignes de sécurité. Il bénéficie de la mutuelle et de la prévoyance d'entreprise."],
-  ];
-  for (const [t, x] of articles) { place(40); page.drawText(sûr(t), { x: M, y, size: 11.5, font: G, color: bleu }); y -= 17; para(x); }
+  const t = articlesContrat(c, p, e);
+  para(t.preambule);
+  for (const a of t.articles) { place(40); page.drawText(sûr(a.titre), { x: M, y, size: 11.5, font: G, color: bleu }); y -= 17; para(a.texte); }
   // Signatures
   place(150); y -= 6;
   const rrh = [...c.etapes].reverse().find((x) => x.decision === "signé (RRH)");
@@ -47,6 +40,7 @@ export async function genererContratPdf(c: typeof contratsEmbauche.$inferSelect,
   bloc(M, "Pour l'employeur (RRH)", rrh?.nom ?? "", rrh?.le);
   bloc(M + L - 225, "Le salarié, « lu et approuvé »", `${c.prenom} ${c.nom}`, c.signatureSalarie?.le, c.signatureSalarie?.empreinte);
   y -= 125;
+  if (apercu) pdf.getPages().forEach((pg) => pg.drawText("PROJET", { x: 150, y: 380, size: 110, font: G, color: rgb(0.85, 0.88, 0.95), rotate: degrees(35), opacity: 0.6 }));
   pdf.getPages().forEach((pg, i, all) => pg.drawText(sûr(`Contrat ${p.code} - ${c.prenom} ${c.nom} - page ${i + 1}/${all.length} - signatures électroniques simulées, sans valeur juridique - entreprise fictive`), { x: M, y: 34, size: 7.5, font: I, color: gris }));
   return pdf.save();
 }

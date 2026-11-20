@@ -1,9 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { candidats, collaborateurs, contratsEmbauche, documents, infosPersonnelles, journalAudit, offres, postes, utilisateurs } from "@/db/schema";
+import { candidats, collaborateurs, contratsEmbauche, contratsPieces, documents, infosPersonnelles, journalAudit, offres, postes, utilisateurs } from "@/db/schema";
 import type { Acteur, Resultat } from "./gta-db";
-import { CIRCUIT, codeSuivant, controlerContrat, emailPro, etapeSuivante, STATUTS_CONTRAT, type SaisieContrat, type StatutContrat } from "./entree";
+import { CIRCUIT, codeSuivant, controlerContrat, controlerInfos, emailPro, etapeSuivante, periodeEssai, STATUTS_CONTRAT, type SaisieContrat, type StatutContrat } from "./entree";
+import { TAILLE_MAX_OCTETS, typeReel } from "./adp-db";
 import { bu, csp, etablissement } from "./organisation";
 import { PARAM_REG_DEFAUT } from "./paie-reglementaire";
 import { getEntreprise } from "./parametres";
@@ -90,11 +91,12 @@ export async function creerContrat(db: Db, a: Acteur, idPoste: number, idCandida
   const [p] = await db.select().from(postes).where(eq(postes.id, idPoste));
   if (!p || p.statut !== "ouvert") return { ok: false, erreur: "Choisissez un poste ouvert." };
   const err = controlerContrat(s, ref, SMIC_MENSUEL); if (err) return { ok: false, erreur: err };
-  const enCours = await db.select({ id: contratsEmbauche.id }).from(contratsEmbauche).where(and(eq(contratsEmbauche.idPoste, idPoste), inArray(contratsEmbauche.statut, CIRCUIT.slice(0, 5))));
+  const enCours = await db.select({ id: contratsEmbauche.id }).from(contratsEmbauche).where(and(eq(contratsEmbauche.idPoste, idPoste), inArray(contratsEmbauche.statut, CIRCUIT.slice(0, 6))));
   if (enCours.length) return { ok: false, erreur: "Un contrat est déjà en cours pour ce poste." };
   const nom = await nomActeur(db, a);
-  const [r] = await db.insert(contratsEmbauche).values({ idPoste, idCandidat, prenom: s.prenom.trim(), nom: s.nom.trim().toUpperCase(), emailPerso: s.emailPerso.trim().toLowerCase(), dateNaissance: s.dateNaissance,
-    typeContrat: s.typeContrat, dateDebut: s.dateDebut, dateFin: s.dateFin || null, salaireBrut: String(s.salaireBrut), tauxTemps: String(s.tauxTemps), statut: "attente_rh",
+  const [r] = await db.insert(contratsEmbauche).values({ idPoste, idCandidat, prenom: s.prenom.trim(), nom: s.nom.trim().toUpperCase(), emailPerso: s.emailPerso.trim().toLowerCase(), dateNaissance: s.dateNaissance || null,
+    typeContrat: s.typeContrat, dateDebut: s.dateDebut, dateFin: s.dateFin || null, salaireBrut: String(s.salaireBrut), tauxTemps: String(s.tauxTemps), statut: "creation",
+    periodeEssai: periodeEssai(s.typeContrat, p.csp, s.dateDebut, s.dateFin || null), idRhEnCharge: a.idUtilisateur,
     etapes: [{ etape: "creation", decision: "créé", par: a.idUtilisateur, nom, le: new Date().toISOString() }], idCreateur: a.idUtilisateur }).returning({ id: contratsEmbauche.id });
   await journal(db, a, "contrat_cree", String(r.id), { poste: p.code });
   return { ok: true, id: r.id };
@@ -102,6 +104,7 @@ export async function creerContrat(db: Db, a: Acteur, idPoste: number, idCandida
 
 /** Qui peut agir à l'étape courante : RH (validation, signature RRH) ; manager du poste (validation manager ; la RH le supplée si le poste n'a pas de manager). */
 export async function peutDecider(db: Db, a: Acteur, c: typeof contratsEmbauche.$inferSelect): Promise<boolean> {
+  if (c.statut === "creation") return a.role === "RH_ADMIN";
   if (c.statut === "attente_rh" || c.statut === "attente_rrh") return a.role === "RH_ADMIN";
   if (c.statut === "attente_manager") {
     const [p] = await db.select().from(postes).where(eq(postes.id, c.idPoste));
@@ -116,15 +119,16 @@ export async function deciderContrat(db: Db, a: Acteur, id: number, decision: "v
   if (!(await peutDecider(db, a, c))) return { ok: false, erreur: "Vous n'intervenez pas à cette étape." };
   if (decision === "refuser" && motif.trim().length < 3) return { ok: false, erreur: "Indiquez le motif du refus." };
   const nom = await nomActeur(db, a);
-  const suite = decision === "refuser" ? "refuse" : etapeSuivante(c.statut as StatutContrat)!;
-  const etape = { etape: c.statut, decision: decision === "refuser" ? "refusé" : c.statut === "attente_rrh" ? "signé (RRH)" : "validé", par: a.idUtilisateur, nom, le: maintenant.toISOString(), ...(motif.trim() ? { motif: motif.trim() } : {}) };
+  if (c.statut === "creation") return { ok: false, erreur: "Envoyez d'abord le contrat en validation." };
+  const suite: StatutContrat = decision === "refuser" ? "creation" : etapeSuivante(c.statut as StatutContrat)!;
+  const etape = { etape: c.statut, decision: decision === "refuser" ? "rejeté : retour en création" : c.statut === "attente_rrh" ? "signé (RRH)" : "validé", par: a.idUtilisateur, nom, le: maintenant.toISOString(), ...(motif.trim() ? { motif: motif.trim() } : {}) };
   const maj: Partial<typeof contratsEmbauche.$inferInsert> = { statut: suite, etapes: [...c.etapes, etape] };
   if (suite === "attente_salarie") { maj.jeton = randomBytes(24).toString("hex"); maj.jetonExpire = new Date(maintenant.getTime() + 14 * 86400000); }
   const r = await db.update(contratsEmbauche).set(maj).where(and(eq(contratsEmbauche.id, id), eq(contratsEmbauche.statut, c.statut))).returning({ id: contratsEmbauche.id });
   if (!r.length) return { ok: false, erreur: "Le contrat a changé entre-temps : rechargez la page." };
   await journal(db, a, decision === "refuser" ? "contrat_refuse" : "contrat_etape", String(id), { etape: c.statut });
-  if (suite === "attente_manager") { const [p] = await db.select().from(postes).where(eq(postes.id, c.idPoste)); if (p.idManagerPoste) await notifier(db, await utilisateursDeCollaborateurs(db, [p.idManagerPoste]), { titre: "Contrat d'embauche à valider", message: `${c.prenom} ${c.nom}`, lien: `/entree/contrats/${id}` }); }
-  if (suite === "attente_rrh" || suite === "refuse") await notifier(db, await utilisateursRH(db), { titre: suite === "refuse" ? "Contrat d'embauche refusé" : "Contrat à signer (RRH)", message: `${c.prenom} ${c.nom}`, lien: `/entree/contrats/${id}` });
+  if (decision === "refuser") await prevenir(db, nom, id, c.idRhEnCharge ? [c.idRhEnCharge] : await utilisateursRH(db), `Contrat de ${c.prenom} ${c.nom} rejeté`, `Rejeté à l'étape « ${STATUTS_CONTRAT[c.statut as StatutContrat]} » : ${motif.trim()}. Le contrat revient en création pour être corrigé.`);
+  else if (suite === "attente_manager" || suite === "attente_rrh") await prevenirEtape(db, nom, { ...c, statut: suite });
   if (suite === "attente_salarie") {
     await journal(db, a, "contrat_envoye_signature", String(id), { destinataire: "e-mail personnel (simulation)" });
     return { ok: true, lien: `/signature/${maj.jeton}` };
@@ -167,10 +171,15 @@ export async function creerProfil(db: Db, a: Acteur, id: number): Promise<Result
   const idc = Number(max) + 1;
   const pris = new Set([...(await db.select({ e: collaborateurs.email }).from(collaborateurs)).map((x) => x.e), ...(await db.select({ e: utilisateurs.email }).from(utilisateurs)).map((x) => x.e)]);
   const email = emailPro(c.prenom, c.nom, pris);
+  if (!c.dateNaissance) return { ok: false, erreur: "Date de naissance manquante." };
   await db.insert(collaborateurs).values({ idCollaborateur: idc, nom: c.nom, prenom: c.prenom, email, dateNaissance: c.dateNaissance, dateEmbauche: c.dateDebut, typeContrat: c.typeContrat, codeService: p.codeService,
     intitulePoste: p.intitule, niveauClassification: p.niveauClassification, salaireBrutMensuel: c.salaireBrut, tauxTempsTravail: c.tauxTemps, soldeCp: "0", soldeRtt: "0", idManager: p.idManagerPoste,
     profilAcces: "COLLABORATEUR", dateFinContrat: c.dateFin });
-  await db.insert(infosPersonnelles).values({ idCollaborateur: idc, emailPerso: c.emailPerso }).onConflictDoNothing();
+  const i = c.infosSalarie ?? {};
+  await db.insert(infosPersonnelles).values({ idCollaborateur: idc, emailPerso: c.emailPerso, adresse: i.adresse || null, codePostal: i.codePostal || null, ville: i.ville || null, telephone: i.telephone || null,
+    situationFamiliale: i.situationFamiliale || null, contactUrgence: i.contactUrgence || null }).onConflictDoNothing();
+  for (const x of await db.select().from(contratsPieces).where(eq(contratsPieces.idContrat, c.id)))
+    await db.insert(documents).values({ idCollaborateur: idc, categorie: x.nature === "photo" ? "Autre" : "Pièce d'identité", nomFichier: x.nature === "photo" ? `photo.${x.nomFichier.split(".").pop()}` : x.nomFichier, typeMime: x.typeMime, tailleOctets: x.tailleOctets, contenu: x.contenu, dateDocument: c.dateDebut, idDeposant: a.idUtilisateur });
   const pdf = await genererContratPdf(c, p, await getEntreprise(db));
   const [doc] = await db.insert(documents).values({ idCollaborateur: idc, categorie: "Contrat", nomFichier: `contrat-${p.code}-${c.nom}.pdf`.replace(/[^\w.-]/g, "_"), typeMime: "application/pdf", tailleOctets: pdf.length, contenu: Buffer.from(pdf), dateDocument: c.dateDebut, genere: true, idDeposant: a.idUtilisateur }).returning({ id: documents.id });
   await db.update(postes).set({ statut: "pourvu", idTitulaire: idc }).where(eq(postes.id, p.id));
@@ -184,6 +193,204 @@ export async function creerProfil(db: Db, a: Acteur, id: number): Promise<Result
 
 export async function listerContrats(db: Db, a: Acteur) {
   const l = await db.select({ c: contratsEmbauche, code: postes.code, intitule: postes.intitule, idManagerPoste: postes.idManagerPoste }).from(contratsEmbauche).innerJoin(postes, eq(postes.id, contratsEmbauche.idPoste)).orderBy(desc(contratsEmbauche.creeLe));
-  return a.role === "RH_ADMIN" ? l : l.filter((x) => a.idCollaborateur !== null && x.idManagerPoste === a.idCollaborateur);
+  return a.role === "RH_ADMIN" ? l : l.filter((x) => (a.idCollaborateur !== null && x.idManagerPoste === a.idCollaborateur) || x.c.redacteurs.includes(a.idUtilisateur));
 }
 export { STATUTS_CONTRAT };
+
+/* ───────────── Lot 63 : création, co-rédaction, lien du futur salarié, commentaires, alertes et courriels ───────────── */
+type Contrat = typeof contratsEmbauche.$inferSelect;
+const LIEN_INFOS_JOURS = 30;
+
+/** Alerte (cloche) + courriel (simulé : tracé dans le contrat et au journal, aucun envoi réel). */
+async function prevenir(db: Db, par: string, id: number, idsUtilisateurs: number[], objet: string, corps: string) {
+  const ids = [...new Set(idsUtilisateurs)];
+  if (!ids.length) return;
+  await notifier(db, ids, { titre: objet, message: corps.slice(0, 200), lien: `/entree/contrats/${id}` });
+  const mails = (await db.select({ e: utilisateurs.email }).from(utilisateurs).where(inArray(utilisateurs.id, ids))).map((x) => x.e);
+  const [c] = await db.select({ courriels: contratsEmbauche.courriels }).from(contratsEmbauche).where(eq(contratsEmbauche.id, id));
+  await db.update(contratsEmbauche).set({ courriels: [...(c?.courriels ?? []), { a: mails.join(", "), objet, corps, le: new Date().toISOString(), par }] }).where(eq(contratsEmbauche.id, id));
+}
+/** Responsables de l'étape courante. */
+export async function responsables(db: Db, c: Pick<Contrat, "statut" | "idPoste" | "idRhEnCharge">): Promise<{ ids: number[]; noms: string }> {
+  const rh = await db.select({ id: utilisateurs.id, p: collaborateurs.prenom, n: collaborateurs.nom }).from(utilisateurs).leftJoin(collaborateurs, eq(collaborateurs.idCollaborateur, utilisateurs.idCollaborateur)).where(and(eq(utilisateurs.role, "RH_ADMIN"), eq(utilisateurs.actif, true)));
+  const nomsRh = rh.map((x) => (x.n ? `${x.p} ${x.n}` : "Administrateur RH")).join(", ");
+  if (c.statut === "creation") { const x = rh.find((y) => y.id === c.idRhEnCharge); return { ids: c.idRhEnCharge ? [c.idRhEnCharge] : rh.map((y) => y.id), noms: x ? (x.n ? `${x.p} ${x.n}` : "Administrateur RH") : nomsRh }; }
+  if (c.statut === "attente_manager") {
+    const [p] = await db.select({ m: postes.idManagerPoste }).from(postes).where(eq(postes.id, c.idPoste));
+    if (p?.m) { const [m] = await db.select({ p: collaborateurs.prenom, n: collaborateurs.nom }).from(collaborateurs).where(eq(collaborateurs.idCollaborateur, p.m)); return { ids: await utilisateursDeCollaborateurs(db, [p.m]), noms: m ? `${m.p} ${m.n}` : "Manager du poste" }; }
+  }
+  if (["attente_rh", "attente_rrh", "attente_manager", "signe"].includes(c.statut)) return { ids: rh.map((y) => y.id), noms: c.statut === "attente_rrh" ? `RRH (${nomsRh})` : nomsRh };
+  return { ids: [], noms: "" };
+}
+async function prevenirEtape(db: Db, par: string, c: Contrat) {
+  const r = await responsables(db, c);
+  const quoi = c.statut === "attente_rrh" ? "à signer (RRH)" : "à valider";
+  await prevenir(db, par, c.id, r.ids, `Contrat d'embauche ${quoi} : ${c.prenom} ${c.nom}`, `Étape « ${STATUTS_CONTRAT[c.statut as StatutContrat]} ». Le contrat est consultable en lecture et peut être commenté.`);
+}
+
+/** Qui voit le contrat : RH, manager du poste, rédacteurs invités. */
+export async function lireContrat(db: Db, a: Acteur, id: number) {
+  const [c] = await db.select().from(contratsEmbauche).where(eq(contratsEmbauche.id, id));
+  if (!c) return null;
+  const [p] = await db.select({ p: postes, mP: collaborateurs.prenom, mN: collaborateurs.nom }).from(postes).leftJoin(collaborateurs, eq(collaborateurs.idCollaborateur, postes.idManagerPoste)).where(eq(postes.id, c.idPoste));
+  const estManager = a.idCollaborateur !== null && p.p.idManagerPoste === a.idCollaborateur;
+  const redacteur = c.redacteurs.includes(a.idUtilisateur);
+  if (a.role !== "RH_ADMIN" && !estManager && !redacteur) return null;
+  const pieces = await db.select({ id: contratsPieces.id, nature: contratsPieces.nature, nomFichier: contratsPieces.nomFichier }).from(contratsPieces).where(eq(contratsPieces.idContrat, id));
+  return { c, p: { ...p.p, managerNom: p.mP ? `${p.mP} ${p.mN}` : undefined }, estManager, redacteur, peutModifier: c.statut === "creation" && (a.role === "RH_ADMIN" || redacteur), peutCommenter: !["profil_cree", "annule", "refuse"].includes(c.statut), pieces };
+}
+
+export async function modifierContrat(db: Db, a: Acteur, id: number, s: SaisieContrat, ref: string): Promise<Resultat> {
+  const l = await lireContrat(db, a, id);
+  if (!l?.peutModifier) return { ok: false, erreur: "Le contrat n'est modifiable qu'à l'étape « Création du contrat », par la RH ou les rédacteurs invités." };
+  const err = controlerContrat(s, ref, SMIC_MENSUEL); if (err) return { ok: false, erreur: err };
+  await db.update(contratsEmbauche).set({ prenom: s.prenom.trim(), nom: s.nom.trim().toUpperCase(), emailPerso: s.emailPerso.trim().toLowerCase(), dateNaissance: s.dateNaissance || l.c.dateNaissance,
+    typeContrat: s.typeContrat, dateDebut: s.dateDebut, dateFin: s.dateFin || null, salaireBrut: String(s.salaireBrut), tauxTemps: String(s.tauxTemps), periodeEssai: periodeEssai(s.typeContrat, l.p.csp, s.dateDebut, s.dateFin || null) }).where(eq(contratsEmbauche.id, id));
+  await journal(db, a, "contrat_modifie", String(id));
+  return { ok: true };
+}
+
+/** Invitation à la rédaction : d'autres RH ou le manager du poste. */
+export async function inviterRedacteurs(db: Db, a: Acteur, id: number, ids: number[]): Promise<Resultat> {
+  const l = await lireContrat(db, a, id);
+  if (!l || a.role !== "RH_ADMIN" || l.c.statut !== "creation") return { ok: false, erreur: "Invitation possible par la RH, pendant la création du contrat." };
+  const possibles = new Set([...(await db.select({ id: utilisateurs.id }).from(utilisateurs).where(and(eq(utilisateurs.role, "RH_ADMIN"), eq(utilisateurs.actif, true)))).map((x) => x.id),
+    ...(l.p.idManagerPoste ? await utilisateursDeCollaborateurs(db, [l.p.idManagerPoste]) : [])]);
+  const nouveaux = [...new Set(ids)].filter((x) => possibles.has(x) && x !== a.idUtilisateur && !l.c.redacteurs.includes(x));
+  if (!nouveaux.length) return { ok: false, erreur: "Choisissez au moins une personne (RH ou manager du poste)." };
+  await db.update(contratsEmbauche).set({ redacteurs: [...l.c.redacteurs, ...nouveaux] }).where(eq(contratsEmbauche.id, id));
+  const nom = await nomActeur(db, a);
+  await prevenir(db, nom, id, nouveaux, `Invitation à rédiger le contrat de ${l.c.prenom} ${l.c.nom}`, `${nom} vous invite à compléter et relire le projet de contrat (${l.p.code} · ${l.p.intitule}).`);
+  await journal(db, a, "contrat_redacteurs", String(id), { n: nouveaux.length });
+  return { ok: true };
+}
+
+/** Lien pour le futur salarié (30 jours) ; option : envoi par courriel (simulé) avec un message modifiable. */
+export async function genererLienInfos(db: Db, a: Acteur, id: number, envoyer: boolean, message: string, maintenant = new Date()): Promise<Resultat<{ lien: string }>> {
+  const l = await lireContrat(db, a, id);
+  if (!l?.peutModifier) return { ok: false, erreur: "Lien disponible pendant la création du contrat." };
+  const jeton = l.c.jetonInfos && l.c.jetonInfosExpire && l.c.jetonInfosExpire > maintenant ? l.c.jetonInfos : randomBytes(24).toString("hex");
+  await db.update(contratsEmbauche).set({ jetonInfos: jeton, jetonInfosExpire: new Date(maintenant.getTime() + LIEN_INFOS_JOURS * 86400000) }).where(eq(contratsEmbauche.id, id));
+  const lien = `/embauche/${jeton}`;
+  if (envoyer) {
+    const nom = await nomActeur(db, a);
+    const [c] = await db.select({ courriels: contratsEmbauche.courriels }).from(contratsEmbauche).where(eq(contratsEmbauche.id, id));
+    await db.update(contratsEmbauche).set({ courriels: [...c.courriels, { a: l.c.emailPerso, objet: "Votre arrivée : informations à compléter", corps: `${message.trim().slice(0, 3000)}\n\nLien personnel (valable ${LIEN_INFOS_JOURS} jours) : ${lien}`, le: maintenant.toISOString(), par: nom }] }).where(eq(contratsEmbauche.id, id));
+    await journal(db, a, "contrat_lien_infos_envoye", String(id), { destinataire: "e-mail personnel (simulation)" });
+  }
+  return { ok: true, lien };
+}
+export async function contratParJetonInfos(db: Db, jeton: string, maintenant = new Date()) {
+  if (!/^[a-f0-9]{48}$/.test(jeton)) return null;
+  const [c] = await db.select().from(contratsEmbauche).where(eq(contratsEmbauche.jetonInfos, jeton));
+  if (!c || c.statut !== "creation" || !c.jetonInfosExpire || c.jetonInfosExpire < maintenant) return null;
+  const [p] = await db.select().from(postes).where(eq(postes.id, c.idPoste));
+  return { c, p };
+}
+export type Piece = { nature: "identite" | "titre_sejour" | "photo"; nom: string; contenu: Buffer };
+/** Saisie par le futur salarié (sans compte) : contrôles, pièces vérifiées sur leur contenu ; la RH en charge est prévenue. */
+export async function soumettreInfos(db: Db, jeton: string, infos: Record<string, string>, pieces: Piece[], ref: string, maintenant = new Date()): Promise<Resultat> {
+  const x = await contratParJetonInfos(db, jeton, maintenant);
+  if (!x) return { ok: false, erreur: "Lien invalide ou expiré : contactez le service RH." };
+  const i = Object.fromEntries(Object.entries(infos).map(([k, v]) => [k, String(v).trim().slice(0, 300)]));
+  const francais = /^fran[cç]ais/i.test(i.nationalite ?? "");
+  const pj = pieces.filter((p) => p.contenu.length);
+  const err = controlerInfos(i, ref, francais, pj.some((p) => p.nature !== "photo")); if (err) return { ok: false, erreur: err };
+  const lignes = [];
+  for (const p of pj) {
+    if (p.contenu.length > TAILLE_MAX_OCTETS) return { ok: false, erreur: `« ${p.nom} » dépasse 5 Mo.` };
+    const t = typeReel(p.contenu);
+    if (!t || (p.nature === "photo" && !t.mime.startsWith("image/"))) return { ok: false, erreur: p.nature === "photo" ? "Photo : PNG ou JPEG." : `« ${p.nom} » : PDF, PNG ou JPEG.` };
+    lignes.push({ idContrat: x.c.id, nature: p.nature, nomFichier: `${p.nature}.${t.ext}`, typeMime: t.mime, tailleOctets: p.contenu.length, contenu: p.contenu });
+  }
+  if (lignes.length) { await db.delete(contratsPieces).where(and(eq(contratsPieces.idContrat, x.c.id), inArray(contratsPieces.nature, [...new Set(lignes.map((l) => l.nature))]))); await db.insert(contratsPieces).values(lignes); }
+  i.nir = i.nir.replace(/\s/g, "").toUpperCase();
+  await db.update(contratsEmbauche).set({ infosSalarie: i, dateNaissance: i.dateNaissance, infosSoumisesLe: maintenant }).where(eq(contratsEmbauche.id, x.c.id));
+  await journal(db, null, "contrat_infos_salarie", String(x.c.id), { pieces: lignes.length });
+  await prevenir(db, `${x.c.prenom} ${x.c.nom}`, x.c.id, x.c.idRhEnCharge ? [x.c.idRhEnCharge] : await utilisateursRH(db), `Informations reçues : ${x.c.prenom} ${x.c.nom}`, "Le futur salarié a complété ses informations personnelles. Vous pouvez finaliser le contrat.");
+  return { ok: true };
+}
+
+/** Fin de la création : le contrat part en validation RH (il n'est plus modifiable, sauf rejet). */
+export async function envoyerEnValidation(db: Db, a: Acteur, id: number): Promise<Resultat> {
+  const l = await lireContrat(db, a, id);
+  if (!l || a.role !== "RH_ADMIN" || l.c.statut !== "creation") return { ok: false, erreur: "Seule la RH envoie en validation un contrat en création." };
+  if (!l.c.dateNaissance) return { ok: false, erreur: "Date de naissance manquante : complétez-la ou envoyez le lien au futur salarié." };
+  const nom = await nomActeur(db, a);
+  const r = await db.update(contratsEmbauche).set({ statut: "attente_rh", jetonInfos: null, etapes: [...l.c.etapes, { etape: "creation", decision: "envoyé en validation", par: a.idUtilisateur, nom, le: new Date().toISOString() }] })
+    .where(and(eq(contratsEmbauche.id, id), eq(contratsEmbauche.statut, "creation"))).returning();
+  if (!r.length) return { ok: false, erreur: "Le contrat a changé entre-temps." };
+  await journal(db, a, "contrat_envoye_validation", String(id));
+  await prevenirEtape(db, nom, r[0]);
+  return { ok: true };
+}
+
+/** Commentaire sur un extrait surligné du contrat (création et validation). */
+export async function commenterContrat(db: Db, a: Acteur, id: number, extrait: string, texte: string): Promise<Resultat> {
+  const l = await lireContrat(db, a, id);
+  if (!l?.peutCommenter) return { ok: false, erreur: "Commentaires fermés pour ce contrat." };
+  if (texte.trim().length < 2) return { ok: false, erreur: "Écrivez votre commentaire." };
+  const nom = await nomActeur(db, a);
+  const com = { id: randomBytes(6).toString("hex"), extrait: extrait.trim().slice(0, 300), texte: texte.trim().slice(0, 1000), par: a.idUtilisateur, nom, le: new Date().toISOString(), etape: l.c.statut };
+  await db.update(contratsEmbauche).set({ commentaires: [...l.c.commentaires, com] }).where(eq(contratsEmbauche.id, id));
+  await journal(db, a, "contrat_commentaire", String(id));
+  return { ok: true };
+}
+export async function resoudreCommentaire(db: Db, a: Acteur, id: number, idCom: string): Promise<Resultat> {
+  const l = await lireContrat(db, a, id);
+  if (!l) return { ok: false, erreur: "Contrat introuvable." };
+  const com = l.c.commentaires.find((x) => x.id === idCom);
+  if (!com || (com.par !== a.idUtilisateur && a.role !== "RH_ADMIN")) return { ok: false, erreur: "Commentaire introuvable." };
+  await db.update(contratsEmbauche).set({ commentaires: l.c.commentaires.map((x) => (x.id === idCom ? { ...x, resolu: true } : x)) }).where(eq(contratsEmbauche.id, id));
+  return { ok: true };
+}
+export async function lirePieceContrat(db: Db, a: Acteur, idPiece: number) {
+  if (a.role !== "RH_ADMIN") return null;
+  const [p] = await db.select().from(contratsPieces).where(eq(contratsPieces.id, idPiece));
+  return p ?? null;
+}
+/** Aperçu PDF (filigrane « projet » avant signature). */
+export async function apercuContratPdf(db: Db, a: Acteur, id: number) {
+  const l = await lireContrat(db, a, id);
+  if (!l) return null;
+  return { nom: `contrat-${l.p.code}-${l.c.nom}.pdf`.replace(/[^\w.-]/g, "_"), contenu: Buffer.from(await genererContratPdf(l.c, l.p, await getEntreprise(db), !["signe", "profil_cree"].includes(l.c.statut))) };
+}
+
+/* ───────────── Lot 63 : référentiel des postes ───────────── */
+/** Classifications existantes dans l'entreprise (salariés et postes). */
+export async function classifications(db: Db): Promise<string[]> {
+  const a = (await db.selectDistinct({ c: collaborateurs.niveauClassification }).from(collaborateurs)).map((x) => x.c);
+  const b = (await db.selectDistinct({ c: postes.niveauClassification }).from(postes)).map((x) => x.c);
+  const rang = (c: string) => (/^cadre/i.test(c) ? 2 : /^tam/i.test(c) ? 1 : 0);
+  return [...new Set([...a, ...b])].filter(Boolean).sort((x, y) => rang(x) - rang(y) || x.localeCompare(y, "fr", { numeric: true }));
+}
+/** Fiche de poste par défaut (modèle à compléter par la RH). */
+export function fichePosteDefaut(p: { intitule: string; codeService: string; etablissement: string; niveauClassification: string; csp: string }, manager?: string): string {
+  return [`Intitulé : ${p.intitule}`, `Rattachement : service ${p.codeService}${manager ? `, sous la responsabilité de ${manager}` : ""}, ${p.etablissement}`, `Classification : ${p.niveauClassification} (${p.csp}), IDCC 2216`, "",
+    "Mission principale :", `- Assurer les activités de ${p.intitule.toLowerCase()} dans le respect des procédures et des objectifs du service.`, "",
+    "Activités :", "- Réaliser les tâches courantes du poste et en rendre compte.", "- Contribuer à la qualité du service et à la satisfaction des clients internes et externes.", "- Respecter les règles d'hygiène, de sécurité et le règlement intérieur.", "",
+    "Compétences attendues :", "- Rigueur, sens de l'organisation et du travail en équipe.", "- Maîtrise des outils du poste.", "", "(Modèle généré automatiquement : à compléter par la RH.)"].join("\n");
+}
+export async function detailPoste(db: Db, id: number) {
+  const [x] = await db.select({ p: postes, mP: collaborateurs.prenom, mN: collaborateurs.nom }).from(postes).leftJoin(collaborateurs, eq(collaborateurs.idCollaborateur, postes.idManagerPoste)).where(eq(postes.id, id));
+  if (!x) return null;
+  const manager = x.mP ? `${x.mP} ${x.mN}` : null;
+  const contrats = await db.select().from(contratsEmbauche).where(eq(contratsEmbauche.idPoste, id)).orderBy(desc(contratsEmbauche.creeLe));
+  const ids = [...new Set([x.p.idTitulaire, ...contrats.map((c) => c.idCollaborateurCree)].filter((v): v is number => v !== null))];
+  const salaries = ids.length ? await db.select().from(collaborateurs).where(inArray(collaborateurs.idCollaborateur, ids)) : [];
+  return { poste: x.p, manager, contrats, salaries: salaries.map((c) => ({ ...c, titulaire: c.idCollaborateur === x.p.idTitulaire })), fiche: x.p.fichePoste ?? fichePosteDefaut(x.p, manager ?? undefined), ficheDefaut: !x.p.fichePoste };
+}
+export async function majFichePoste(db: Db, a: Acteur, id: number, texte: string): Promise<Resultat> {
+  if (a.role !== "RH_ADMIN") return { ok: false, erreur: "Réservé à la RH." };
+  if (texte.trim().length < 20) return { ok: false, erreur: "Fiche de poste trop courte." };
+  const r = await db.update(postes).set({ fichePoste: texte.trim().slice(0, 8000) }).where(eq(postes.id, id)).returning({ code: postes.code });
+  if (!r.length) return { ok: false, erreur: "Poste introuvable." };
+  await journal(db, a, "poste_fiche", r[0].code);
+  return { ok: true };
+}
+/** Postes à pourvoir : ouverts sans titulaire en poste. */
+export async function postesAPourvoir(db: Db) {
+  const l = await listerPostes(db);
+  const sortis = new Set((await db.select({ id: collaborateurs.idCollaborateur }).from(collaborateurs).where(eq(collaborateurs.statut, "sorti"))).map((x) => x.id));
+  return l.filter((x) => x.p.statut !== "ferme" && (!x.p.idTitulaire || sortis.has(x.p.idTitulaire)));
+}

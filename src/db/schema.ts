@@ -879,6 +879,7 @@ export const postes = pgTable("postes", {
   idTitulaire: integer("id_titulaire").references(() => collaborateurs.idCollaborateur),
   idOrigine: integer("id_origine"), // poste dupliqué
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  fichePoste: text("fiche_poste"), // lot 63 : missions et activités (modifiable par la RH)
 });
 
 /** Contrat d'embauche et son circuit : validation RH → validation manager → signature RRH → signature électronique du salarié → profil créé. */
@@ -889,13 +890,13 @@ export const contratsEmbauche = pgTable("contrats_embauche", {
   prenom: text("prenom").notNull(),
   nom: text("nom").notNull(),
   emailPerso: text("email_perso").notNull(),
-  dateNaissance: date("date_naissance").notNull(),
+  dateNaissance: date("date_naissance"), // lot 63 : peut être complétée par le futur salarié
   typeContrat: text("type_contrat").notNull(),
   dateDebut: date("date_debut").notNull(),
   dateFin: date("date_fin"),
   salaireBrut: numeric("salaire_brut", { precision: 10, scale: 2 }).notNull(),
   tauxTemps: numeric("taux_temps", { precision: 3, scale: 2 }).notNull().default("1.00"),
-  statut: text("statut").notNull().default("attente_rh"), // attente_rh | attente_manager | attente_rrh | attente_salarie | signe | profil_cree | refuse | annule
+  statut: text("statut").notNull().default("creation"), // creation (lot 63) | attente_rh | attente_manager | attente_rrh | attente_salarie | signe | profil_cree | refuse | annule
   etapes: jsonb("etapes").$type<{ etape: string; decision: string; par: number | null; nom: string; le: string; motif?: string }[]>().notNull().default([]),
   jeton: text("jeton").unique(),
   jetonExpire: timestamp("jeton_expire", { withTimezone: true }),
@@ -904,6 +905,16 @@ export const contratsEmbauche = pgTable("contrats_embauche", {
   idDocument: integer("id_document").references(() => documents.id),
   idCreateur: integer("id_createur").references(() => utilisateurs.id),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  // Lot 63 : étape « Création du contrat », période d'essai, co-rédaction, commentaires surlignés, informations du futur salarié
+  periodeEssai: text("periode_essai"),
+  idRhEnCharge: integer("id_rh_en_charge").references(() => utilisateurs.id),
+  redacteurs: jsonb("redacteurs").$type<number[]>().notNull().default([]),
+  commentaires: jsonb("commentaires").$type<{ id: string; extrait: string; texte: string; par: number; nom: string; le: string; etape: string; resolu?: boolean }[]>().notNull().default([]),
+  jetonInfos: text("jeton_infos").unique(),
+  jetonInfosExpire: timestamp("jeton_infos_expire", { withTimezone: true }),
+  infosSalarie: jsonb("infos_salarie").$type<Record<string, string>>(),
+  infosSoumisesLe: timestamp("infos_soumises_le", { withTimezone: true }),
+  courriels: jsonb("courriels").$type<{ a: string; objet: string; corps: string; le: string; par: string }[]>().notNull().default([]),
 });
 
 /* ═══════════════ Lot 52 : coffre-fort numérique (service distinct du SIRH) ═══════════════ */
@@ -1043,6 +1054,18 @@ export const rdvFichiers = pgTable("rdv_fichiers", {
 export const rpsFichiers = pgTable("rps_fichiers", {
   id: serial("id").primaryKey(),
   idSignalement: integer("id_signalement").notNull().references(() => rpsSignalements.id),
+  nomFichier: text("nom_fichier").notNull(),
+  typeMime: text("type_mime").notNull(),
+  tailleOctets: integer("taille_octets").notNull(),
+  contenu: octets("contenu").notNull(),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Lot 63 : pièces transmises par le futur salarié (pièce d'identité, titre de séjour, photo). */
+export const contratsPieces = pgTable("contrats_pieces", {
+  id: serial("id").primaryKey(),
+  idContrat: integer("id_contrat").notNull().references(() => contratsEmbauche.id),
+  nature: text("nature").notNull(), // identite | titre_sejour | photo
   nomFichier: text("nom_fichier").notNull(),
   typeMime: text("type_mime").notNull(),
   tailleOctets: integer("taille_octets").notNull(),

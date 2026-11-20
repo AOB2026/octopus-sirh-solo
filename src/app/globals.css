@@ -626,3 +626,18 @@ fieldset.choix-radio { display: flex; flex-wrap: wrap; align-items: center; gap:
 fieldset.choix-radio legend { padding: 0 4px; }
 fieldset.choix-radio label.case { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--texte); }
 .lien-pj { margin-right: 12px; }
+.select-recherche { display: grid; gap: 6px; font-size: .88rem; color: var(--discret); font-weight: 500; } .select-recherche input { margin: 0; }
+.reprise-poste { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 8px 16px; background: var(--neutre-doux); border-radius: 10px; padding: 10px 14px; margin: 0; } .reprise-poste dt { font-size: .78rem; color: var(--discret); } .reprise-poste dd { margin: 0; font-weight: 600; }
+/* Lot 63 : aperçu du contrat commenté */
+.apercu-contrat-cadre { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .apercu-contrat-cadre { grid-template-columns: 1fr; } }
+.document-contrat { background: #fff; color: #111827; border: 1px solid var(--bord); border-radius: 8px; padding: 28px 34px; font-family: Georgia, "Times New Roman", serif; line-height: 1.55; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.document-contrat h3 { text-align: center; color: #1f3a73; font-size: 1.05rem; letter-spacing: .02em; }
+.document-contrat h4 { color: #1f3a73; margin: 14px 0 4px; font-size: .95rem; }
+.document-contrat mark { background: #fde68a; color: inherit; padding: 0 1px; border-radius: 2px; }
+.document-contrat mark.resolu { background: #e5e7eb; }
+.document-contrat mark sup { font-weight: 700; color: #92400e; margin-left: 1px; }
+.commentaire-contrat { position: sticky; top: 12px; }
+.circuit-noms li small { display: block; font-weight: 400; color: var(--discret); }
+.courriel-simule pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
+.liste-commentaires li.resolu { opacity: .6; } .liste-commentaires q { background: #fde68a33; } form.en-ligne { display: inline; }

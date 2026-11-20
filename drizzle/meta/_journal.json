@@ -232,6 +232,13 @@
       "when": 1795203114734,
       "tag": "0032_worthless_gravity",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795204794998,
+      "tag": "0033_pretty_valeria_richards",
+      "breakpoints": true
     }
   ]
 }

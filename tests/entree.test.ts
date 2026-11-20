@@ -9,7 +9,7 @@ import { PDFDocument } from "pdf-lib";
 import * as schema from "../src/db/schema";
 import { importerCollaborateurs } from "../src/lib/import-db";
 import { codeSuivant, controlerContrat, emailPro } from "../src/lib/entree";
-import { assurerPostesDepuisCollaborateurs, creerPoste, dupliquerPoste, creerContrat, deciderContrat, signerContrat, creerProfil, contratParJeton, listerPostes } from "../src/lib/entree-db";
+import { assurerPostesDepuisCollaborateurs, creerPoste, dupliquerPoste, creerContrat, deciderContrat, signerContrat, creerProfil, contratParJeton, listerPostes, envoyerEnValidation } from "../src/lib/entree-db";
 import type { Db } from "../src/db/connect";
 
 const REF = "2026-11-19";
@@ -42,6 +42,8 @@ test("circuit complet : poste, contrat, validations, signature salarié, créati
   const c = await creerContrat(db, rh, p.ok ? p.id : 0, null, S, REF); assert.ok(c.ok);
   assert.equal((await creerContrat(db, rh, p.ok ? p.id : 0, null, S, REF)).ok, false, "un seul contrat en cours par poste");
   const id = c.ok ? c.id : 0;
+  assert.equal((await deciderContrat(db, rh, id, "valider", "")).ok, false, "création du contrat d'abord");
+  assert.ok((await envoyerEnValidation(db, rh, id)).ok);
   assert.equal((await deciderContrat(db, mgr, id, "valider", "")).ok, false, "étape RH d'abord");
   assert.ok((await deciderContrat(db, rh, id, "valider", "")).ok);
   assert.equal((await deciderContrat(db, rh, id, "valider", "")).ok, false, "le manager du poste valide");
@@ -59,7 +61,7 @@ test("circuit complet : poste, contrat, validations, signature salarié, créati
   const [col] = await db.select().from(schema.collaborateurs).where(eq(schema.collaborateurs.idCollaborateur, pr.ok ? pr.idCollaborateur : 0));
   assert.equal(col.email, "l.martin@entreprise.fr"); assert.equal(col.idManager, 1002); assert.equal(col.dateEmbauche, "2026-12-01");
   const [ct] = await db.select().from(schema.contratsEmbauche).where(eq(schema.contratsEmbauche.id, id));
-  assert.equal(ct.statut, "profil_cree"); assert.equal(ct.etapes.length, 6);
+  assert.equal(ct.statut, "profil_cree"); assert.equal(ct.etapes.length, 7);
   const [doc] = await db.select().from(schema.documents).where(eq(schema.documents.id, ct.idDocument!));
   assert.ok((await PDFDocument.load(doc.contenu)).getPageCount() >= 1);
   const [po] = await db.select().from(schema.postes).where(eq(schema.postes.id, p.ok ? p.id : 0));

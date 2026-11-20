@@ -25,7 +25,8 @@ export default async function Signature({ params }: { params: Promise<{ jeton: s
           <p>{x.c.typeContrat} à compter du {fr(x.c.dateDebut)}{x.c.dateFin ? ` jusqu'au ${fr(x.c.dateFin)}` : ""}</p>
           <p>Poste : {x.p.intitule} ({x.p.code}), {x.p.etablissement}</p>
           <p>Classification : {x.p.niveauClassification} · convention collective IDCC 2216</p>
-          <p>Salaire mensuel brut : {Number(x.c.salaireBrut).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} € · temps de travail {Math.round(Number(x.c.tauxTemps) * 100)} %</p>
+          <p>Salaire annuel brut : {(Number(x.c.salaireBrut) * 12).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €, soit {Number(x.c.salaireBrut).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} € par mois · temps de travail {Math.round(Number(x.c.tauxTemps) * 100)} %</p>
+          {x.c.periodeEssai && <p>Période d&apos;essai : {x.c.periodeEssai}</p>}
           <p className="discret">Signé pour l&apos;employeur par le responsable des ressources humaines. Lien valable jusqu&apos;au {x.c.jetonExpire!.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}.</p>
         </div>
         <FormulaireSignature jeton={jeton} />

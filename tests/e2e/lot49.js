@@ -1,0 +1,86 @@
+// Lot 63 : Entrées (onglet Créer un poste, classification, salaire annuel, recherche du manager, fiche de poste, postes à pourvoir,
+// contrat avec reprise du poste et période d'essai, étape « Création du contrat », co-rédaction, lien du futur salarié, commentaires surlignés, PDF, rejet).
+const { chromium } = require('playwright');
+const fs = require('fs'); const os = require('os'); const path = require('path');
+const BASE = 'http://localhost:3100';
+const res = [];
+const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : 'ÉCHEC ') + nom + (d ? ' — ' + d : '')); };
+const PDF = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'e2e49-')), 'titre.pdf'); fs.writeFileSync(PDF, '%PDF-1.4\n%e2e\n');
+const nir = () => { const c = '2960399352123'; return c + String(97 - Number(BigInt(c) % 97n)).padStart(2, '0'); };
+async function connexion(browser, profil) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+  await p.goto(BASE + '/login'); await p.locator('.raccourcis-demo button', { hasText: profil }).click(); await p.waitForURL('**/accueil'); return p;
+}
+(async () => {
+  const browser = await chromium.launch();
+  const r = await connexion(browser, 'RH');
+  await r.goto(BASE + '/entree');
+  const onglets = await r.locator('nav.onglets').innerText();
+  check('Onglets : Postes, Postes à pourvoir, Créer un poste, Contrats', ['Postes à pourvoir', 'Créer un poste', 'Contrats'].every((x) => onglets.includes(x)));
+  await r.getByRole('link', { name: 'Créer un poste' }).click(); await r.waitForURL(/vue=creer/);
+  check('Classification : liste des classifications existantes', (await r.locator('select[name=niveauClassification] option').count()) > 5);
+  check('Salaire de référence en annuel brut', /Annuel brut/i.test(await r.locator('input[name=salaireReference]').getAttribute('placeholder')));
+  await r.fill('input[name=intitule]', 'Gestionnaire paie e2e'); await r.selectOption('select[name=codeService]', 'RH'); await r.selectOption('select[name=niveauClassification]', 'TAM N2');
+  await r.fill('input[name=salaireReference]', '33000');
+  await r.locator('.select-recherche input').fill('franc');
+  check('Manager : recherche par nom', /FRANCOIS/i.test(await r.locator('select[name=idManagerPoste] option:checked').innerText()));
+  await r.getByRole('button', { name: 'Créer le poste' }).click(); await r.locator('p.succes').waitFor();
+  const code = (await r.locator('p.succes').innerText()).match(/RH-\d+/)?.[0];
+  await r.goto(BASE + '/entree?q=' + code);
+  check('Liste : salaire annuel affiché', /33\s000 €/.test(await r.locator('tbody tr').first().innerText()));
+  await r.getByRole('link', { name: code }).click(); await r.waitForURL(/\/entree\/postes\/\d+/);
+  check('Détail du poste : fiche de poste et salariés rattachés', /Fiche de poste/.test(await r.locator('main').innerText()) && /Salariés rattachés \(0\)/.test(await r.locator('main').innerText()));
+  await r.goto(BASE + '/entree?vue=pourvoir');
+  check('Postes à pourvoir : poste sans salarié listé', (await r.locator('tbody tr', { hasText: code }).count()) === 1);
+  await r.locator('tbody tr', { hasText: code }).getByRole('link', { name: 'Préparer un contrat' }).click(); await r.waitForURL(/vue=contrats&poste=/);
+  const reprise = await r.locator('dl.reprise-poste').innerText();
+  check('Nouveau contrat : CSP, localisation, service, manager repris', /Agent de maîtrise/.test(reprise) && /Siège/.test(reprise) && /RH/.test(reprise) && /Adrien FRANCOIS/i.test(reprise));
+  check('Salaire repris en annuel brut', (await r.locator('input[name=salaireAnnuel]').inputValue()) === '33000');
+  await r.fill('input[name=prenom]', 'Awa'); await r.fill('input[name=nom]', 'Diallo'); await r.fill('input[name=emailPerso]', 'awa.diallo@exemple.fr'); await r.fill('input[name=dateDebut]', '2027-02-01');
+  check('Période d\'essai calculée (CDI agent de maîtrise : 3 mois)', (await r.locator('dl.reprise-poste .essai').innerText()) === '3 mois');
+  await r.getByRole('button', { name: /Créer le contrat/ }).click(); await r.waitForURL(/\/entree\/contrats\/\d+/);
+  const url = r.url();
+  check('Étape « Création du contrat » avec responsables nommés', /Création du contrat/.test(await r.locator('.circuit li.courant').innerText()) && /FRANCOIS/i.test(await r.locator('.circuit').innerText()));
+  await r.locator('label.case', { hasText: 'manager du poste' }).locator('input').check();
+  await r.getByRole('button', { name: 'Inviter à la rédaction' }).click(); await r.waitForTimeout(1500);
+  await r.getByRole('button', { name: 'Envoyer le lien par e-mail' }).click(); await r.locator('a.lien-infos').waitFor({ timeout: 15000 }).catch(() => {}); await r.reload();
+  const lienInfos = await r.locator('a.lien-infos').getAttribute('href');
+  check('Lien du futur salarié généré et envoyé (courriel simulé)', /^\/embauche\/[a-f0-9]{48}$/.test(lienInfos || '') && /informations à compléter/.test(await r.locator('details.courriel-simule').textContent()));
+  // Futur salarié
+  const anon = await (await browser.newContext()).newPage();
+  await anon.goto(BASE + lienInfos);
+  await anon.fill('input[name=nationalite]', 'Sénégalaise');
+  check('Non française : titre de séjour demandé', (await anon.locator('input[name=titre_sejour][required]').count()) === 1);
+  await anon.setInputFiles('input[name=titre_sejour]', PDF);
+  await anon.fill('input[name=dateNaissance]', '1996-03-14'); await anon.fill('input[name=lieuNaissance]', 'Dakar, Sénégal'); await anon.fill('input[name=nir]', nir());
+  await anon.fill('input[name=telephone]', '06 12 34 56 78'); await anon.fill('input[name=adresse]', '3 rue des Lilas'); await anon.fill('input[name=codePostal]', '78140'); await anon.fill('input[name=ville]', 'Vélizy');
+  await anon.fill('input[name=contactUrgence]', 'M. Diallo, père, 06 00 00 00 00'); await anon.selectOption('select[name=situationFamiliale]', 'Célibataire');
+  await anon.getByRole('button', { name: 'Transmettre mes informations' }).click(); await anon.locator('p.succes').waitFor();
+  check('Futur salarié : informations transmises', true);
+  await r.reload();
+  const infos = await r.locator('#t-infos').locator('..').innerText();
+  check('RH : informations reçues (NIR masqué) et pièce jointe', /Dakar/.test(infos) && /•{8}/.test(infos) && (await r.locator('a.lien-pj', { hasText: 'Titre de séjour' }).count()) === 1);
+  check('Prévisualisation : identité et période d\'essai dans le contrat', /Dakar/.test(await r.locator('.document-contrat').innerText()) && /3 mois/.test(await r.locator('.document-contrat').innerText()));
+  await r.fill('.commentaire-contrat input[name=extrait]', 'période d\'essai de 3 mois'); await r.fill('.commentaire-contrat textarea[name=texte]', 'Prévoir le renouvellement ?');
+  await r.getByRole('button', { name: 'Ajouter le commentaire' }).click(); await r.locator('.document-contrat mark').first().waitFor();
+  check('Commentaire surligné dans le document', /3 mois/.test(await r.locator('.document-contrat mark').first().innerText()));
+  const pdf = await r.request.get(BASE + await r.getByRole('link', { name: 'Télécharger en PDF' }).getAttribute('href'));
+  check('Aperçu téléchargeable en PDF', pdf.ok() && (await pdf.body()).subarray(0, 4).toString() === '%PDF');
+  // Manager invité
+  const m = await connexion(browser, 'Manager');
+  await m.goto(BASE + '/notifications');
+  check('Manager : alerte d\'invitation', /Invitation à rédiger le contrat/.test(await m.locator('main').innerText()));
+  await r.getByRole('button', { name: 'Envoyer en validation RH' }).click(); await r.waitForFunction(() => /Validation RH/.test(document.querySelector('.circuit li.courant')?.textContent || '')); await r.reload();
+  check('En validation : lecture seule (plus de formulaire de modification)', (await r.getByRole('button', { name: 'Enregistrer les modifications' }).count()) === 0);
+  await r.getByRole('button', { name: 'Valider' }).click(); await r.waitForFunction(() => /manager/.test(document.querySelector('.circuit li.courant')?.textContent || ''));
+  await m.goto(url);
+  check('Manager : contrat lisible et commentable à son étape', (await m.locator('.document-contrat').count()) === 1 && (await m.getByRole('button', { name: 'Ajouter le commentaire' }).count()) === 1);
+  await m.fill('input[name=motif]', 'Revoir la date de début'); await m.getByRole('button', { name: 'Rejeter' }).click();
+  await m.waitForFunction(() => /Création du contrat/.test(document.querySelector('.circuit li.courant')?.textContent || ''));
+  await r.reload();
+  check('Rejet : retour en création, motif affiché, RH alertée', /Revoir la date de début/.test(await r.locator('main').innerText()) && (await r.getByRole('button', { name: 'Enregistrer les modifications' }).count()) === 1 && /rejeté/.test(await r.locator('details.courriel-simule').textContent()));
+  await browser.close();
+  const ok = res.filter(Boolean).length;
+  console.log(`${ok}/${res.length} vérifications réussies`);
+  process.exit(ok === res.length ? 0 : 1);
+})().catch((e) => { console.error('Error', e); process.exit(1); });

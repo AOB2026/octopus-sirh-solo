@@ -604,3 +604,42 @@ Migration 0032. Tests : `tests/alertes-lot61.test.ts`, `tests/e2e/lot47.js` (18 
   - **Exporter en PowerPoint** : chiffres clés, contrats, pyramide des âges, effectif et ancienneté par service ;
   - **Exporter en Excel** : liste complète des personnes en poste (identité, poste, service, entreprise, localisation, CSP, manager, contrat, ancienneté, temps de travail, âge, salaires, soldes), via le moteur du Reporting.
 - Réservé aux RH. Chaque export est journalisé. Librairie `pptxgenjs`. Tests : `tests/pptx.test.ts`, `tests/e2e/lot48.js` (7 contrôles).
+
+## Lot 63 : Entrées (postes et circuit du contrat)
+
+**Postes**
+- Onglets : Postes, **Postes à pourvoir** (ouverts sans salarié rattaché), **Créer un poste**, Contrats.
+- Création d'un poste :
+  - la classification se choisit parmi celles de l'entreprise ;
+  - le salaire de référence se saisit en **annuel brut** (conservé en mensuel comme dans le dossier salarié) ;
+  - le manager se choisit dans une liste déroulante, avec une recherche par nom ;
+  - une fiche de poste est facultative.
+- Cliquer sur un code poste ouvre son détail : caractéristiques, **fiche de poste** (un modèle est proposé, modifiable par la RH), **salariés rattachés** et contrats.
+
+**Nouveau contrat**
+- Il reprend les éléments du poste : CSP, classification, service, localisation, manager.
+- Le salaire se saisit en annuel brut.
+- **Période d'essai calculée automatiquement** :
+  - CDI selon la CSP : employé 2 mois, agent de maîtrise 3 mois, cadre 4 mois. Ce sont les valeurs du cahier des charges, à vérifier avec la convention.
+  - CDD : 1 jour par semaine, plafonné à 2 semaines ou à 1 mois (art. L1242-10).
+  - Alternance : 45 jours.
+
+**Étape « Création du contrat »**, avant la validation RH
+- La RH en charge complète les informations et prévisualise le contrat.
+- Elle peut **inviter d'autres RH ou le manager** à la rédaction ; les invités reçoivent une alerte et un courriel.
+- **Lien pour le futur salarié** (30 jours, page publique `/embauche/...`), envoyé par un bouton avec un message proposé et modifiable. Le futur salarié y saisit :
+  - nationalité, avec passeport ou titre de séjour obligatoire s'il n'est pas français ;
+  - date et lieu de naissance, numéro de sécurité sociale (clé contrôlée, masqué à l'affichage) ;
+  - photo, téléphone, adresse, contact d'urgence, situation familiale.
+- Ces informations alimentent le contrat, puis le dossier à la création du profil (informations personnelles et pièces).
+
+**Circuit**
+- Création → validation RH → validation du manager → signature du RRH → signature du salarié → création du profil.
+- Chaque étape affiche le nom des personnes concernées. Le responsable reçoit une **alerte et un courriel**. Il n'y a pas de vrai courriel : chaque envoi est tracé dans le contrat.
+- Une fois envoyé en validation, le contrat est **en lecture seule**. Un **rejet** le renvoie en création, avec le motif affiché.
+
+**Aperçu et commentaires**
+- Aperçu du contrat à l'écran : on **surligne un passage pour le commenter**, et les commentaires restent surlignés et numérotés.
+- **PDF téléchargeable**, avec le filigrane « PROJET » tant que le contrat n'est pas signé.
+
+Migration 0033. Tests : `tests/entree-lot63.test.ts`, `tests/entree.test.ts` (mis à jour), `tests/e2e/lot49.js` (22 contrôles), `tests/e2e/lot38.js` (adapté).

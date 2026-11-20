@@ -12,8 +12,9 @@ async function connexion(browser, profil) {
   const r = await connexion(browser, 'RH');
   await r.locator('.lateral a[href="/entree"]').click(); await r.waitForURL('**/entree');
   check('Référentiel des postes (≥ 100)', /Postes \(1\d\d\)/.test(await r.locator('nav.onglets').innerText()));
+  await r.goto(BASE + '/entree?vue=creer');
   await r.fill('input[name=intitule]', 'Assistant recrutement e2e'); await r.selectOption('select[name=codeService]', 'RH');
-  await r.fill('input[name=niveauClassification]', 'Employé N2'); await r.fill('input[name=salaireReference]', '2050');
+  await r.selectOption('select[name=niveauClassification]', 'Employé N2'); await r.fill('input[name=salaireReference]', '24600');
   await r.selectOption('select[name=idManagerPoste]', '1002');
   await r.getByRole('button', { name: 'Créer le poste' }).click(); await r.locator('p.succes').waitFor();
   const code = (await r.locator('p.succes').innerText()).match(/RH-\d+/)?.[0];
@@ -26,12 +27,13 @@ async function connexion(browser, profil) {
   await r.goto(BASE + '/entree?vue=contrats');
   await r.selectOption('select[name=idPoste]', { label: `${code} · Assistant recrutement e2e` });
   await r.fill('input[name=prenom]', 'Inès'); await r.fill('input[name=nom]', 'Lambert'); await r.fill('input[name=emailPerso]', 'ines.lambert@exemple.fr'); await r.fill('input[name=dateNaissance]', '1997-06-02');
-  await r.fill('input[name=dateDebut]', '2027-01-04'); await r.fill('input[name=salaireBrut]', '1500');
+  await r.fill('input[name=dateDebut]', '2027-01-04'); await r.fill('input[name=salaireAnnuel]', '18000');
   await r.getByRole('button', { name: /Créer le contrat/ }).click(); await r.locator('p.erreur').waitFor();
   check('Contrôle SMIC', /SMIC/.test(await r.locator('p.erreur').innerText()));
-  await r.fill('input[name=salaireBrut]', '2050');
+  await r.fill('input[name=salaireAnnuel]', '24600');
   await r.getByRole('button', { name: /Créer le contrat/ }).click(); await r.waitForURL(/\/entree\/contrats\/\d+/);
   const url = r.url();
+  await r.getByRole('button', { name: 'Envoyer en validation RH' }).click(); await r.waitForFunction(() => /Validation RH/.test(document.querySelector('.circuit li.courant')?.textContent || '')); await r.reload();
   check('Contrat créé : étape « Validation RH »', /Validation RH/.test(await r.locator('.circuit li.courant').innerText()));
   await r.getByRole('button', { name: 'Valider' }).click(); await r.waitForFunction(() => /manager/.test(document.querySelector('.circuit li.courant')?.textContent || '')); await r.reload();
   check('Étape suivante : validation du manager', /Validation du manager/.test(await r.locator('.circuit li.courant').innerText()) && (await r.getByRole('button', { name: 'Valider' }).count()) === 0);

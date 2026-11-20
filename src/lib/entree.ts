@@ -2,11 +2,11 @@
 import { ajouterJours } from "./gta";
 
 export const STATUTS_CONTRAT = {
-  attente_rh: "Validation RH", attente_manager: "Validation du manager", attente_rrh: "Signature du RRH",
+  creation: "Création du contrat", attente_rh: "Validation RH", attente_manager: "Validation du manager", attente_rrh: "Signature du RRH",
   attente_salarie: "Signature électronique du salarié", signe: "Signé par le salarié", profil_cree: "Profil salarié créé", refuse: "Refusé", annule: "Annulé",
 } as const;
 export type StatutContrat = keyof typeof STATUTS_CONTRAT;
-export const CIRCUIT: StatutContrat[] = ["attente_rh", "attente_manager", "attente_rrh", "attente_salarie", "signe", "profil_cree"];
+export const CIRCUIT: StatutContrat[] = ["creation", "attente_rh", "attente_manager", "attente_rrh", "attente_salarie", "signe", "profil_cree"];
 export const etapeSuivante = (s: StatutContrat): StatutContrat | null => { const i = CIRCUIT.indexOf(s); return i >= 0 && i < CIRCUIT.length - 1 ? CIRCUIT[i + 1] : null; };
 export const TYPES_CONTRAT = ["CDI", "CDD", "Alternance", "Stage"] as const;
 export const STATUTS_POSTE = { ouvert: "Ouvert", pourvu: "Pourvu", ferme: "Fermé" } as const;
@@ -20,12 +20,12 @@ export function codeSuivant(service: string, existants: string[]): string {
 
 const mois = (a: string, b: string) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7)) + (Number(b.slice(8)) >= Number(a.slice(8)) ? 0 : -1);
 
-export type SaisieContrat = { prenom: string; nom: string; emailPerso: string; dateNaissance: string; typeContrat: string; dateDebut: string; dateFin: string | null; salaireBrut: number; tauxTemps: number };
+export type SaisieContrat = { prenom: string; nom: string; emailPerso: string; dateNaissance: string | null; typeContrat: string; dateDebut: string; dateFin: string | null; salaireBrut: number; tauxTemps: number };
 /** Contrôles avant création : identité, dates, durée maximale du CDD (18 mois, art. L1242-8-1), salaire au moins égal au SMIC au prorata. */
 export function controlerContrat(c: SaisieContrat, ref: string, smicMensuel: number): string | null {
   if (c.prenom.trim().length < 2 || c.nom.trim().length < 2) return "Prénom et nom obligatoires.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.emailPerso.trim())) return "E-mail personnel invalide : il sert à envoyer le contrat à signer.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.dateNaissance) || mois(c.dateNaissance, ref) < 16 * 12) return "Date de naissance invalide (16 ans minimum).";
+  if (c.dateNaissance && (!/^\d{4}-\d{2}-\d{2}$/.test(c.dateNaissance) || mois(c.dateNaissance, ref) < 16 * 12)) return "Date de naissance invalide (16 ans minimum).";
   if (!(TYPES_CONTRAT as readonly string[]).includes(c.typeContrat)) return "Type de contrat inconnu.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(c.dateDebut) || c.dateDebut < ajouterJours(ref, -7)) return "Date de début invalide (au plus tôt la semaine dernière).";
   if (c.typeContrat === "CDI" && c.dateFin) return "Un CDI n'a pas de date de fin.";
@@ -44,4 +44,81 @@ export function emailPro(prenom: string, nom: string, pris: Set<string>): string
   const n = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
   const base = `${n(prenom)[0] ?? "x"}.${n(nom)}`;
   for (let i = 0; ; i++) { const e = `${base}${i ? i + 1 : ""}@entreprise.fr`; if (!pris.has(e)) return e; }
+}
+
+/* ───────────── Lot 63 ───────────── */
+
+/**
+ * Période d'essai calculée automatiquement.
+ * CDI : selon la CSP (valeurs retenues par le cahier des charges : employé 2 mois, agent de maîtrise 3 mois, cadre 4 mois ; hypothèse à vérifier avec la convention).
+ * CDD : 1 jour par semaine, 2 semaines au plus si le contrat dure 6 mois ou moins, sinon 1 mois (art. L1242-10).
+ * Alternance : 45 jours de formation pratique en entreprise (apprentissage, art. L6222-18). Stage : pas de période d'essai.
+ */
+export function periodeEssai(typeContrat: string, cspPoste: string, debut: string, fin: string | null): string {
+  if (typeContrat === "CDI") return cspPoste === "Cadre" ? "4 mois" : cspPoste === "Agent de maîtrise" ? "3 mois" : "2 mois";
+  if (typeContrat === "Stage") return "Aucune (convention de stage)";
+  if (typeContrat === "Alternance") return "45 jours de formation pratique en entreprise";
+  if (!fin) return "À préciser";
+  const jours = Math.round((Date.parse(fin) - Date.parse(debut)) / 86400000) + 1;
+  if (mois(debut, ajouterJours(fin, 1)) > 6) return "1 mois";
+  const n = Math.min(14, Math.max(1, Math.ceil(jours / 7)));
+  return `${n} jour${n > 1 ? "s" : ""}`;
+}
+
+/** Informations demandées au futur salarié (lien sécurisé). */
+export const CHAMPS_INFOS = [
+  { cle: "nationalite", libelle: "Nationalité" }, { cle: "dateNaissance", libelle: "Date de naissance" }, { cle: "lieuNaissance", libelle: "Lieu de naissance (ville et pays)" },
+  { cle: "nir", libelle: "Numéro de sécurité sociale" }, { cle: "telephone", libelle: "Téléphone" }, { cle: "adresse", libelle: "Adresse (résidence principale)" },
+  { cle: "codePostal", libelle: "Code postal" }, { cle: "ville", libelle: "Ville" }, { cle: "contactUrgence", libelle: "Contact d'urgence (nom, lien, téléphone)" }, { cle: "situationFamiliale", libelle: "Situation familiale" },
+] as const;
+export const SITUATIONS_FAMILIALES = ["Célibataire", "Marié(e)", "Pacsé(e)", "En concubinage", "Divorcé(e)", "Veuf(ve)"];
+
+/** Numéro de sécurité sociale : 13 chiffres + clé de contrôle (97 - n mod 97), Corse 2A/2B prise en compte. */
+export function nirValide(nir: string): boolean {
+  const x = nir.replace(/\s/g, "").toUpperCase();
+  if (!/^[12]\d{4}(\d{2}|2A|2B)\d{6}\d{2}$/.test(x)) return false;
+  const corps = x.slice(0, 13).replace("2A", "19").replace("2B", "18");
+  return 97 - Number(BigInt(corps) % BigInt(97)) === Number(x.slice(13));
+}
+export const nirMasque = (nir: string) => { const x = nir.replace(/\s/g, ""); return x.length >= 15 ? `${x.slice(0, 5)} ${"•".repeat(8)} ${x.slice(13)}` : "—"; };
+
+/** Contrôle des informations saisies par le futur salarié. */
+export function controlerInfos(i: Record<string, string>, ref: string, francais: boolean, aPiece: boolean): string | null {
+  if (!i.nationalite?.trim()) return "Indiquez votre nationalité.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(i.dateNaissance ?? "") || mois(i.dateNaissance, ref) < 16 * 12) return "Date de naissance invalide.";
+  if ((i.lieuNaissance ?? "").trim().length < 2) return "Indiquez votre lieu de naissance.";
+  if (!nirValide(i.nir ?? "")) return "Numéro de sécurité sociale invalide (15 caractères, clé comprise).";
+  if (!/^[+0-9 ().-]{8,20}$/.test(i.telephone ?? "")) return "Téléphone invalide.";
+  if ((i.adresse ?? "").trim().length < 5 || !/^\d{5}$/.test(i.codePostal ?? "") || (i.ville ?? "").trim().length < 2) return "Adresse complète obligatoire (adresse, code postal à 5 chiffres, ville).";
+  if ((i.contactUrgence ?? "").trim().length < 5) return "Indiquez un contact d'urgence.";
+  if (!SITUATIONS_FAMILIALES.includes(i.situationFamiliale ?? "")) return "Choisissez votre situation familiale.";
+  if (!francais && !aPiece) return "Joignez votre passeport ou votre titre de séjour (nationalité autre que française).";
+  return null;
+}
+
+type C = { prenom: string; nom: string; typeContrat: string; dateDebut: string; dateFin: string | null; dateNaissance: string | null; salaireBrut: string; tauxTemps: string; periodeEssai: string | null; infosSalarie: Record<string, string> | null };
+type P = { code: string; intitule: string; codeService: string; etablissement: string; niveauClassification: string; csp: string; managerNom?: string };
+const fr = (d: string | null | undefined) => (d ? d.split("-").reverse().join("/") : "…");
+const euros = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Texte du contrat (aperçu à l'écran, commentaires surlignés et PDF) : une seule source. */
+export function articlesContrat(c: C, p: P, e: { nom: string; adresse: string }): { titre: string; preambule: string; articles: { titre: string; texte: string }[] } {
+  const i = c.infosSalarie ?? {};
+  const titre = c.typeContrat === "CDI" ? "CONTRAT DE TRAVAIL À DURÉE INDÉTERMINÉE" : c.typeContrat === "Alternance" ? "CONTRAT DE TRAVAIL À DURÉE DÉTERMINÉE (ALTERNANCE)" : c.typeContrat === "Stage" ? "CONVENTION DE STAGE" : "CONTRAT DE TRAVAIL À DURÉE DÉTERMINÉE";
+  const identite = [`né(e) le ${fr(i.dateNaissance || c.dateNaissance)}`, i.lieuNaissance && `à ${i.lieuNaissance}`, i.nationalite && `de nationalité ${i.nationalite.toLowerCase()}`,
+    i.adresse && `demeurant ${i.adresse}, ${i.codePostal ?? ""} ${i.ville ?? ""}`.trim(), i.nir && `immatriculé(e) à la sécurité sociale sous le numéro ${nirMasque(i.nir)}`].filter(Boolean).join(", ");
+  const mensuel = Number(c.salaireBrut), temps = Math.round(Number(c.tauxTemps) * 100);
+  return {
+    titre,
+    preambule: `Entre ${e.nom}, ${e.adresse}, représentée par son responsable des ressources humaines, d'une part, et ${c.prenom} ${c.nom}, ${identite}, d'autre part, il est convenu ce qui suit.`,
+    articles: [
+      { titre: "Article 1 - Engagement", texte: `${c.prenom} ${c.nom} est engagé(e) à compter du ${fr(c.dateDebut)}${c.dateFin ? ` jusqu'au ${fr(c.dateFin)}` : ""}, en qualité de ${p.intitule} (poste ${p.code}), au sein du service ${p.codeService}, établissement ${p.etablissement}${p.managerNom ? `, sous la responsabilité de ${p.managerNom}` : ""}.` },
+      { titre: "Article 2 - Classification", texte: `Le salarié relève de la classification ${p.niveauClassification} (${p.csp}) de la convention collective nationale du commerce de détail et de gros à prédominance alimentaire (IDCC 2216).` },
+      { titre: "Article 3 - Période d'essai", texte: c.typeContrat === "Stage" ? "Sans objet." : `Le contrat ne deviendra définitif qu'à l'issue d'une période d'essai de ${c.periodeEssai ?? "durée conventionnelle"}${c.typeContrat === "CDI" ? ", renouvelable une fois dans les conditions prévues par la convention collective" : " (art. L1242-10 du Code du travail)"}. Pendant cette période, chacune des parties peut rompre le contrat en respectant le délai de prévenance légal.` },
+      { titre: "Article 4 - Durée du travail", texte: `La durée du travail est de ${temps} % de la durée légale (35 heures par semaine${temps < 100 ? ", temps partiel" : ""}), selon le cycle horaire en vigueur dans l'établissement.` },
+      { titre: "Article 5 - Rémunération", texte: `La rémunération annuelle brute est fixée à ${euros(mensuel * 12)} euros, soit ${euros(mensuel)} euros bruts par mois, versés en fin de mois.` },
+      { titre: "Article 6 - Lieu de travail", texte: `Le salarié exerce ses fonctions à l'établissement ${p.etablissement}. Ce lieu pourra évoluer au sein de la même zone géographique.` },
+      { titre: "Article 7 - Dispositions diverses", texte: "Le salarié s'engage à respecter le règlement intérieur, dont il a reçu un exemplaire, ainsi que les consignes de sécurité. Il bénéficie de la mutuelle et de la prévoyance d'entreprise." },
+    ],
+  };
 }
