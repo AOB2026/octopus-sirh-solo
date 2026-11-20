@@ -1009,3 +1009,18 @@ export const entretiensRdv = pgTable("entretiens_rdv", {
   finaliseLe: timestamp("finalise_le", { withTimezone: true }),
   closLe: timestamp("clos_le", { withTimezone: true }),
 });
+
+/** Lot 59 : rapports personnalisés (module Reporting). */
+export const rapports = pgTable("rapports", {
+  id: serial("id").primaryKey(),
+  titre: text("titre").notNull(),
+  description: text("description").notNull().default(""),
+  idProprietaire: integer("id_proprietaire").notNull().references(() => utilisateurs.id),
+  definition: jsonb("definition").$type<{ colonnes: string[]; filtres: Record<string, string>; population: string }>().notNull(),
+  partageUtilisateurs: jsonb("partage_utilisateurs").$type<number[]>().notNull().default([]),
+  partageServices: jsonb("partage_services").$type<string[]>().notNull().default([]),
+  idOrigine: integer("id_origine"),
+  derniereGeneration: timestamp("derniere_generation", { withTimezone: true }),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
+});

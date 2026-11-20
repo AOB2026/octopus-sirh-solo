@@ -580,3 +580,15 @@ pre.transcription { white-space: pre-wrap; max-height: 16rem; overflow: auto; fo
 .arret-captation button[type=submit] { background: var(--erreur); border-color: var(--erreur); color: #fff; }
 .compte-rendu h3 { margin: .8rem 0 .2rem; font-size: 1rem; }
 .mentions { padding-left: 1.1rem; }
+/* Lot 59 : reporting */
+.liste-filtrable { border: 1px solid var(--bord); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+.liste-filtrable .recherche-liste { width: 100%; max-width: 32rem; margin: 4px 0 8px; }
+.groupe-liste { margin: 4px 0; } .groupe-liste summary { font-weight: 600; cursor: pointer; padding: 4px 0; }
+.groupe-liste .bouton-lien { margin: 0 0 4px; font-size: .85rem; }
+.cases-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 2px 14px; }
+.cases-grille .case[hidden] { display: none; }
+.grille-filtres { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 10px 16px; align-items: end; }
+.grille-filtres label { display: flex; flex-direction: column; gap: 4px; }
+.grille-filtres select, .grille-filtres input { width: 100%; }
+table.apercu-rapport td, table.apercu-rapport th { white-space: nowrap; }
+table.large { width: 100%; }

@@ -1,0 +1,58 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import * as schema from "../src/db/schema";
+import { importerCollaborateurs } from "../src/lib/import-db";
+import { besoinPeriode, dansPopulation, joursDansPeriode, lireDefinition, lireParametres, versRecherche } from "../src/lib/reporting";
+import { creerRapport, executer, exporterExcel, lireRapport, mesRapports, modifierRapport, supprimerRapport } from "../src/lib/reporting-db";
+import type { Db } from "../src/db/connect";
+
+test("définition, période et population", () => {
+  const d = lireDefinition(new URLSearchParams("c=nom&c=inconnue&c=matricule&f_service=LOG&population=sortis"));
+  assert.deepEqual(d.colonnes, ["matricule", "nom"], "ordre du catalogue, colonnes inconnues ignorées");
+  assert.equal(d.filtres.service, "LOG"); assert.ok(besoinPeriode(d));
+  assert.ok(!besoinPeriode({ colonnes: ["nom"], filtres: {}, population: "a_date" }));
+  assert.ok(besoinPeriode({ colonnes: ["jours_cp"], filtres: {}, population: "a_date" }));
+  assert.deepEqual(lireDefinition(new URLSearchParams(versRecherche(d))), d, "aller-retour par l'URL");
+  const p = lireParametres(new URLSearchParams("debut=2026-06-30&fin=2026-01-01"), "2026-11-20");
+  assert.equal(p.debut, "2026-01-01"); assert.equal(p.date, "2026-11-20");
+  const x = { id: 1, embauche: "2020-01-01", sortie: "2026-03-31" };
+  assert.ok(!dansPopulation(x, "a_date", { date: "2026-11-20", debut: "", fin: "" }));
+  assert.ok(dansPopulation(x, "sortis", { date: "", debut: "2026-01-01", fin: "2026-06-30" }));
+  assert.equal(joursDansPeriode({ dateDebut: "2026-01-29", dateFin: "2026-02-03", jours: 4 }, "2026-02-01", "2026-02-28"), 2);
+});
+
+test("exécution selon les droits, enregistrement, partage, duplication, export", async () => {
+  const db = drizzle(new PGlite(), { schema }) as unknown as Db;
+  await migrate(db as never, { migrationsFolder: "./drizzle" });
+  await importerCollaborateurs(db, new Uint8Array(readFileSync("data/collaborateurs.csv")), "c.csv", { motDePasseInitial: "x" });
+  const us = await db.select().from(schema.utilisateurs);
+  const rhU = us.find((u) => u.role === "RH_ADMIN")!, mgU = us.find((u) => u.role === "MANAGER")!, colU = us.find((u) => u.role === "COLLABORATEUR")!;
+  const A = (u: typeof rhU) => ({ idUtilisateur: u.id, idCollaborateur: u.idCollaborateur, role: u.role as "RH_ADMIN" });
+  const rh = A(rhU), mg = A(mgU), col = A(colU);
+  const def = { colonnes: ["matricule", "nom", "service", "salaire_annuel", "anciennete"], filtres: {}, population: "a_date" as const };
+  const p = { date: "2026-11-20", debut: "2026-01-01", fin: "2026-11-20" };
+  const r1 = await executer(db, rh, def, p);
+  assert.ok(r1.total > 80); assert.ok(typeof r1.lignes[0].salaire_annuel === "number");
+  const r2 = await executer(db, mg, def, p);
+  assert.ok(r2.total > 0 && r2.total < 20, "manager : son équipe");
+  assert.ok(r2.colonnes.find((c) => c.cle === "salaire_annuel")!.masquee && r2.lignes.every((l) => l.salaire_annuel === null), "salaire masqué au manager");
+  assert.equal((await executer(db, col, def, p)).total, 0, "collaborateur sans accès");
+  const filtre = await executer(db, rh, { ...def, filtres: { service: "LOG" } }, p);
+  assert.ok(filtre.lignes.every((l) => l.service === "LOG") && filtre.total > 0);
+  const c = await creerRapport(db, rh, { titre: "Effectif logistique", definition: { ...def, filtres: { service: "LOG" } }, partageUtilisateurs: [mgU.id], partageServices: [] });
+  assert.ok(c.ok); const id = c.ok ? c.id : 0;
+  assert.equal((await creerRapport(db, rh, { titre: "", definition: def, partageUtilisateurs: [], partageServices: [] })).ok, false);
+  assert.equal((await mesRapports(db, mg)).partages.length, 1, "partagé avec le manager");
+  assert.ok(await lireRapport(db, mg, id)); assert.equal(await lireRapport(db, col, id), null);
+  assert.equal((await modifierRapport(db, mg, id, { titre: "x", definition: def, partageUtilisateurs: [], partageServices: [] })).ok, false, "seul l'auteur modifie");
+  const dup = await creerRapport(db, mg, { titre: "Copie", definition: def, partageUtilisateurs: [], partageServices: [] }, id);
+  assert.ok(dup.ok); assert.equal((await mesRapports(db, mg)).miens.length, 1);
+  const x = await exporterExcel(db, mg, def, p, "Copie", dup.ok ? dup.id : undefined);
+  assert.ok(x && Buffer.from(x).subarray(0, 2).toString() === "PK");
+  assert.ok(await supprimerRapport(db, rh, id)); assert.equal(await supprimerRapport(db, mg, id), false);
+  assert.equal(await exporterExcel(db, col, def, p, "x"), null);
+});

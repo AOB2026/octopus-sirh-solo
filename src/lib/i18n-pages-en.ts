@@ -116,6 +116,10 @@ export const PAGES_EN: Record<string, string> = {
   "Quels sont mes horaires cette semaine ?": "What are my hours this week?", "Ai-je fait des heures supplémentaires ce mois-ci ?": "Did I work overtime this month?", "Combien de jours pour un mariage ?": "How many days off for a wedding?", "La pause est-elle payée ?": "Is the break paid?",
   "Qu'est-ce que la prime annuelle ?": "What is the annual bonus?", "Quand est ma prochaine visite médicale ?": "When is my next medical check-up?",
 
+  // ── Reporting (lot 59)
+  "Mes rapports": "My reports", "Créer un nouveau rapport": "Create a new report", "Partagés avec moi": "Shared with me", "1. Colonnes du rapport": "1. Report columns", "2. Population et filtres": "2. Population and filters", "3. Date ou période des données": "3. Data date or period", "4. Enregistrer le rapport": "4. Save the report",
+  "Prévisualiser": "Preview", "Enregistrer le rapport": "Save report", "Enregistrer les modifications": "Save changes", "Enregistrer comme nouveau rapport": "Save as a new report", "Supprimer le rapport": "Delete report", "Régénérer": "Regenerate", "Dupliquer": "Duplicate", "Dupliquer ce rapport": "Duplicate this report",
+  "Titre du rapport": "Report title", "Description (facultatif)": "Description (optional)", "Informations à afficher": "Information to display", "Aperçu": "Preview", "Données au": "Data as at", "Période du": "Period from", "Population": "Population", "Tout cocher": "Select all", "Tout décocher": "Clear all", "Privé": "Private", "Dernier export": "Last export",
   // ── Entretien (lot 58)
   "Entretien et compte-rendu": "Meeting and minutes", "Enregistrement et compte-rendu": "Recording and minutes", "Proposer l'enregistrement": "Propose recording", "Demander l'accord des participants": "Ask participants for consent",
   "Accords à l'enregistrement et à la retranscription": "Consent to recording and transcription", "Horodatage": "Timestamp", "Accepte": "Accepts", "Refuse": "Refuses",

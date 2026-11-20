@@ -528,3 +528,21 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
 - **Prise de connaissance** : après finalisation, chaque personne présente est notifiée et confirme sa lecture (horodatée, avec un commentaire facultatif ajouté au compte-rendu). Quand tout le monde l'a fait, le **PDF est versé dans le dossier** de chaque participant (catégorie « Entretien »), et la transcription brute est effacée. Le salarié peut l'ouvrir, le télécharger et l'imprimer.
 - Limite : pour un rendez-vous « un par personne » avec plusieurs invités, l'enregistrement est refusé (un entretien = un rendez-vous).
 - Base : table `entretiens_rdv` (migration 0029). Tests : `tests/entretien.test.ts`, `tests/e2e/lot44.js` (15 contrôles).
+
+## Lot 59 : module Reporting
+
+- Menu **Pilotage > Reporting** (RH et managers), deux onglets : **Mes rapports** et **Créer un nouveau rapport**.
+- **Colonnes** : 54 informations, groupées et cherchables : identité, poste et organisation (service, entreprise, localisation, CSP, manager), contrat, rémunération, temps et congés, informations personnelles, formation, carrière et entretiens, santé et sécurité.
+- **Filtres de population** : présents à une date, présents sur une période, entrées, sorties ou tous ; puis service, entreprise, localisation, CSP, type de contrat, manager et recherche libre.
+- **Boutons** :
+  - **Prévisualiser** : affiche les 10 premières lignes et le total.
+  - **Exporter en Excel** : tableau filtrable, plus un onglet qui rappelle les paramètres.
+  - **Enregistrer** : titre, description et partage avec des personnes ou des services.
+- **Rapports enregistrés** :
+  - à la régénération, les filtres sont repris et restent modifiables, avec une date ou une période selon les colonnes choisies ;
+  - **Dupliquer** crée une copie modifiable, qui s'enregistre comme nouveau rapport ;
+  - seul l'auteur peut modifier ou supprimer un rapport.
+- **Droits et partage** :
+  - chaque personne génère un rapport avec ses propres droits : un manager ne voit que son équipe, jamais les colonnes réservées aux RH (salaire, données personnelles, potentiel) ;
+  - le partage est possible avec les RH et les managers, qui reçoivent une notification.
+- Table `rapports` (migration 0030). Tests : `tests/reporting.test.ts`, `tests/e2e/lot45.js` (18 contrôles).

@@ -60,6 +60,7 @@ function menu(role: Role): Groupe[] {
       { href: "/alertes", libelle: "Alertes", icone: "alertes", roles: ["MANAGER", "RH_ADMIN"], pastille: true },
       { href: "/pilotage", libelle: "Tableau de bord", icone: "effectifs", roles: ["RH_ADMIN"] },
       { href: "/effectifs", libelle: "Effectifs", icone: "effectifs", roles: ["RH_ADMIN"] },
+      { href: "/reporting", libelle: "Reporting", icone: "effectifs", roles: ["MANAGER", "RH_ADMIN"] },
       { href: "/entree", libelle: "Entrées", icone: "recrutement", roles: ["RH_ADMIN", "MANAGER"] },
       { href: "/sorties", libelle: "Sorties", icone: "sortie", roles: ["RH_ADMIN"] },
       { href: "/visites", libelle: "Visites médicales", icone: "visites", roles: ["RH_ADMIN"] },
