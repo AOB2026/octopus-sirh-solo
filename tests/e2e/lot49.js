@@ -22,8 +22,8 @@ async function connexion(browser, profil) {
   check('Salaire de référence en annuel brut', /Annuel brut/i.test(await r.locator('input[name=salaireReference]').getAttribute('placeholder')));
   await r.fill('input[name=intitule]', 'Gestionnaire paie e2e'); await r.selectOption('select[name=codeService]', 'RH'); await r.selectOption('select[name=niveauClassification]', 'TAM N2');
   await r.fill('input[name=salaireReference]', '33000');
-  await r.locator('.select-recherche input').fill('franc');
-  check('Manager : recherche par nom', /FRANCOIS/i.test(await r.locator('select[name=idManagerPoste] option:checked').innerText()));
+  await r.locator('.select-recherche input').fill('francois adrien');
+  check('Manager : recherche par nom', /FRANCOIS Adrien/i.test(await r.locator('select[name=idManagerPoste] option:checked').innerText()));
   await r.getByRole('button', { name: 'Créer le poste' }).click(); await r.locator('p.succes').waitFor();
   const code = (await r.locator('p.succes').innerText()).match(/RH-\d+/)?.[0];
   await r.goto(BASE + '/entree?q=' + code);
