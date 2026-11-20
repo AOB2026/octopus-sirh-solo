@@ -233,7 +233,7 @@ export async function matrice(db: Db, a: Acteur, o: OptionsMatrice, aujourdhui: 
   if (o.jours?.length) dates = dates.filter((d) => o.jours!.includes(((new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7) + 1));
   const calc = await calculerTemps(db, sal.map((c) => c.idCollaborateur), o.debut, o.fin, aujourdhui);
   const abs = sal.length ? await db.select().from(demandesAbsence).where(and(inArray(demandesAbsence.idCollaborateur, sal.map((c) => c.idCollaborateur)), inArray(demandesAbsence.statut, ["validee", "soumise"]), lte(demandesAbsence.dateDebut, o.fin), gte(demandesAbsence.dateFin, o.debut))) : [];
-  const COURT: Record<string, string> = { CP: "CP", RTT: "RTT", Maladie: "MAL", "Absence non rémunérée": "ANR", Autre: "AUT" };
+  const COURT: Record<string, string> = { CP: "CP", RTT: "RTT", Maladie: "MAL", "Absence non rémunérée": "ANR", Autre: "AUT", "Congé Compte Épargne Temps": "CET", "Congé Événement familial": "EVF", "Activité syndicale": "SYN" };
   const lignes: LigneMatrice[] = [];
   for (const c of sal) {
     const d = calc.get(c.idCollaborateur); if (!d) continue;

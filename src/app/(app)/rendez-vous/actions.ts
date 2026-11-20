@@ -16,7 +16,9 @@ async function apres(s: Awaited<ReturnType<typeof exigerSession>>, id: number) {
 export async function creerRdvAction(_: Etat, f: FormData): Promise<Etat> {
   const s = await exigerSession(), db = await getDb();
   const r = await creerRdv(db, acteur(s), { titre: txt(f, "titre"), type: txt(f, "type"), modalite: txt(f, "modalite"), lieu: txt(f, "lieu"), lienVisio: txt(f, "lienVisio"), dureeMin: Number(txt(f, "duree")), mode: txt(f, "mode"), message: txt(f, "message"),
-    participants: f.getAll("participants").map(Number).filter(Number.isInteger), creneaux: creneauxDe(f) });
+    participants: f.getAll("participants").map(Number).filter(Number.isInteger), creneaux: creneauxDe(f),
+    liens: f.getAll("lienUrl").map((u, i) => ({ url: String(u), libelle: String(f.getAll("lienLibelle")[i] ?? "") })),
+    fichiers: await Promise.all(f.getAll("fichiers").filter((x): x is File => typeof x === "object" && x.size > 0).map(async (x) => ({ nom: x.name, contenu: Buffer.from(await x.arrayBuffer()) }))) });
   if (!r.ok) return { erreur: r.erreur };
   revalidatePath("/rendez-vous"); redirect(`/rendez-vous/${r.id}`);
 }

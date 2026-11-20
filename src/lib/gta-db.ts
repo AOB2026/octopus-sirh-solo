@@ -1,9 +1,10 @@
 import { and, eq, gte, inArray, lte, sql, desc, ne, avg, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { collaborateurs, demandesAbsence, mouvementsSolde, journalAudit } from "@/db/schema";
+import { collaborateurs, demandesAbsence, documents, mouvementsSolde, journalAudit } from "@/db/schema";
 import { lireDate } from "./import-csv";
 import { notifier, utilisateursDeCollaborateurs, utilisateursRH } from "./notifications-db";
-import { TYPES_ABSENCE, TYPES_AVEC_SOLDE, chevauche, compterJoursOuvres, ajouterJours, frDate, joursOuvresDansBornes, moisDe, semaineDe, type TypeAbsence } from "./gta";
+import { SOUS_TYPES_ABSENCE, libelleAbsence, TYPES_ABSENCE, TYPES_AVEC_SOLDE, chevauche, compterJoursOuvres, ajouterJours, frDate, joursOuvresDansBornes, moisDe, semaineDe, type TypeAbsence } from "./gta";
+import { TAILLE_MAX_OCTETS, typeReel } from "./adp-db";
 
 export type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
 const echec = (erreur: string): { ok: false; erreur: string } => ({ ok: false, erreur });
@@ -20,8 +21,20 @@ export async function joursEnAttente(db: Db, idCollaborateur: number, type: "CP"
 
 export async function soumettreDemande(db: Db, d: {
   idCollaborateur: number; type: string; dateDebut: string; dateFin: string; commentaire?: string; idUtilisateur?: number; saisiePar?: number;
+  sousType?: string; justificatif?: { nom: string; contenu: Buffer } | null;
 }): Promise<Resultat<{ id: number; jours: number }>> {
   if (!(TYPES_ABSENCE as readonly string[]).includes(d.type)) return echec("Type d'absence inconnu.");
+  const sousTypes = SOUS_TYPES_ABSENCE[d.type];
+  const sousType = sousTypes ? (d.sousType ?? "").trim() : "";
+  if (sousTypes && !sousTypes.includes(sousType)) return echec(`Précisez le motif (${d.type}).`);
+  let justif: { nomFichier: string; typeMime: string; contenu: Buffer } | null = null;
+  if (d.justificatif && d.justificatif.contenu.length) {
+    if (d.justificatif.contenu.length > TAILLE_MAX_OCTETS) return echec("La pièce justificative dépasse 5 Mo.");
+    const t = typeReel(d.justificatif.contenu);
+    if (!t) return echec("Pièce justificative : PDF, PNG, JPEG ou Word (.docx) uniquement.");
+    const base = d.justificatif.nom.replace(/[\\/\r\n"]/g, "_").replace(/\.[^.]*$/, "").slice(0, 100) || "justificatif";
+    justif = { nomFichier: `${base}.${t.ext}`, typeMime: t.mime, contenu: d.justificatif.contenu };
+  }
   const debut = lireDate(d.dateDebut), fin = lireDate(d.dateFin);
   if (!debut || !fin) return echec("Les dates saisies ne sont pas valides.");
   if (fin < debut) return echec("La date de fin doit être postérieure ou égale à la date de début.");
@@ -48,16 +61,22 @@ export async function soumettreDemande(db: Db, d: {
     if (jours > dispo) return echec(`Solde insuffisant : ${dispo} j de ${type} disponible${dispo > 1 ? "s" : ""} (solde ${solde} j, dont ${attente} j déjà demandés en attente), ${jours} j demandés.`);
   }
 
+  let idJustificatif: number | null = null;
+  if (justif) {
+    const [doc] = await db.insert(documents).values({ idCollaborateur: d.idCollaborateur, categorie: type === "Maladie" ? "Justificatif médical" : "Justificatif d'absence", nomFichier: justif.nomFichier, typeMime: justif.typeMime,
+      tailleOctets: justif.contenu.length, contenu: justif.contenu, dateDocument: debut, idDeposant: d.idUtilisateur ?? null }).returning({ id: documents.id });
+    idJustificatif = doc.id;
+  }
   const [cree] = await db.insert(demandesAbsence).values({
     idCollaborateur: d.idCollaborateur, type, dateDebut: debut, dateFin: fin, jours: String(jours),
-    commentaire: d.commentaire?.trim() || null, saisiePar: d.saisiePar ?? null,
+    commentaire: d.commentaire?.trim() || null, saisiePar: d.saisiePar ?? null, sousType: sousType || null, idJustificatif,
   }).returning({ id: demandesAbsence.id });
   await db.insert(journalAudit).values({ idUtilisateur: d.idUtilisateur ?? null, action: "absence_soumise", objet: String(cree.id), detail: { type, debut, fin, jours }, parSubstitutionDe: d.saisiePar ? d.idCollaborateur : null });
   // Notification : le manager (ou, à défaut, les RH) voit apparaître la demande à traiter ; le collaborateur est prévenu d'une saisie par substitution.
   const [qui] = await db.select({ prenom: collaborateurs.prenom, nom: collaborateurs.nom, idManager: collaborateurs.idManager }).from(collaborateurs).where(eq(collaborateurs.idCollaborateur, d.idCollaborateur));
   if (qui) {
     const destinataires = qui.idManager !== null ? await utilisateursDeCollaborateurs(db, [qui.idManager]) : await utilisateursRH(db);
-    await notifier(db, destinataires, { titre: `Demande d'absence à traiter : ${qui.prenom} ${qui.nom}`, message: `${type} du ${frDate(debut)} au ${frDate(fin)} (${jours} j ouvré${jours > 1 ? "s" : ""})`, lien: "/equipe" });
+    await notifier(db, destinataires, { titre: `Demande d'absence à traiter : ${qui.prenom} ${qui.nom}`, message: `${type === "Maladie" ? "Absence" : libelleAbsence(type, sousType)} du ${frDate(debut)} au ${frDate(fin)} (${jours} j ouvré${jours > 1 ? "s" : ""})${justif ? " · justificatif joint" : ""}`, lien: "/equipe" });
     if (d.saisiePar) await notifier(db, await utilisateursDeCollaborateurs(db, [d.idCollaborateur]), { titre: "Une absence a été saisie pour vous par les RH", message: `${type} du ${frDate(debut)} au ${frDate(fin)}`, lien: "/absences" });
   }
   return { ok: true, id: cree.id, jours };
@@ -168,8 +187,30 @@ export async function tableauDeBord(db: Db, portee: SQL | undefined, dateRef: st
 }
 
 /** L'administrateur RH saisit une demande à la place d'un collaborateur (« réalisé par substitution »). Tracé dans la demande et le journal d'audit. */
-export async function soumettreParSubstitution(db: Db, a: Acteur, d: { idCollaborateur: number; type: string; dateDebut: string; dateFin: string; commentaire?: string }): Promise<Resultat<{ id: number; jours: number }>> {
+export async function soumettreParSubstitution(db: Db, a: Acteur, d: { idCollaborateur: number; type: string; dateDebut: string; dateFin: string; commentaire?: string; sousType?: string; justificatif?: { nom: string; contenu: Buffer } | null }): Promise<Resultat<{ id: number; jours: number }>> {
   if (a.role !== "RH_ADMIN") return echec("Seuls les RH peuvent saisir une demande pour un collaborateur.");
   if (a.idCollaborateur === d.idCollaborateur) return echec("Pour vos propres absences, utilisez « Mes absences ».");
   return soumettreDemande(db, { ...d, idUtilisateur: a.idUtilisateur, saisiePar: a.idUtilisateur });
+}
+
+/* ───────────── Lot 60 : liste filtrable des demandes (Absences de l'entreprise / de mon équipe) ───────────── */
+export type FiltresDemandes = { q?: string; service?: string; statut?: string; type?: string; envoiDu?: string; envoiAu?: string; du?: string; au?: string; tri?: string; sens?: string; page?: number };
+export const TRIS_DEMANDES = { envoi: "Date d'envoi", collaborateur: "Collaborateur", service: "Service", debut: "Début de l'absence" } as const;
+export async function listerDemandes(db: Db, portee: SQL | undefined, f: FiltresDemandes, parPage = 15) {
+  const equipe = await db.select({ id: collaborateurs.idCollaborateur, nom: collaborateurs.nom, prenom: collaborateurs.prenom, service: collaborateurs.codeService }).from(collaborateurs).where(portee);
+  const parId = new Map(equipe.map((e) => [e.id, e]));
+  if (!equipe.length) return { lignes: [], total: 0, pages: 1, page: 1, services: [] as string[] };
+  const d = lireDate(f.du ?? ""), a = lireDate(f.au ?? ""), ed = lireDate(f.envoiDu ?? ""), ea = lireDate(f.envoiAu ?? "");
+  const brut = await db.select().from(demandesAbsence).where(and(inArray(demandesAbsence.idCollaborateur, equipe.map((e) => e.id)),
+    f.statut ? eq(demandesAbsence.statut, f.statut) : undefined, f.type ? eq(demandesAbsence.type, f.type) : undefined,
+    a ? lte(demandesAbsence.dateDebut, a) : undefined, d ? gte(demandesAbsence.dateFin, d) : undefined,
+    ed ? sql`${demandesAbsence.creeLe} >= ${`${ed}T00:00:00+01:00`}` : undefined, ea ? sql`${demandesAbsence.creeLe} < ${`${ajouterJours(ea, 1)}T00:00:00+01:00`}` : undefined));
+  const q = (f.q ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  let lignes = brut.map((x) => ({ ...x, personne: parId.get(x.idCollaborateur)! }))
+    .filter((x) => (!f.service || x.personne.service === f.service) && (!q || `${x.personne.prenom} ${x.personne.nom}`.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(q)));
+  const s = f.sens === "asc" ? 1 : -1;
+  const cle = (x: (typeof lignes)[number]) => f.tri === "collaborateur" ? `${x.personne.nom} ${x.personne.prenom}` : f.tri === "service" ? `${x.personne.service} ${x.personne.nom}` : f.tri === "debut" ? x.dateDebut : x.creeLe.toISOString();
+  lignes = lignes.sort((x, y) => cle(x).localeCompare(cle(y), "fr") * s);
+  const pages = Math.max(1, Math.ceil(lignes.length / parPage)), page = Math.min(Math.max(1, f.page ?? 1), pages);
+  return { lignes: lignes.slice((page - 1) * parPage, page * parPage), total: lignes.length, pages, page, services: [...new Set(equipe.map((e) => e.service))].sort() };
 }

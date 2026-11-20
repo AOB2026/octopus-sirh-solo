@@ -1,6 +1,26 @@
 /** Règles de calcul de la GTA : jours fériés, jours ouvrés, semaines et mois. Fonctions pures. */
 
-export const TYPES_ABSENCE = ["CP", "RTT", "Maladie", "Absence non rémunérée", "Autre"] as const;
+export const TYPES_ABSENCE = ["CP", "RTT", "Congé Compte Épargne Temps", "Maladie", "Congé Événement familial", "Activité syndicale", "Absence non rémunérée", "Autre"] as const;
+/** Lot 60 : précisions demandées pour certains types, et pièces justificatives obligatoires. */
+export const SOUS_TYPES_ABSENCE: Record<string, readonly string[]> = {
+  "Congé Événement familial": ["Mariage / PACS", "Mariage d'un enfant", "Décès d'un proche", "Déménagement", "Naissance", "Adoption", "Maternité", "Paternité / accueil de l'enfant", "Enfant malade", "Solidarité familiale", "Autre"],
+  "Activité syndicale": ["Heures de délégation", "Formation syndicale", "Exercice d'un mandat syndical"],
+};
+export const JUSTIFICATIF_REQUIS: readonly string[] = ["Maladie", "Congé Événement familial"];
+export const libelleAbsence = (type: string, sousType?: string | null) => (sousType ? `${type} : ${sousType}` : type);
+/** Les absences de démonstration portent un marqueur technique « [démo] » : on l'affiche sous forme d'un commentaire d'exemple. */
+const EXEMPLES: Record<string, string[]> = {
+  CP: ["Vacances en famille", "Pont du week-end", "Congés d'été", "Voyage prévu de longue date"], RTT: ["Récupération après l'inventaire", "Rendez-vous personnel", "Journée de repos"],
+  Maladie: ["Arrêt de travail transmis", "Prolongation d'arrêt"], Autre: ["Déménagement", "Rendez-vous administratif", "Journée enfant malade"],
+};
+export function commentaireAffiche(c: string | null | undefined, type: string, id: number): string {
+  if (!c) return "";
+  if (!c.startsWith("[démo]")) return c;
+  const reste = c.slice(6).trim();
+  if (reste && reste !== "données fictives") return reste;
+  const l = EXEMPLES[type] ?? EXEMPLES.Autre;
+  return l[id % l.length];
+}
 export type TypeAbsence = (typeof TYPES_ABSENCE)[number];
 export const TYPES_AVEC_SOLDE: TypeAbsence[] = ["CP", "RTT"];
 export const STATUTS = ["soumise", "validee", "refusee", "annulee"] as const;

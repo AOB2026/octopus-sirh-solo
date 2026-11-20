@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { exigerSession } from "@/lib/session";
-import { lireRdv, suggestions } from "@/lib/rdv-db";
+import { fichiersRdv, lireRdv, suggestions } from "@/lib/rdv-db";
 import { MODALITES, STATUTS_PARTICIPANT, STATUTS_RDV, TYPES_RDV, heureParis, libelleCreneau, versHeureParis } from "@/lib/rdv";
 import { FormulaireAction } from "@/components/formulaire-action";
 import { ChoixCreneaux } from "../creneaux";
@@ -26,13 +26,23 @@ export default async function DetailRdv({ params }: { params: Promise<{ id: stri
   const retenu = rdv.idCreneauRetenu ? l.creneaux.find((c) => c.id === rdv.idCreneauRetenu) : null;
   const confirmePourMoi = (moi?.p.statut === "confirme") || (l.estOrganisateur && rdv.statut === "confirme");
   const votes = new Map<number, number>(); for (const p of l.participants) if (p.p.idCreneau && p.p.statut === "choisi") votes.set(p.p.idCreneau, (votes.get(p.p.idCreneau) ?? 0) + 1);
+  const fichiers = await fichiersRdv(db, rdv.id);
   const sug = l.estOrganisateur && !annule ? (await suggestions(db, a, rdv.dureeMin)).map((c) => ({ valeur: versHeureParis(c.debut), libelle: `${heureParis(c.debut)}-${heureParis(c.fin)}`, jour: c.debut.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", weekday: "short", day: "numeric", month: "short" }) })) : [];
   return (
     <main>
       <p><Link href="/rendez-vous">← Rendez-vous</Link></p>
       <h1>{rdv.titre}</h1>
       <p className="sous-titre">{TYPES_RDV[rdv.type as keyof typeof TYPES_RDV]} · {MODALITES[rdv.modalite as keyof typeof MODALITES]}{rdv.lieu ? ` · ${rdv.lieu}` : ""} · {rdv.dureeMin} min · organisé par {l.organisateur} · <span className={`badge ${annule ? "gris" : rdv.statut === "confirme" ? "vert" : "orange"}`}>{STATUTS_RDV[rdv.statut as keyof typeof STATUTS_RDV]}</span></p>
+      {rdv.mode === "impose" && <p className="info">Rendez-vous fixé par l&apos;organisateur (pas de choix de créneau).</p>}
       {rdv.message && <p className="carte">{rdv.message}</p>}
+      {(fichiers.length > 0 || rdv.liens.length > 0) && (
+        <section className="carte" aria-labelledby="t-pj"><h2 id="t-pj">Documents et liens</h2>
+          <ul>
+            {fichiers.map((f) => <li key={f.id}><a href={`/api/rendez-vous/${rdv.id}/fichiers/${f.id}`}>{f.nomFichier}</a> <small>({Math.max(1, Math.round(f.tailleOctets / 1024))} Ko)</small></li>)}
+            {rdv.liens.map((x, i) => <li key={`l${i}`}><a href={x.url} target="_blank" rel="noopener noreferrer">{x.libelle} ↗</a></li>)}
+          </ul>
+        </section>
+      )}
       {annule && <p className="erreur" role="status">Ce rendez-vous a été annulé{rdv.historique.at(-1)?.detail ? ` : ${rdv.historique.at(-1)!.detail}` : ""}.</p>}
       {!annule && rdv.modalite === "visio" && rdv.lienVisio && (
         <p className="carte lien-visio"><strong>Visioconférence</strong> · {confirmePourMoi ? <a href={rdv.lienVisio} target="_blank" rel="noopener noreferrer" className="bouton">Rejoindre la visio ↗</a> : "le lien sera actif une fois le rendez-vous confirmé"} <small>{rdv.lienVisio}</small></p>

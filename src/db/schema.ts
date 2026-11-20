@@ -88,7 +88,9 @@ export const demandesAbsence = pgTable("demandes_absence", {
   idDecideur: integer("id_decideur").references(() => utilisateurs.id),
   motifDecision: text("motif_decision"),
   decideLe: timestamp("decide_le", { withTimezone: true }),
-  saisiePar: integer("saisie_par").references(() => utilisateurs.id), // renseigné quand un administrateur RH a saisi la demande à la place du collaborateur
+  saisiePar: integer("saisie_par").references(() => utilisateurs.id),
+  sousType: text("sous_type"), // lot 60 : motif d'un événement familial ou d'une activité syndicale
+  idJustificatif: integer("id_justificatif"), // lot 60 : pièce justificative (documents.id) // renseigné quand un administrateur RH a saisi la demande à la place du collaborateur
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -964,6 +966,7 @@ export const rendezVous = pgTable("rendez_vous", {
   statut: text("statut").notNull().default("en_attente"), // en_attente | a_valider | confirme | annule
   idCreneauRetenu: integer("id_creneau_retenu"),
   historique: jsonb("historique").$type<{ le: string; par: string; action: string; detail?: string }[]>().notNull().default([]),
+  liens: jsonb("liens").$type<{ libelle: string; url: string }[]>().notNull().default([]), // lot 60
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
 export const rdvCreneaux = pgTable("rdv_creneaux", {
@@ -1023,4 +1026,15 @@ export const rapports = pgTable("rapports", {
   derniereGeneration: timestamp("derniere_generation", { withTimezone: true }),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
   modifieLe: timestamp("modifie_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Lot 60 : pièces jointes d'un rendez-vous. */
+export const rdvFichiers = pgTable("rdv_fichiers", {
+  id: serial("id").primaryKey(),
+  idRdv: integer("id_rdv").notNull().references(() => rendezVous.id),
+  nomFichier: text("nom_fichier").notNull(),
+  typeMime: text("type_mime").notNull(),
+  tailleOctets: integer("taille_octets").notNull(),
+  contenu: octets("contenu").notNull(),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });

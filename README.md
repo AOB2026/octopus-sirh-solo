@@ -546,3 +546,26 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
   - chaque personne génère un rapport avec ses propres droits : un manager ne voit que son équipe, jamais les colonnes réservées aux RH (salaire, données personnelles, potentiel) ;
   - le partage est possible avec les RH et les managers, qui reçoivent une notification.
 - Table `rapports` (migration 0030). Tests : `tests/reporting.test.ts`, `tests/e2e/lot45.js` (18 contrôles).
+
+## Lot 60 : correctifs Rendez-vous et Absences
+
+**Proposer un rendez-vous**
+- Le formulaire prend toute la largeur disponible.
+- Les participants ont une barre de recherche (nom, poste, service).
+- La durée se saisit librement, de 15 à 240 minutes, avec des valeurs proposées.
+- **Créneaux communs** : une fois les participants cochés, les créneaux libres pour tous apparaissent en vert. Un participant compte comme indisponible s'il a une absence validée ou demandée, ou un autre rendez-vous confirmé. On peut n'afficher que ces créneaux communs.
+- **Rendez-vous imposé** : un seul créneau, sans vote. Il est confirmé d'office et inscrit dans les calendriers. Le reporter le reconfirme directement sur le nouveau créneau.
+- **Pièces jointes et liens** : jusqu'à 5 fichiers (PDF, images ou Word, 5 Mo chacun, format vérifié sur le contenu) et 10 liens https. Ils sont visibles de l'organisateur et des participants uniquement.
+
+**Absences**
+- Nouveaux types : Congé Compte Épargne Temps, Activité syndicale, Congé Événement familial.
+- Activité syndicale demande sa nature : heures de délégation, formation syndicale ou exercice d'un mandat.
+- Événement familial demande son motif, parmi 11 (mariage ou PACS, naissance, décès d'un proche…).
+- **Pièce justificative obligatoire** pour un événement familial ou une maladie. Elle est rangée dans le dossier du salarié. L'arrêt maladie reste visible des seuls RH : le manager voit seulement « Fourni ».
+
+**Absences de l'entreprise** (et de mon équipe)
+- Les commentaires « [démo] données fictives » s'affichent sous forme d'exemples réalistes, sans modifier les données.
+- Nouvelles colonnes : date d'envoi et justificatif.
+- Nouvelle liste « Toutes les demandes » : filtres (collaborateur, service, type, statut, date d'envoi, période), tri (date d'envoi, collaborateur, service, début) et 15 demandes par page.
+
+Migration 0031. Tests : `tests/rdv-lot60.test.ts`, `tests/absences-lot60.test.ts`, `tests/e2e/lot46.js` (18 contrôles).

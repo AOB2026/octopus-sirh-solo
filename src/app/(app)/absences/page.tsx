@@ -4,7 +4,7 @@ import { collaborateurs } from "@/db/schema";
 import { exigerSession } from "@/lib/session";
 import { getDateReference } from "@/lib/parametres";
 import { historique12Mois, joursEnAttente } from "@/lib/gta-db";
-import { frDate } from "@/lib/gta";
+import { frDate, libelleAbsence } from "@/lib/gta";
 import { FormulaireAbsence } from "./formulaire";
 import { annuler } from "../gta-actions";
 import { NavAbsences } from "@/components/nav-absences";
@@ -44,7 +44,7 @@ export default async function MesAbsences() {
             <tbody>
               {histo.map((d) => (
                 <tr key={d.id}>
-                  <td>{d.type}{d.saisiePar !== null && <><br /><span className="badge gris">saisie par les RH</span></>}</td><td>{frDate(d.dateDebut)}</td><td>{frDate(d.dateFin)}</td><td>{Number(d.jours)}</td>
+                  <td>{libelleAbsence(d.type, d.sousType)}{d.idJustificatif && <><br /><a href={`/api/documents/${d.idJustificatif}`} target="_blank" rel="noopener noreferrer">Justificatif</a></>}{d.saisiePar !== null && <><br /><span className="badge gris">saisie par les RH</span></>}</td><td>{frDate(d.dateDebut)}</td><td>{frDate(d.dateFin)}</td><td>{Number(d.jours)}</td>
                   <td><span className={BADGE[d.statut][1]}>{BADGE[d.statut][0]}</span></td>
                   <td>{d.motifDecision ?? ""}</td>
                   <td>{d.statut === "soumise" && (

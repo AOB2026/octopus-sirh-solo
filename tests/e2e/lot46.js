@@ -1,0 +1,76 @@
+// Lot 60 : correctifs Rendez-vous (pleine largeur, recherche, créneaux communs, durée libre, rendez-vous imposé, pièces jointes et liens)
+// et Absences (CET, activité syndicale, événement familial avec motif, justificatifs, liste filtrable de l'entreprise).
+const { chromium } = require('playwright');
+const fs = require('fs'); const os = require('os'); const path = require('path');
+const BASE = 'http://localhost:3100';
+const res = [];
+const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : 'ÉCHEC ') + nom + (d ? ' — ' + d : '')); };
+const PDF = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'e2e46-')), 'piece.pdf'); fs.writeFileSync(PDF, '%PDF-1.4\n%e2e\n');
+async function connexion(browser, profil) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+  await p.goto(BASE + '/login'); await p.locator('.raccourcis-demo button', { hasText: profil }).click(); await p.waitForURL('**/accueil'); return p;
+}
+(async () => {
+  const browser = await chromium.launch();
+  const m = await connexion(browser, 'Manager');
+  await m.goto(BASE + '/rendez-vous/nouveau');
+  const [largeur, dispo] = await m.locator('form.formulaire.pleine-largeur').evaluate((f) => { const mn = f.closest('main'); const cs = getComputedStyle(mn); return [f.getBoundingClientRect().width, mn.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)]; });
+  check('Formulaire sur toute la largeur disponible', largeur >= dispo - 2, `${Math.round(largeur)} / ${Math.round(dispo)} px`);
+  await m.fill('#recherche-participants', 'noel');
+  const visibles = await m.locator('.participants-rdv label.case:not([hidden])').count();
+  check('Recherche dans les participants', visibles === 1, `${visibles} visible(s)`);
+  await m.locator('.participants-rdv label.case:not([hidden]) input').check(); await m.fill('#recherche-participants', '');
+  check('Créneaux communs mis en avant', (await m.locator('.pastille-creneau.commun').count()) > 0 && /libres? pour tous les participants/.test(await m.locator('.choix-creneaux').innerText()));
+  await m.fill('input[name=duree]', '50'); await m.getByRole('button', { name: 'Recalculer les créneaux libres' }).click(); await m.waitForURL(/duree=50/);
+  check('Durée saisie librement (50 min)', /\d{2}:\d{2}-\d{2}:\d{2}/.test(await m.locator('.pastille-creneau').first().innerText()) && (await m.locator('input[name=duree]').first().inputValue()) === '50');
+  check('Option « rendez-vous imposé »', (await m.locator('select[name=mode] option[value=impose]').count()) === 1);
+  await m.fill('input[name=titre]', 'Consignes inventaire e2e'); await m.selectOption('select[name=type]', 'reunion'); await m.fill('input[name=lieu]', 'Salle 3');
+  await m.selectOption('select[name=mode]', 'impose');
+  await m.fill('#recherche-participants', 'noel'); await m.locator('.participants-rdv label.case:not([hidden]) input').check();
+  await m.locator('input[name=creneau]').first().check();
+  await m.setInputFiles('input[name=fichiers]', PDF);
+  await m.fill('input[name=lienLibelle]', 'Procédure inventaire'); await m.fill('input[name=lienUrl]', 'https://exemple.fr/procedure');
+  await m.getByRole('button', { name: 'Envoyer la proposition' }).click(); await m.waitForURL(/\/rendez-vous\/\d+$/);
+  const det = await m.locator('main').innerText();
+  check('Rendez-vous imposé confirmé d\'office', /Confirmé/i.test(det) && /fixé par l'organisateur/.test(det));
+  check('Pièce jointe et lien affichés', /piece\.pdf/.test(det) && /Procédure inventaire/.test(det));
+  const url = m.url();
+  const s = await connexion(browser, 'Salarié');
+  await s.goto(url);
+  const lienPj = s.locator('a', { hasText: 'piece.pdf' });
+  const rep = await s.request.get(BASE + await lienPj.getAttribute('href'));
+  check('Participant : pièce jointe téléchargeable, pas de vote', rep.ok() && (await rep.body()).subarray(0, 4).toString() === '%PDF' && (await s.getByRole('button', { name: 'Envoyer ma réponse' }).count()) === 0);
+  // Absences
+  await s.goto(BASE + '/absences');
+  const types = await s.locator('select[name=type] option').allInnerTexts();
+  check('Nouveaux types d\'absence', ['Congé Compte Épargne Temps', 'Activité syndicale', 'Congé Événement familial'].every((t) => types.includes(t)));
+  await s.selectOption('select[name=type]', 'Activité syndicale');
+  const syn = await s.locator('select[name=sousType] option').allInnerTexts();
+  check('Activité syndicale : 3 natures', ['Heures de délégation', 'Formation syndicale', "Exercice d'un mandat syndical"].every((t) => syn.includes(t)) && (await s.locator('input[name=justificatif]').count()) === 0);
+  await s.selectOption('select[name=type]', 'Maladie');
+  check('Maladie : justificatif demandé', (await s.locator('input[name=justificatif][required]').count()) === 1);
+  await s.selectOption('select[name=type]', 'Congé Événement familial');
+  const evf = await s.locator('select[name=sousType] option').allInnerTexts();
+  check('Événement familial : 11 motifs + justificatif', evf.length === 12 && evf.includes('Solidarité familiale') && (await s.locator('input[name=justificatif][required]').count()) === 1);
+  await s.selectOption('select[name=sousType]', 'Déménagement');
+  await s.fill('input[name=dateDebut]', '2027-01-11'); await s.fill('input[name=dateFin]', '2027-01-11');
+  await s.setInputFiles('input[name=justificatif]', PDF); await s.fill('textarea[name=commentaire]', 'Nouvel appartement à Vélizy');
+  await s.getByRole('button', { name: 'Envoyer la demande' }).click(); await s.locator('p.succes').waitFor();
+  await s.reload();
+  check('Mes absences : motif et justificatif', /Congé Événement familial : Déménagement/.test(await s.locator('main').innerText()) && (await s.locator('main a', { hasText: 'Justificatif' }).count()) >= 1);
+  const rh = await connexion(browser, 'RH');
+  await rh.goto(BASE + '/equipe');
+  const page = await rh.locator('main').innerText();
+  check('Plus de « [démo] données fictives »', !/\[démo\]|données fictives/.test(page));
+  check('Colonnes Envoyée le et Justificatif', /Envoyée le/.test(page) && /Justificatif/.test(page));
+  check('Filtres et tri (collaborateur, service, envoi, période)', (await rh.locator('form[aria-label="Filtrer les demandes"] [name=q], [name=service], [name=envoiDu], [name=du], [name=tri]').count()) >= 5);
+  await rh.fill('form[aria-label="Filtrer les demandes"] input[name=q]', 'noel'); await rh.getByRole('button', { name: 'Filtrer' }).click(); await rh.waitForURL(/q=noel/);
+  const t = await rh.locator('table[class=large]').last().innerText();
+  check('Filtre collaborateur : demande trouvée avec justificatif', /Déménagement/.test(t) && (await rh.locator('table.large').last().locator('a', { hasText: 'Ouvrir' }).count()) >= 1);
+  await rh.goto(BASE + '/equipe');
+  check('Liste paginée', (await rh.locator('nav.pagination').count()) === 1 && (await rh.locator('table.large').last().locator('tbody tr').count()) === 15);
+  await browser.close();
+  const ok = res.filter(Boolean).length;
+  console.log(`${ok}/${res.length} vérifications réussies`);
+  process.exit(ok === res.length ? 0 : 1);
+})().catch((e) => { console.error('Error', e); process.exit(1); });

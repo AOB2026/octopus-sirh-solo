@@ -38,7 +38,7 @@ export function lienVisioValide(u: string): boolean {
  * Créneaux libres de l'organisateur : jours ouvrés (hors week-ends, fériés et jours d'absence), plages 9 h-12 h et 14 h-18 h,
  * pas de chevauchement avec ses rendez-vous existants. Renvoie au plus `max` créneaux à partir de `depuis`.
  */
-export function suggererCreneaux(depuis: Date, dureeMin: number, occupe: { debut: Date; fin: Date }[], joursAbsent: Set<string>, max = 12, jours = 10): { debut: Date; fin: Date }[] {
+export function suggererCreneaux(depuis: Date, dureeMin: number, occupe: { debut: Date; fin: Date }[], joursAbsent: Set<string>, max = 12, jours = 10, parJour = 3): { debut: Date; fin: Date }[] {
   const out: { debut: Date; fin: Date }[] = [];
   const pas = Math.max(30, Math.ceil(dureeMin / 30) * 30);
   let j = jourParis(new Date(depuis.getTime() + 86400000)); // à partir du lendemain
@@ -53,8 +53,8 @@ export function suggererCreneaux(depuis: Date, dureeMin: number, occupe: { debut
           if (!occupe.some((o) => o.debut < fin && debut < o.fin)) libres.push({ debut, fin });
         }
       }
-      // au plus 3 créneaux par jour, répartis sur la journée
-      const k = Math.min(3, libres.length);
+      // au plus `parJour` créneaux par jour, répartis sur la journée
+      const k = Math.min(parJour, libres.length);
       for (let i = 0; i < k && out.length < max; i++) out.push(libres[Math.floor((i * libres.length) / k)]);
     }
     j = jourParis(new Date(d.getTime() + 86400000));

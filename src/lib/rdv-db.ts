@@ -1,12 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { and, asc, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { collaborateurs, demandesAbsence, journalAudit, rdvCreneaux, rdvParticipants, rendezVous } from "@/db/schema";
+import { collaborateurs, demandesAbsence, journalAudit, rdvCreneaux, rdvFichiers, rdvParticipants, rendezVous } from "@/db/schema";
 import type { Acteur, Resultat } from "./gta-db";
 import { ajouterJours } from "./gta";
 import { MODALITES, TYPES_RDV, libelleCreneau, lienJitsi, lienVisioValide, suggererCreneaux, jourParis, heureParis } from "./rdv";
 import { notifier, utilisateursDeCollaborateurs } from "./notifications-db";
 import type { Evenement } from "./calendrier-equipe";
+import { TAILLE_MAX_OCTETS, typeReel } from "./adp-db";
 
 /**
  * Gestionnaire de rendez-vous (lot 57). Le manager (ou la RH) propose plusieurs créneaux à un ou plusieurs collaborateurs ;
@@ -50,16 +51,17 @@ export async function occupation(db: Db, a: Acteur, depuis: Date, jours = 21) {
 }
 export async function suggestions(db: Db, a: Acteur, dureeMin: number, maintenant = new Date()) {
   const { occupe, joursAbsent } = await occupation(db, a, maintenant);
-  return suggererCreneaux(maintenant, dureeMin, occupe, joursAbsent);
+  return suggererCreneaux(maintenant, dureeMin, occupe, joursAbsent, 30, 12, 4);
 }
 
-export type SaisieRdv = { titre: string; type: string; modalite: string; lieu?: string; lienVisio?: string; dureeMin: number; mode: string; message?: string; participants: number[]; creneaux: Date[] };
+export type Fichier = { nom: string; contenu: Buffer };
+export type SaisieRdv = { titre: string; type: string; modalite: string; lieu?: string; lienVisio?: string; dureeMin: number; mode: string; message?: string; participants: number[]; creneaux: Date[]; liens?: { libelle: string; url: string }[]; fichiers?: Fichier[] };
 export async function creerRdv(db: Db, a: Acteur, s: SaisieRdv, maintenant = new Date()): Promise<Resultat<{ id: number }>> {
   if (a.role === "COLLABORATEUR") return r("Seuls les managers et la RH proposent des rendez-vous.");
   if (s.titre.trim().length < 3) return r("Donnez un objet au rendez-vous.");
   if (!(s.type in TYPES_RDV)) return r("Type de rendez-vous inconnu.");
   if (!(s.modalite in MODALITES)) return r("Modalité inconnue.");
-  if (!["collectif", "individuel"].includes(s.mode)) return r("Choisissez un rendez-vous commun ou des rendez-vous individuels.");
+  if (!["collectif", "individuel", "impose"].includes(s.mode)) return r("Choisissez l'organisation du rendez-vous.");
   if (!(s.dureeMin >= 15 && s.dureeMin <= 240)) return r("Durée entre 15 minutes et 4 heures.");
   const autorises = new Set((await invitables(db, a)).map((x) => x.id));
   const parts = [...new Set(s.participants)];
@@ -69,6 +71,11 @@ export async function creerRdv(db: Db, a: Acteur, s: SaisieRdv, maintenant = new
   if (!cr.length) return r("Proposez au moins un créneau.");
   if (cr.some((d) => d.getTime() < maintenant.getTime() + 30 * 60000)) return r("Les créneaux doivent être dans le futur.");
   if (s.mode === "individuel" && cr.length < parts.length) return r(`Rendez-vous individuels : proposez au moins un créneau par personne (${parts.length}).`);
+  if (s.mode === "impose" && cr.length !== 1) return r("Rendez-vous imposé : choisissez un seul créneau.");
+  const liens = lireLiens(s.liens ?? []);
+  if (typeof liens === "string") return r(liens);
+  const fichiers = verifierFichiers(s.fichiers ?? []);
+  if (typeof fichiers === "string") return r(fichiers);
   const { occupe } = await occupation(db, a, maintenant, 120);
   const conflit = cr.find((d) => { const f = new Date(d.getTime() + s.dureeMin * 60000); return occupe.some((o) => o.debut < f && d < o.fin); });
   if (conflit) return r(`Vous êtes déjà pris ${libelleCreneau(conflit, new Date(conflit.getTime() + s.dureeMin * 60000))}.`);
@@ -77,11 +84,16 @@ export async function creerRdv(db: Db, a: Acteur, s: SaisieRdv, maintenant = new
   if (s.modalite === "sur_place" && !(s.lieu ?? "").trim()) return r("Indiquez le lieu du rendez-vous.");
   const nom = await nomDe(db, a);
   const [x] = await db.insert(rendezVous).values({ idOrganisateur: a.idUtilisateur, idCollabOrganisateur: a.idCollaborateur, titre: s.titre.trim().slice(0, 120), type: s.type, modalite: s.modalite, lieu: s.lieu?.trim().slice(0, 200) || null, lienVisio: lien,
-    dureeMin: s.dureeMin, mode: s.mode, message: s.message?.trim().slice(0, 1000) || null, historique: [{ le: new Date().toISOString(), par: nom, action: "Proposé", detail: `${cr.length} créneau(x), ${parts.length} invité(s)` }] }).returning();
-  await db.insert(rdvCreneaux).values(cr.map((d) => ({ idRdv: x.id, debut: d, fin: new Date(d.getTime() + s.dureeMin * 60000) })));
-  await db.insert(rdvParticipants).values(parts.map((p) => ({ idRdv: x.id, idCollaborateur: p })));
-  await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "rdv_propose", objet: String(x.id), detail: { participants: parts.length, creneaux: cr.length } });
-  await notifier(db, await utilisateursDeCollaborateurs(db, parts), { titre: `Rendez-vous proposé : ${x.titre}`, message: `${nom} vous propose ${cr.length} créneau(x). Choisissez celui qui vous convient.`, lien: `/rendez-vous/${x.id}` });
+    dureeMin: s.dureeMin, mode: s.mode, message: s.message?.trim().slice(0, 1000) || null, liens, historique: [{ le: new Date().toISOString(), par: nom, action: s.mode === "impose" ? "Fixé" : "Proposé", detail: `${cr.length} créneau(x), ${parts.length} invité(s)` }] }).returning();
+  const crees = await db.insert(rdvCreneaux).values(cr.map((d) => ({ idRdv: x.id, debut: d, fin: new Date(d.getTime() + s.dureeMin * 60000) }))).returning();
+  const impose = s.mode === "impose";
+  await db.insert(rdvParticipants).values(parts.map((p) => ({ idRdv: x.id, idCollaborateur: p, ...(impose ? { statut: "confirme", idCreneau: crees[0].id } : {}) })));
+  if (impose) await db.update(rendezVous).set({ statut: "confirme", idCreneauRetenu: crees[0].id }).where(eq(rendezVous.id, x.id));
+  if (fichiers.length) await db.insert(rdvFichiers).values(fichiers.map((f) => ({ idRdv: x.id, ...f })));
+  await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "rdv_propose", objet: String(x.id), detail: { participants: parts.length, creneaux: cr.length, impose, fichiers: fichiers.length } });
+  await notifier(db, await utilisateursDeCollaborateurs(db, parts), impose
+    ? { titre: `Rendez-vous fixé : ${x.titre}`, message: `${nom} vous convoque ${libelleCreneau(crees[0].debut, crees[0].fin)} · ajouté à votre calendrier`, lien: `/rendez-vous/${x.id}` }
+    : { titre: `Rendez-vous proposé : ${x.titre}`, message: `${nom} vous propose ${cr.length} créneau(x). Choisissez celui qui vous convient.`, lien: `/rendez-vous/${x.id}` });
   return { ok: true, id: x.id };
 }
 
@@ -150,6 +162,52 @@ export async function validerRdv(db: Db, a: Acteur, id: number, idCreneau?: numb
   return { ok: true };
 }
 
+/** Liens joints : https uniquement, 10 au plus. */
+function lireLiens(l: { libelle: string; url: string }[]): { libelle: string; url: string }[] | string {
+  const out = [];
+  for (const x of l.slice(0, 10)) {
+    const url = x.url.trim(); if (!url) continue;
+    let u: URL; try { u = new URL(url); } catch { return `Lien invalide : ${url.slice(0, 60)}`; }
+    if (u.protocol !== "https:") return "Les liens doivent commencer par https://";
+    out.push({ libelle: (x.libelle.trim() || u.hostname).slice(0, 100), url: u.toString().slice(0, 500) });
+  }
+  return out;
+}
+/** Pièces jointes : 5 au plus, 5 Mo chacune, PDF, images ou Word (type vérifié sur le contenu). */
+function verifierFichiers(f: Fichier[]): { nomFichier: string; typeMime: string; tailleOctets: number; contenu: Buffer }[] | string {
+  const l = f.filter((x) => x.contenu.length > 0);
+  if (l.length > 5) return "5 pièces jointes au plus.";
+  const out = [];
+  for (const x of l) {
+    if (x.contenu.length > TAILLE_MAX_OCTETS) return `« ${x.nom} » dépasse 5 Mo.`;
+    const t = typeReel(x.contenu);
+    if (!t) return `« ${x.nom} » : format non accepté (PDF, PNG, JPEG ou Word).`;
+    let nom = x.nom.replace(/[\\/\r\n"]/g, "_").slice(0, 120) || "piece-jointe";
+    if (!nom.toLowerCase().endsWith(`.${t.ext}`)) nom = `${nom.replace(/\.[^.]*$/, "")}.${t.ext}`;
+    out.push({ nomFichier: nom, typeMime: t.mime, tailleOctets: x.contenu.length, contenu: x.contenu });
+  }
+  return out;
+}
+export async function fichiersRdv(db: Db, id: number) {
+  return db.select({ id: rdvFichiers.id, nomFichier: rdvFichiers.nomFichier, tailleOctets: rdvFichiers.tailleOctets }).from(rdvFichiers).where(eq(rdvFichiers.idRdv, id)).orderBy(asc(rdvFichiers.id));
+}
+/** Pièce jointe lisible par l'organisateur et les participants. */
+export async function lireFichierRdv(db: Db, a: Acteur, id: number, idFichier: number) {
+  if (!(await lireRdv(db, a, id))) return null;
+  const [f] = await db.select().from(rdvFichiers).where(and(eq(rdvFichiers.id, idFichier), eq(rdvFichiers.idRdv, id)));
+  return f ?? null;
+}
+
+/** Disponibilité des invités sur des créneaux : pour chaque créneau, les invités absents ou déjà en rendez-vous confirmé. */
+export async function indisponibles(db: Db, ids: number[], creneaux: { debut: Date; fin: Date }[]): Promise<number[][]> {
+  if (!ids.length || !creneaux.length) return creneaux.map(() => []);
+  const min = jourParis(creneaux[0].debut), max = jourParis(creneaux[creneaux.length - 1].fin);
+  const abs = await db.select().from(demandesAbsence).where(and(inArray(demandesAbsence.idCollaborateur, ids), inArray(demandesAbsence.statut, ["validee", "soumise"]), lte(demandesAbsence.dateDebut, max), gte(demandesAbsence.dateFin, min)));
+  const pris = await db.select({ idc: rdvParticipants.idCollaborateur, debut: rdvCreneaux.debut, fin: rdvCreneaux.fin }).from(rdvParticipants).innerJoin(rdvCreneaux, eq(rdvCreneaux.id, rdvParticipants.idCreneau))
+    .innerJoin(rendezVous, eq(rendezVous.id, rdvParticipants.idRdv)).where(and(inArray(rdvParticipants.idCollaborateur, ids), eq(rdvParticipants.statut, "confirme"), ne(rendezVous.statut, "annule")));
+  return creneaux.map((c) => { const j = jourParis(c.debut); return ids.filter((id) => abs.some((x) => x.idCollaborateur === id && x.dateDebut <= j && x.dateFin >= j) || pris.some((x) => x.idc === id && x.debut < c.fin && c.debut < x.fin)); });
+}
+
 const destinataires = async (db: Db, l: NonNullable<Awaited<ReturnType<typeof lireRdv>>>) => utilisateursDeCollaborateurs(db, l.participants.map((p) => p.p.idCollaborateur));
 
 export async function modifierRdv(db: Db, a: Acteur, id: number, m: { titre?: string; modalite?: string; lieu?: string; lienVisio?: string; message?: string }): Promise<Resultat> {
@@ -180,9 +238,17 @@ export async function reporterRdv(db: Db, a: Acteur, id: number, nouveaux: Date[
   if (!cr.length) return r("Proposez au moins un nouveau créneau.");
   if (cr.some((d) => d.getTime() < maintenant.getTime() + 30 * 60000)) return r("Les nouveaux créneaux doivent être dans le futur.");
   if (l.rdv.mode === "individuel" && cr.length < l.participants.length) return r(`Proposez au moins un créneau par personne (${l.participants.length}).`);
+  if (l.rdv.mode === "impose" && cr.length !== 1) return r("Rendez-vous imposé : choisissez un seul nouveau créneau.");
   const nom = await nomDe(db, a);
   await db.update(rdvCreneaux).set({ actif: false }).where(eq(rdvCreneaux.idRdv, id));
-  await db.insert(rdvCreneaux).values(cr.map((d) => ({ idRdv: id, debut: d, fin: new Date(d.getTime() + l.rdv.dureeMin * 60000) })));
+  const nv = await db.insert(rdvCreneaux).values(cr.map((d) => ({ idRdv: id, debut: d, fin: new Date(d.getTime() + l.rdv.dureeMin * 60000) }))).returning();
+  if (l.rdv.mode === "impose") {
+    await db.update(rdvParticipants).set({ statut: "confirme", idCreneau: nv[0].id }).where(eq(rdvParticipants.idRdv, id));
+    await db.update(rendezVous).set({ statut: "confirme", idCreneauRetenu: nv[0].id, historique: trace(l.rdv, nom, "Reporté", `${libelleCreneau(nv[0].debut, nv[0].fin)}${motif.trim() ? ` (${motif.trim()})` : ""}`) }).where(eq(rendezVous.id, id));
+    await notifier(db, await destinataires(db, l), { titre: `Rendez-vous déplacé : ${l.rdv.titre}`, message: `${motif.trim() ? `${motif.trim()} · ` : ""}nouveau créneau ${libelleCreneau(nv[0].debut, nv[0].fin)}`, lien: `/rendez-vous/${id}` });
+    await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "rdv_reporte", objet: String(id), detail: { creneaux: 1 } });
+    return { ok: true };
+  }
   await db.update(rdvParticipants).set({ statut: "invite", idCreneau: null, repondLe: null }).where(eq(rdvParticipants.idRdv, id));
   await db.update(rendezVous).set({ statut: "en_attente", idCreneauRetenu: null, historique: trace(l.rdv, nom, "Reporté", motif.trim() || `${cr.length} nouveau(x) créneau(x)`) }).where(eq(rendezVous.id, id));
   await notifier(db, await destinataires(db, l), { titre: `Rendez-vous reporté : ${l.rdv.titre}`, message: `${motif.trim() ? `${motif.trim()} · ` : ""}choisissez un nouveau créneau.`, lien: `/rendez-vous/${id}` });

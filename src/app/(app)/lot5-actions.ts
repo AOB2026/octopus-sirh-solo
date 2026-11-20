@@ -20,7 +20,9 @@ export async function saisirVisite(_: Etat, form: FormData): Promise<Etat> {
 
 export async function substituer(_: Etat, form: FormData): Promise<Etat> {
   const s = await exigerRole("RH_ADMIN");
+  const fichier = form.get("justificatif");
   const r = await soumettreParSubstitution(await getDb(), acteur(s), {
+    sousType: String(form.get("sousType") ?? ""), justificatif: fichier && typeof fichier === "object" && fichier.size > 0 ? { nom: fichier.name, contenu: Buffer.from(await fichier.arrayBuffer()) } : null,
     idCollaborateur: Number(form.get("idCollaborateur")), type: String(form.get("type") ?? ""),
     dateDebut: String(form.get("dateDebut") ?? ""), dateFin: String(form.get("dateFin") ?? ""), commentaire: String(form.get("commentaire") ?? "").slice(0, 500),
   });

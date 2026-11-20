@@ -6,6 +6,7 @@ import { exigerSession, exigerRole } from "@/lib/session";
 import { soumettreDemande, annulerDemande, deciderDemande } from "@/lib/gta-db";
 import { setDateReference } from "@/lib/parametres";
 import { lireDate } from "@/lib/import-csv";
+import { JUSTIFICATIF_REQUIS } from "@/lib/gta";
 
 export type Etat = { erreur?: string; ok?: string };
 
@@ -13,9 +14,13 @@ export async function soumettre(_: Etat, form: FormData): Promise<Etat> {
   const s = await exigerSession();
   if (s.idCollaborateur === null) return { erreur: "Votre compte n'est lié à aucun collaborateur." };
   const db = await getDb();
+  const type = String(form.get("type") ?? "");
+  const fichier = form.get("justificatif");
+  const justificatif = fichier && typeof fichier === "object" && fichier.size > 0 ? { nom: fichier.name, contenu: Buffer.from(await fichier.arrayBuffer()) } : null;
+  if (JUSTIFICATIF_REQUIS.includes(type) && !justificatif) return { erreur: "Joignez la pièce justificative (arrêt de travail, acte, attestation…)." };
   const r = await soumettreDemande(db, {
     idCollaborateur: s.idCollaborateur, // toujours la personne connectée, jamais une valeur du formulaire
-    type: String(form.get("type") ?? ""), dateDebut: String(form.get("dateDebut") ?? ""), dateFin: String(form.get("dateFin") ?? ""),
+    type, sousType: String(form.get("sousType") ?? ""), justificatif, dateDebut: String(form.get("dateDebut") ?? ""), dateFin: String(form.get("dateFin") ?? ""),
     commentaire: String(form.get("commentaire") ?? "").slice(0, 500), idUtilisateur: s.idUtilisateur,
   });
   if (!r.ok) return { erreur: r.erreur };

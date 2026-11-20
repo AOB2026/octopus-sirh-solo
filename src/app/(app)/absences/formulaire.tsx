@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
 import { soumettre, type Etat } from "../gta-actions";
-import { TYPES_ABSENCE, compterJoursOuvres } from "@/lib/gta";
+import { JUSTIFICATIF_REQUIS, SOUS_TYPES_ABSENCE, TYPES_ABSENCE, compterJoursOuvres } from "@/lib/gta";
 
 type Props = { soldeCp: number; soldeRtt: number; enAttenteCp: number; enAttenteRtt: number; freelance: boolean; dateRef: string };
 
@@ -23,6 +23,17 @@ export function FormulaireAbsence({ soldeCp, soldeRtt, enAttenteCp, enAttenteRtt
           {types.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </label>
+      {SOUS_TYPES_ABSENCE[type] && (
+        <label>{type === "Activité syndicale" ? "Nature de l'activité" : "Motif"}
+          <select name="sousType" required defaultValue=""><option value="" disabled>Choisir…</option>{SOUS_TYPES_ABSENCE[type].map((t) => <option key={t} value={t}>{t}</option>)}</select>
+        </label>
+      )}
+      {JUSTIFICATIF_REQUIS.includes(type) && (
+        <label>Pièce justificative (obligatoire : PDF, image ou Word, 5 Mo au plus)
+          <input type="file" name="justificatif" required accept=".pdf,.png,.jpg,.jpeg,.docx,application/pdf,image/png,image/jpeg" />
+          <small>{type === "Maladie" ? "Arrêt de travail : il n'est visible que des RH, jamais de votre manager." : "Acte, attestation ou certificat correspondant à l'événement."}</small>
+        </label>
+      )}
       <div className="deux-colonnes">
         <label>Du <input type="date" name="dateDebut" value={debut} onChange={(e) => { setDebut(e.target.value); if (e.target.value > fin) setFin(e.target.value); }} required /></label>
         <label>Au <input type="date" name="dateFin" value={fin} min={debut} onChange={(e) => setFin(e.target.value)} required /></label>
