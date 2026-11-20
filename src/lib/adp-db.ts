@@ -1,7 +1,7 @@
 import { and, eq, inArray, or, desc, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { collaborateurs, documents, alertesSuivi, journalAudit } from "@/db/schema";
-import { genererAlertes, type Alerte } from "./alertes";
+import { collaborateurs, documents, alertesSuivi, journalAudit, visitesMedicales, habilitationObtentions, habilitations } from "@/db/schema";
+import { alertesComplementaires, genererAlertes, type Alerte } from "./alertes";
 import { lireDate } from "./import-csv";
 import { ajouterJours, aujourdhuiParis } from "./gta";
 import type { Acteur, Resultat } from "./gta-db";
@@ -24,10 +24,20 @@ export type AlerteSuivie = Alerte & { suivi: "traitee" | "ignoree" | null };
 export async function alertesPour(db: Db, a: Acteur, ref: string, opts: { avecTraitees?: boolean } = {}): Promise<AlerteSuivie[]> {
   if (a.role === "COLLABORATEUR") return [];
   const lignes = await db.select().from(collaborateurs).where(and(eq(collaborateurs.statut, "en_poste"), portee(a)));
-  const alertes = genererAlertes(lignes.map((c) => ({
+  const ids = lignes.map((c) => c.idCollaborateur);
+  const visites = ids.length ? await db.select({ id: visitesMedicales.idCollaborateur, d: visitesMedicales.dateVisite }).from(visitesMedicales).where(inArray(visitesMedicales.idCollaborateur, ids)) : [];
+  const obtentions = ids.length ? await db.select({ id: habilitationObtentions.idCollaborateur, idH: habilitationObtentions.idHabilitation, exp: habilitationObtentions.dateExpiration, lib: habilitations.nom })
+    .from(habilitationObtentions).innerJoin(habilitations, eq(habilitations.id, habilitationObtentions.idHabilitation)).where(inArray(habilitationObtentions.idCollaborateur, ids)) : [];
+  const derniereHab = new Map<string, { libelle: string; expiration: string }>();
+  for (const o of obtentions) { const k = `${o.id}:${o.idH}`; const x = derniereHab.get(k); if (!x || o.exp > x.expiration) derniereHab.set(k, { libelle: o.lib, expiration: o.exp }); }
+  const alertes = [...genererAlertes(lignes.map((c) => ({
     idCollaborateur: c.idCollaborateur, nom: c.nom, prenom: c.prenom, codeService: c.codeService, typeContrat: c.typeContrat,
     niveauClassification: c.niveauClassification, dateEmbauche: c.dateEmbauche, dateFinContrat: c.dateFinContrat, statut: c.statut,
-  })), ref);
+  })), ref), ...alertesComplementaires(lignes.map((c) => ({
+    personne: { idCollaborateur: c.idCollaborateur, prenom: c.prenom, nom: c.nom, codeService: c.codeService, dateEmbauche: c.dateEmbauche, soldeCp: Number(c.soldeCp), typeContrat: c.typeContrat },
+    derniereVisite: visites.filter((v) => v.id === c.idCollaborateur && v.d <= ref).map((v) => v.d).sort().at(-1) ?? null,
+    habilitations: [...derniereHab.entries()].filter(([k]) => k.startsWith(`${c.idCollaborateur}:`)).map(([, v]) => v),
+  })), ref)].sort((x, y) => ({ rouge: 0, orange: 1, vert: 2 })[x.urgence] - ({ rouge: 0, orange: 1, vert: 2 })[y.urgence] || x.joursRestants - y.joursRestants);
   if (!alertes.length) return [];
   const suivis = await db.select().from(alertesSuivi).where(inArray(alertesSuivi.cle, alertes.map((x) => x.cle)));
   const parCle = new Map(suivis.map((s) => [s.cle, s.statut as "traitee" | "ignoree"]));

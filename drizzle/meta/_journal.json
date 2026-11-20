@@ -225,6 +225,13 @@
       "when": 1795201646555,
       "tag": "0031_dashing_proemial_gods",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795203114734,
+      "tag": "0032_worthless_gravity",
+      "breakpoints": true
     }
   ]
 }

@@ -47,7 +47,7 @@ export async function suiviSorties(db: Db, a: Acteur, ref: string) {
   if (a.role !== "RH_ADMIN") return null;
   const partants = await db.select().from(collaborateurs).where(isNotNull(collaborateurs.dateSortie)).orderBy(asc(collaborateurs.dateSortie));
   const taches = partants.length ? await db.select().from(offboardingTaches).where(inArray(offboardingTaches.idCollaborateur, partants.map((p) => p.idCollaborateur))) : [];
-  const lignes = partants.map((p) => ({ id: p.idCollaborateur, nom: p.nom, prenom: p.prenom, service: p.codeService, poste: p.intitulePoste, dateSortie: p.dateSortie!, motif: p.motifSortie ?? "", ...avancement(taches.filter((t) => t.idCollaborateur === p.idCollaborateur), ref) }));
+  const lignes = partants.map((p) => ({ id: p.idCollaborateur, nom: p.nom, prenom: p.prenom, service: p.codeService, poste: p.intitulePoste, contrat: p.typeContrat, dateFinContrat: p.dateFinContrat, dateSortie: p.dateSortie!, motif: p.motifSortie ?? "", ...avancement(taches.filter((t) => t.idCollaborateur === p.idCollaborateur), ref) }));
   const echus = await db.select({ id: collaborateurs.idCollaborateur, nom: collaborateurs.nom, prenom: collaborateurs.prenom, service: collaborateurs.codeService, type: collaborateurs.typeContrat, fin: collaborateurs.dateFinContrat })
     .from(collaborateurs).where(and(isNotNull(collaborateurs.dateFinContrat), eq(collaborateurs.statut, "en_poste")));
   const contratsEchus = echus.filter((e) => e.fin !== null && e.fin <= ref && ["CDD", "Stage", "Alternance", "Freelance"].includes(e.type)).sort((x, y) => (x.fin! < y.fin! ? 1 : -1)).filter((e) => !partants.some((p) => p.idCollaborateur === e.id));

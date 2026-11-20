@@ -37,12 +37,13 @@ export default async function BienEtre() {
         <label>Situation<select name="type" defaultValue="harcelement_moral">
           {(Object.keys(TYPES_RPS) as TypeRps[]).filter((k) => k !== "detresse").map((k) => <option key={k} value={k}>{TYPES_RPS[k]}</option>)}
         </select></label>
-        <fieldset><legend>Vous êtes</legend>
+        <fieldset className="choix-radio"><legend>Vous êtes</legend>
           <label className="case"><input type="radio" name="qualite" value="victime" defaultChecked /> concerné(e)</label>
           <label className="case"><input type="radio" name="qualite" value="temoin" /> témoin</label>
         </fieldset>
         <label>Que se passe-t-il ? (faits, dates, lieux)<textarea name="description" rows={5} required minLength={20} maxLength={5000} /></label>
         <label>Personne(s) mise(s) en cause (facultatif)<input name="personnesMisesEnCause" maxLength={500} /></label>
+        <label>Pièces jointes (facultatif : captures, courriels, certificats… 5 au plus, 5 Mo chacune, PDF, images ou Word)<input type="file" name="pieces" multiple accept=".pdf,.png,.jpg,.jpeg,.docx" /></label>
         <label className="case"><input type="checkbox" name="rappel" defaultChecked /> Je souhaite être recontacté(e) par la RH</label>
       </FormulaireAction>
 

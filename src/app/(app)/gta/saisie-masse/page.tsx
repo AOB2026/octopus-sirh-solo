@@ -3,7 +3,8 @@ import { getDb } from "@/db";
 import { getDateReference } from "@/lib/parametres";
 import { ajouterJours } from "@/lib/gta";
 import { lundi, varGta, FAMILLES, VARIABLES_GTA } from "@/lib/gta-temps";
-import { listerTraitements, matrice, MODES, MODES_EDITABLES, type ModeAffichage, type ModeSaisie } from "@/lib/gta-masse-db";
+import { listerTraitements, matrice, MODES, MODES_EDITABLES, TRIS_MATRICE, type ModeAffichage, type ModeSaisie } from "@/lib/gta-masse-db";
+import { ETABLISSEMENTS, SOCIETES } from "@/lib/organisation";
 import { salariesGta } from "@/lib/gta-temps-db";
 import { premierJ, dernierJ } from "@/lib/gta-periodes-db";
 import { FormulaireAction } from "@/components/formulaire-action";
@@ -46,15 +47,16 @@ export default async function SaisieMasse({ searchParams }: { searchParams: Prom
   const jours = ([] as string[]).concat(sp.j ?? []).map(Number).filter((x) => x >= 1 && x <= 7);
   const ids = ([] as string[]).concat(sp.ids ?? []).map(Number).filter(Number.isInteger);
   const visibles = await salariesGta(db, a), services = [...new Set(visibles.map((c) => c.codeService))].sort();
-  const m = await matrice(db, a, { mode, code, debut, fin, service: un("service") || undefined, manager: Number(un("manager")) || undefined, ids: ids.length ? ids : undefined, jours, travaillesSeulement: un("travailles") === "1" }, ref);
+  const m = await matrice(db, a, { mode, code, debut, fin, service: un("service") || undefined, manager: Number(un("manager")) || undefined, ids: ids.length ? ids : undefined, jours, travaillesSeulement: un("travailles") === "1",
+    etablissement: un("etablissement") || undefined, societe: un("societe") || undefined, q: un("q") || undefined, tri: ((un("tri") ?? "nom") in TRIS_MATRICE ? un("tri") ?? "nom" : "nom") as keyof typeof TRIS_MATRICE }, ref);
   const editable = (MODES_EDITABLES as string[]).includes(mode);
   const traitements = await listerTraitements(db, a, 15);
   const q = new URLSearchParams({ mode, code, debut, fin, ...(un("service") ? { service: un("service")! } : {}), ...(un("manager") ? { manager: un("manager")! } : {}) });
   return (
-    <main>
+    <main className="page-large">
       <GtaNav actif="/gta/saisie-masse" role={s.role} />
       <h1>Saisie en masse</h1>
-      <form method="get" className="carte formulaire">
+      <form method="get" className="carte formulaire pleine-largeur">
         <div className="panneau-requete">
           <label>Mode<select name="mode" defaultValue={mode}>{Object.entries(MODES).map(([k, l]) => <option key={k} value={k}>{l}{(MODES_EDITABLES as string[]).includes(k) ? "" : " (consultation)"}</option>)}</select></label>
           <label>Variable (mode variables)<select name="code" defaultValue={code}>{Object.entries(FAMILLES).map(([f, l]) => <optgroup key={f} label={l}>{VARIABLES_GTA.filter((v) => v.famille === f).map((v) => <option key={v.code} value={v.code}>{v.libelle} ({v.unite})</option>)}</optgroup>)}</select></label>
@@ -62,6 +64,10 @@ export default async function SaisieMasse({ searchParams }: { searchParams: Prom
           <label>Du (personnalisée)<input type="date" name="debut" defaultValue={debut} /></label><label>Au<input type="date" name="fin" defaultValue={fin} /></label>
           {s.role === "RH_ADMIN" && <label>Service (rayon)<select name="service" defaultValue={un("service") ?? ""}><option value="">Tous</option>{services.map((x) => <option key={x}>{x}</option>)}</select></label>}
           {s.role === "RH_ADMIN" && <label>Manager (équipe)<select name="manager" defaultValue={un("manager") ?? ""}><option value="">Tous</option>{[...new Set(visibles.map((c) => c.idManager).filter((x): x is number => !!x))].map((id) => { const c = visibles.find((x) => x.idCollaborateur === id); return <option key={id} value={id}>{c ? `${c.prenom} ${c.nom}` : id}</option>; })}</select></label>}
+          {s.role === "RH_ADMIN" && <label>Établissement<select name="etablissement" defaultValue={un("etablissement") ?? ""}><option value="">Tous</option>{ETABLISSEMENTS.map((x) => <option key={x}>{x}</option>)}</select></label>}
+          {s.role === "RH_ADMIN" && <label>Entreprise<select name="societe" defaultValue={un("societe") ?? ""}><option value="">Toutes</option>{SOCIETES.map((x) => <option key={x}>{x}</option>)}</select></label>}
+          <label>Salarié (nom ou matricule)<input type="search" name="q" defaultValue={un("q") ?? ""} /></label>
+          <label>Trier par<select name="tri" defaultValue={un("tri") ?? "nom"}>{Object.entries(TRIS_MATRICE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label>Salariés (facultatif)<select name="ids" multiple size={4} defaultValue={ids.map(String)}>{visibles.map((c) => <option key={c.idCollaborateur} value={c.idCollaborateur}>{c.nom} {c.prenom}</option>)}</select></label>
         </div>
         <fieldset><legend>Jours affichés</legend>{["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((n, i) => <label key={n} className="case"><input type="checkbox" name="j" value={i + 1} defaultChecked={jours.includes(i + 1)} /> {n}</label>)}

@@ -14,9 +14,9 @@ import type { Evenement } from "@/lib/calendrier-equipe";
 export const dynamic = "force-dynamic";
 const MAX_PAR_JOUR = 3;
 
-export default async function Calendrier({ searchParams }: { searchParams: Promise<{ mois?: string; service?: string; cat?: string | string[]; etab?: string; csp?: string }> }) {
+export default async function Calendrier({ searchParams }: { searchParams: Promise<{ mois?: string; service?: string; cat?: string | string[]; etab?: string; csp?: string; q?: string }> }) {
   const s = await exigerSession();
-  const { mois: m, service = "", cat, etab = "", csp = "" } = await searchParams;
+  const { mois: m, service = "", cat, etab = "", csp = "", q = "" } = await searchParams;
   const cats = Array.isArray(cat) ? cat.join(",") : cat;
   const db = await getDb();
   const ref = await getDateReference(db);
@@ -30,10 +30,12 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
   const personnes = eq0.personnes;
   const evenements = categories.includes("rendezvous") ? [...eq0.evenements, ...(await evenementsRdv(db, { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role }, debut, fin))] : eq0.evenements;
   const services = rh ? (await db.selectDistinct({ c: collaborateurs.codeService }).from(collaborateurs)).map((x) => x.c).sort() : [];
-  const parJourEvt = parJour(evenements, debut, fin);
-  const agenda = trier(evenements.filter((e) => e.dateFin >= `${cleMois(annee, mois)}-01` && e.dateDebut <= `${cleMois(annee, mois)}-31`));
+  const nq = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const filtres = q.trim() ? evenements.filter((e) => nq(`${e.texte} ${e.detail}`).includes(nq(q.trim()))) : evenements;
+  const parJourEvt = parJour(filtres, debut, fin);
+  const agenda = trier(filtres.filter((e) => e.dateFin >= `${cleMois(annee, mois)}-01` && e.dateDebut <= `${cleMois(annee, mois)}-31`));
   const prec = moisVoisin(annee, mois, -1), suiv = moisVoisin(annee, mois, 1);
-  const lien = (x: { annee: number; mois: number }) => `/calendrier?${new URLSearchParams({ mois: cleMois(x.annee, x.mois), ...(service && { service }), ...(etab && { etab }), ...(csp && { csp }), ...(cats && { cat: cats }) })}`;
+  const lien = (x: { annee: number; mois: number }) => `/calendrier?${new URLSearchParams({ mois: cleMois(x.annee, x.mois), ...(service && { service }), ...(etab && { etab }), ...(csp && { csp }), ...(cats && { cat: cats }), ...(q && { q }) })}`;
   const vers = (e: Evenement) => e.lien ?? (e.id ? `/collaborateurs/${e.id}?onglet=${e.onglet ?? "synthese"}` : null);
   const titre = s.role === "COLLABORATEUR" ? "Mon calendrier" : rh ? "Calendrier de l'entreprise" : "Calendrier de mon équipe";
   return (
@@ -51,8 +53,10 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
           <select name="csp" defaultValue={csp} aria-label="Catégorie socioprofessionnelle"><option value="">Toutes les CSP</option>{CSPS.map((x) => <option key={x} value={x}>{x}</option>)}</select>
         </>}
         <fieldset className="cases"><legend>Afficher</legend>
-          {CATEGORIES.map((c) => <label key={c}><input type="checkbox" name="cat" value={c} defaultChecked={categories.includes(c)} /> {LIBELLE_CATEGORIE[c]}</label>)}
+          {CATEGORIES.map((c) => <label key={c} className="cat-legende"><input type="checkbox" name="cat" value={c} defaultChecked={categories.includes(c)} /> <span className={`pastille-cat lg-${c}`} aria-hidden="true" /> {LIBELLE_CATEGORIE[c]}</label>)}
+          {categories.includes("absence") && <p className="legende-absences"><small><span className="pastille-cat lg-cp" aria-hidden="true" /> congés payés · <span className="pastille-cat lg-rtt" aria-hidden="true" /> RTT · {rh && <><span className="pastille-cat lg-maladie" aria-hidden="true" /> maladie · </>}<span className="pastille-cat lg-autre" aria-hidden="true" /> autres absences · pointillés : en attente</small></p>}
         </fieldset>
+        {s.role !== "COLLABORATEUR" && <label className="recherche-salarie"><span className="sr-only">Rechercher un salarié</span><input type="search" name="q" defaultValue={q} placeholder="Rechercher un salarié…" /></label>}
         <button type="submit">Filtrer</button>
         <a className="btn secondaire petit" href="/api/calendrier/ics">Exporter (.ics)</a>
       </form>

@@ -11,7 +11,8 @@ const acteur = (s: Awaited<ReturnType<typeof exigerSession>>) => ({ idUtilisateu
 export async function signalerAction(_: Etat, f: FormData): Promise<Etat> {
   const s = await exigerSession(), db = await getDb();
   const r = await deposerSignalement(db, acteur(s), { type: String(f.get("type") ?? ""), qualite: String(f.get("qualite") ?? ""), idConcerne: Number(f.get("idConcerne")) || null,
-    description: String(f.get("description") ?? ""), personnesMisesEnCause: String(f.get("personnesMisesEnCause") ?? ""), souhaiteEtreRappele: f.get("rappel") === "on" });
+    description: String(f.get("description") ?? ""), personnesMisesEnCause: String(f.get("personnesMisesEnCause") ?? ""), souhaiteEtreRappele: f.get("rappel") === "on",
+    fichiers: await Promise.all(f.getAll("pieces").filter((x): x is File => typeof x === "object" && x.size > 0).map(async (x) => ({ nom: x.name, contenu: Buffer.from(await x.arrayBuffer()) }))) });
   if (!r.ok) return { erreur: r.erreur };
   revalidatePath("/bien-etre");
   return { ok: "Signalement transmis de façon confidentielle à la RH. Vous serez informé(e) de sa prise en charge." };

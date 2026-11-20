@@ -1,4 +1,5 @@
 import { inArray } from "drizzle-orm";
+import { rpsFichiers } from "@/db/schema";
 import { getDb } from "@/db";
 import { collaborateurs, utilisateurs } from "@/db/schema";
 import { exigerRole } from "@/lib/session";
@@ -14,6 +15,7 @@ const d = (x: Date | string) => new Date(x).toLocaleString("fr-FR", { timeZone: 
 export default async function Signalements() {
   const s = await exigerRole("RH_ADMIN"), db = await getDb();
   const liste = (await signalementsRh(db, { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role })) ?? [];
+  const pieces = liste.length ? await db.select({ id: rpsFichiers.id, idS: rpsFichiers.idSignalement, nom: rpsFichiers.nomFichier }).from(rpsFichiers).where(inArray(rpsFichiers.idSignalement, liste.map((x) => x.id))) : [];
   const idsU = [...new Set(liste.flatMap((x) => [x.idAuteur, ...x.suivi.map((y) => y.par)]))];
   const us = idsU.length ? await db.select({ id: utilisateurs.id, email: utilisateurs.email }).from(utilisateurs).where(inArray(utilisateurs.id, idsU)) : [];
   const idsC = liste.map((x) => x.idConcerne).filter((x): x is number => x !== null);
@@ -33,6 +35,7 @@ export default async function Signalements() {
             <p className="discret">Reçu le {d(x.creeLe)} · de {mail(x.idAuteur)} ({QUALITES[x.qualite as Qualite]}){c ? ` · concerne ${c.prenom} ${c.nom}` : ""}{x.souhaiteEtreRappele ? " · souhaite être recontacté(e)" : ""}</p>
             <blockquote>{x.description}</blockquote>
             {x.personnesMisesEnCause && <p><strong>Mis en cause :</strong> {x.personnesMisesEnCause}</p>}
+            {pieces.some((p) => p.idS === x.id) && <p><strong>Pièces jointes :</strong> {pieces.filter((p) => p.idS === x.id).map((p) => <a key={p.id} href={`/api/rps/pieces/${p.id}`} target="_blank" rel="noopener noreferrer" className="lien-pj">{p.nom}</a>)}</p>}
             {x.suivi.length > 0 && <ol className="suivi-rps">{x.suivi.map((y, i) => <li key={i}>{d(y.le)} · {mail(y.par)} · {STATUTS_RPS[y.statut as StatutRps]} : {y.note}</li>)}</ol>}
             <FormulaireAction action={traiterSignalementAction} bouton="Enregistrer le suivi" vider className="formulaire">
               <input type="hidden" name="id" value={x.id} />

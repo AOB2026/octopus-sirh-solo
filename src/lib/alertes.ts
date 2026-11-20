@@ -2,11 +2,12 @@ import { ajouterJours } from "./gta";
 
 /** Moteur d'alertes ADP : calcul pur à partir des données collaborateur et d'une date de référence. */
 
-export type TypeAlerte = "fin_contrat" | "contrat_echu" | "fin_essai" | "anciennete";
+export type TypeAlerte = "fin_contrat" | "contrat_echu" | "fin_essai" | "anciennete" | "visite_medicale" | "habilitation" | "solde_cp" | "entretien_pro";
 export type Urgence = "rouge" | "orange" | "vert";
 
 export const LIBELLE_TYPE: Record<TypeAlerte, string> = {
   fin_contrat: "Fin de contrat", contrat_echu: "Contrat échu", fin_essai: "Fin de période d'essai", anciennete: "Anniversaire d'ancienneté",
+  visite_medicale: "Visite médicale", habilitation: "Habilitation", solde_cp: "Congés à planifier", entretien_pro: "Entretien professionnel",
 };
 
 /** Contrats à terme : une date de fin est attendue. */
@@ -106,3 +107,42 @@ export function genererAlertes(personnes: PersonneAlerte[], ref: string): Alerte
 }
 
 export { ajouterJours };
+
+/**
+ * Lot 61 : alertes complémentaires (exemples concrets pour la démonstration) :
+ * visite médicale à planifier ou en retard (périodicité 5 ans, VIP sous 3 mois après l'embauche), habilitation qui expire,
+ * reliquat de congés payés important avant la fin de la période (31 mai), entretien professionnel tous les 2 ans (art. L6315-1).
+ */
+export type DonneesComplementaires = {
+  personne: { idCollaborateur: number; prenom: string; nom: string; codeService: string; dateEmbauche: string; soldeCp: number; typeContrat: string };
+  derniereVisite: string | null; habilitations: { libelle: string; expiration: string }[];
+};
+export function alertesComplementaires(l: DonneesComplementaires[], ref: string): Alerte[] {
+  const out: Alerte[] = [];
+  for (const { personne: p, derniereVisite, habilitations } of l) {
+    const base = { idCollaborateur: p.idCollaborateur, personne: `${p.prenom} ${p.nom}`, service: p.codeService };
+    const ajouter = (type: TypeAlerte, echeance: string, urgence: Urgence, detail: string) =>
+      out.push({ ...base, cle: `${type}:${p.idCollaborateur}:${echeance}`, type, echeance, joursRestants: diffJours(ref, echeance), urgence, detail });
+    // Visite médicale
+    const echeanceVisite = derniereVisite ? ajouterMois(derniereVisite, 60) : ajouterMois(p.dateEmbauche, 3);
+    const jv = diffJours(ref, echeanceVisite);
+    if (jv <= 60 && jv >= -365) ajouter("visite_medicale", echeanceVisite, jv < 0 ? "rouge" : urgenceDe(jv), derniereVisite ? `Visite périodique (dernière le ${derniereVisite.split("-").reverse().join("/")})${jv < 0 ? " en retard" : " à planifier"}` : "Visite d'information et de prévention jamais réalisée");
+    // Habilitations
+    for (const h of habilitations) {
+      const j = diffJours(ref, h.expiration);
+      if (j <= 60 && j >= -90) ajouter("habilitation", h.expiration, j < 0 ? "rouge" : urgenceDe(j), `${h.libelle} ${j < 0 ? "expirée : recyclage à organiser" : "à renouveler"}`);
+    }
+    // Reliquat de congés payés avant le 31 mai
+    if (p.typeContrat !== "Freelance" && p.soldeCp >= 15) {
+      const annee = Number(ref.slice(0, 4)) + (ref.slice(5) > "05-31" ? 1 : 0), fin = `${annee}-05-31`, j = diffJours(ref, fin);
+      ajouter("solde_cp", fin, j <= 30 ? "rouge" : j <= 90 ? "orange" : "vert", `${p.soldeCp.toLocaleString("fr-FR")} jours de congés payés à poser avant le 31/05`);
+    }
+    // Entretien professionnel tous les 2 ans
+    for (let n = 1; n <= 20; n++) {
+      const e = ajouterMois(p.dateEmbauche, 24 * n), j = diffJours(ref, e);
+      if (j > 60) break;
+      if (j >= 0) ajouter("entretien_pro", e, urgenceDe(j), n % 3 === 0 ? `Entretien professionnel et état des lieux récapitulatif (${2 * n} ans)` : `Entretien professionnel (${2 * n} ans d'ancienneté)`);
+    }
+  }
+  return out;
+}

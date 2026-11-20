@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { gtaBadgeages, gtaPlanning, gtaTraitements, gtaVariables, journalAudit, utilisateurs } from "@/db/schema";
+import { collaborateurs, gtaBadgeages, gtaPlanning, gtaTraitements, gtaVariables, journalAudit, utilisateurs } from "@/db/schema";
 import type { Acteur, Resultat } from "./gta-db";
 import { ajouterBadgeage, calculerTemps, definirPlanning, droitGta, periodeCloturee, saisirVariable, variablesDuMois } from "./gta-temps-db";
 import { hm, varGta, type PlagePrevue } from "./gta-temps";
@@ -216,8 +216,10 @@ export { hm };
 export type ModeAffichage = "horaires" | "badgeages" | "absences" | "variables" | "compteurs" | "anomalies";
 export const MODES: Record<ModeAffichage, string> = { horaires: "Horaires (planning)", badgeages: "Badgeages", absences: "Absences", variables: "Variables", compteurs: "Compteurs (temps validé)", anomalies: "Anomalies" };
 export type Cellule = { valeur: string; code: string; classe: string; titre: string; plageMin: number; travaille: boolean; verrou: boolean };
-export type LigneMatrice = { id: number; nom: string; service: string; cellules: Record<string, Cellule> };
-export type OptionsMatrice = { mode: ModeAffichage; code: string; debut: string; fin: string; service?: string; manager?: number; ids?: number[]; jours?: number[]; travaillesSeulement?: boolean };
+export type LigneMatrice = { id: number; nom: string; service: string; etablissement?: string; societe?: string; manager?: string; cellules: Record<string, Cellule> };
+export type OptionsMatrice = { mode: ModeAffichage; code: string; debut: string; fin: string; service?: string; manager?: number; ids?: number[]; jours?: number[]; travaillesSeulement?: boolean;
+  etablissement?: string; societe?: string; q?: string; tri?: "nom" | "service" | "etablissement" | "societe" | "manager" };
+export const TRIS_MATRICE = { nom: "Salarié", service: "Service", etablissement: "Établissement", societe: "Entreprise", manager: "Manager" } as const;
 export const MAX_JOURS = 62, MAX_SALARIES = 150;
 
 export async function matrice(db: Db, a: Acteur, o: OptionsMatrice, aujourdhui: string): Promise<{ dates: string[]; lignes: LigneMatrice[]; tronque: boolean }> {
@@ -226,7 +228,15 @@ export async function matrice(db: Db, a: Acteur, o: OptionsMatrice, aujourdhui: 
   const { ORDRE_NIVEAU } = await import("./gta-temps");
   const { demandesAbsence } = await import("@/db/schema");
   const { lte, gte } = await import("drizzle-orm");
-  const tous = (await salariesGta(db, a, { service: o.service, manager: o.manager, ids: o.ids })).filter((c) => c.dateEmbauche <= o.fin && (!c.dateSortie || c.dateSortie >= o.debut));
+  const { organisationDe } = await import("./organisation");
+  const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const tousCollab = await salariesGta(db, a, { service: o.service, manager: o.manager, ids: o.ids });
+  const noms = new Map((await db.select({ id: collaborateurs.idCollaborateur, p: collaborateurs.prenom, n: collaborateurs.nom }).from(collaborateurs)).map((x) => [x.id, `${x.n} ${x.p}`]));
+  const org = (c: (typeof tousCollab)[number]) => ({ ...organisationDe(c), manager: c.idManager ? noms.get(c.idManager) ?? "" : "" });
+  const q = norm(o.q ?? "").trim();
+  const tous = tousCollab.filter((c) => c.dateEmbauche <= o.fin && (!c.dateSortie || c.dateSortie >= o.debut))
+    .filter((c) => { const g = org(c); return (!o.etablissement || g.etablissement === o.etablissement) && (!o.societe || g.societe === o.societe) && (!q || norm(`${c.prenom} ${c.nom} ${c.idCollaborateur}`).includes(q)); });
+  if (o.tri && o.tri !== "nom") { const k = (c: (typeof tous)[number]) => o.tri === "service" ? c.codeService : (org(c)[o.tri as "etablissement" | "societe" | "manager"] ?? ""); tous.sort((x, y) => k(x).localeCompare(k(y), "fr") || x.nom.localeCompare(y.nom, "fr")); }
   const sal = tous.slice(0, MAX_SALARIES);
   let dates: string[] = [];
   for (let d = o.debut; d <= o.fin && dates.length < MAX_JOURS; d = ajouterJours(d, 1)) dates.push(d);
@@ -260,7 +270,8 @@ export async function matrice(db: Db, a: Acteur, o: OptionsMatrice, aujourdhui: 
       const titre = `${c.prenom} ${c.nom}, ${date.split("-").reverse().join("/")} : ${j.plage ? `prévu ${j.plage.debut}-${j.plage.fin}` : "repos"}${j.segments.length ? `, réalisé ${hm(j.valide)}` : ""}${a1 ? `, ${a1.type}${a1.statut === "soumise" ? " (demandée)" : ""}` : ""}${pire && date <= aujourdhui ? `, ${pire.message}` : ""} ; journée ${etat}`;
       cellules[date] = { valeur, code, classe, titre, plageMin, travaille: !!j.plage, verrou: valide && a.role !== "RH_ADMIN" };
     }
-    lignes.push({ id: c.idCollaborateur, nom: `${c.nom} ${c.prenom}`, service: c.codeService, cellules });
+    const g = org(c);
+    lignes.push({ id: c.idCollaborateur, nom: `${c.nom} ${c.prenom}`, service: c.codeService, etablissement: g.etablissement, societe: g.societe, manager: g.manager, cellules });
   }
   if (o.travaillesSeulement) for (const l of lignes) for (const d of Object.keys(l.cellules)) if (!l.cellules[d].travaille) l.cellules[d].verrou = true;
   return { dates, lignes, tronque: tous.length > sal.length };

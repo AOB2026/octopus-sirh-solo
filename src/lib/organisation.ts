@@ -35,3 +35,7 @@ export function correspond(c: C & { idManager?: number | null }, f: FiltreOrga):
   return (!f.service || c.codeService === f.service) && (!f.etablissement || o.etablissement === f.etablissement) && (!f.csp || o.csp === f.csp)
     && (!f.societe || o.societe === f.societe) && (!f.manager || c.idManager === f.manager);
 }
+
+/** Ligne professionnelle FICTIVE (standard + poste) : l'organigramme n'affiche jamais le numéro personnel (RGPD). */
+export const telephonePro = (id: number) => `01 84 60 ${String(10 + (id % 90)).padStart(2, "0")} ${String(id % 100).padStart(2, "0")}`;
+export const initiales = (prenom: string, nom: string) => `${prenom.trim()[0] ?? ""}${nom.trim()[0] ?? ""}`.toUpperCase();

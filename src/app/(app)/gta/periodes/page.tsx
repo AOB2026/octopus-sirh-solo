@@ -30,7 +30,7 @@ export default async function Periodes({ searchParams }: { searchParams: Promise
   const cloturee = e.statut === "cloturee";
   const vars = cloturee ? (e.periode?.resultat as { salaries: { id: number; nom: string; variables: { code: string; quantite: number; origine: string }[] }[] } | null)?.salaries ?? [] : [];
   return (
-    <main>
+    <main className="page-large">
       <GtaNav actif="/gta/periodes" role={s.role} />
       <h1>Anomalies, validation et clôture · {libelleMois(an, mo)}</h1>
       <form className="filtres" method="get">
@@ -45,10 +45,10 @@ export default async function Periodes({ searchParams }: { searchParams: Promise
       </p>
 
       <h2>Salariés</h2>
-      <FormulaireAction action={validationCollectiveAction} bouton="Valider les journées des salariés cochés (sans anomalie bloquante)">
+      <FormulaireAction action={validationCollectiveAction} bouton="Valider les journées des salariés cochés (sans anomalie bloquante)" className="carte formulaire pleine-largeur">
         <input type="hidden" name="debut" value={premierJ(an, mo)} /><input type="hidden" name="fin" value={e.jusquA < dernierJ(an, mo) ? e.jusquA : dernierJ(an, mo)} />
         <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Salariés de la période (défilement horizontal possible)">
-          <table>
+          <table className="large">
             <thead><tr><th>Sélection</th><th>Salarié</th><th>Service</th><th>Validées</th><th>Anomalies</th><th>Théorique</th><th>Validé</th><th>HS / HC</th><th>Nuit / dim. / férié</th></tr></thead>
             <tbody>{e.lignes.map((l) => (
               <tr key={l.id}>

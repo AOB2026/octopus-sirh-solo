@@ -32,7 +32,7 @@ export default async function Cycles({ searchParams }: { searchParams: Promise<{
   const cycles = s.role === "RH_ADMIN" ? await listerCycles(db, { actifsSeulement: true }) : [];
   const guichet = await getGuichetUrl(db);
   return (
-    <main>
+    <main className="page-large">
       <h1>Cycles horaires</h1>
       <p className="sous-titre">Le cycle horaire fixe les jours et heures de travail prévus, sur une ou plusieurs semaines qui se répètent.{guichet && s.role !== "RH_ADMIN" ? <> Pour demander un changement, passez par le <a href={guichet} target="_blank" rel="noopener noreferrer">Guichet RH</a>.</> : null}</p>
       {s.role === "RH_ADMIN" && <p className="boutons"><Link href="/cycles/definitions">Définir les cycles</Link><Link href="/cycles/robot">Robot et accès</Link>{guichet && <a href={guichet} target="_blank" rel="noopener noreferrer">Ouvrir le Guichet RH</a>}</p>}
@@ -70,9 +70,22 @@ export default async function Cycles({ searchParams }: { searchParams: Promise<{
               <button type="submit" className="secondaire">Filtrer</button>
             </form>
           )}
-          <FormulaireAction action={affecterCycleAction} bouton="Attribuer le cycle aux personnes cochées" className="formulaire" afficherBouton={s.role === "RH_ADMIN"}>
+          <FormulaireAction action={affecterCycleAction} bouton="Attribuer le cycle aux personnes cochées" className="formulaire pleine-largeur" afficherBouton={false}>
+            {s.role === "RH_ADMIN" && (
+              <div className="carte">
+                <h3>Changer le cycle des personnes cochées</h3>
+                <p className="sous-titre">Saisie directe par les RH. Les contrôles sont les mêmes que pour le robot : durée du contrat, dates, jeunes travailleurs. Si une seule personne est en erreur, rien n'est enregistré.</p>
+                <div className="trois-colonnes">
+                  <label>Nouveau cycle<select name="codeCycle" required>{cycles.map((c) => <option key={c.code} value={c.code}>{c.libelle} ({fmtHeures(c.heures)})</option>)}</select></label>
+                  <label>Date d'effet<input type="date" name="dateEffet" defaultValue={ref} required /></label>
+                  <label>Motif<input name="motif" maxLength={200} required /></label>
+                </div>
+                <p className="boutons"><button type="submit">Attribuer le cycle aux personnes cochées</button> <small className="discret">Cochez les personnes dans le tableau ci-dessous.</small></p>
+              </div>
+            )}
             <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Cycles par salarié (défilement horizontal possible)">
-              <table>
+              <table className="large tableau-cycles">
+                <colgroup>{s.role === "RH_ADMIN" && <col style={{ width: "3%" }} />}<col style={{ width: "17%" }} /><col style={{ width: "8%" }} /><col style={{ width: "10%" }} /><col style={{ width: "24%" }} /><col style={{ width: "10%" }} /><col style={{ width: "13%" }} /><col style={{ width: "15%" }} /></colgroup>
                 <thead><tr>{s.role === "RH_ADMIN" && <th><span className="sr-only">Sélection</span></th>}<th>Salarié</th><th>Service</th><th>Contrat</th><th>Cycle en vigueur</th><th>Depuis</th><th>Origine</th><th>Changement à venir</th></tr></thead>
                 <tbody>
                   {lignes.map((t) => (
@@ -88,17 +101,6 @@ export default async function Cycles({ searchParams }: { searchParams: Promise<{
                 </tbody>
               </table>
             </div>
-            {s.role === "RH_ADMIN" && (
-              <div className="carte">
-                <h3>Changer le cycle des personnes cochées</h3>
-                <p className="sous-titre">Saisie directe par les RH. Les contrôles sont les mêmes que pour le robot : durée du contrat, dates, jeunes travailleurs. Si une seule personne est en erreur, rien n'est enregistré.</p>
-                <div className="deux-colonnes">
-                  <label>Nouveau cycle<select name="codeCycle" required>{cycles.map((c) => <option key={c.code} value={c.code}>{c.libelle} ({fmtHeures(c.heures)})</option>)}</select></label>
-                  <label>Date d'effet<input type="date" name="dateEffet" defaultValue={ref} required /></label>
-                  <label>Motif<input name="motif" maxLength={200} required /></label>
-                </div>
-              </div>
-            )}
           </FormulaireAction>
         </>
       )}

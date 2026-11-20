@@ -569,3 +569,27 @@ Migration 0020 (préférences, informations personnelles). Tests : `tests/prefer
 - Nouvelle liste « Toutes les demandes » : filtres (collaborateur, service, type, statut, date d'envoi, période), tri (date d'envoi, collaborateur, service, début) et 15 demandes par page.
 
 Migration 0031. Tests : `tests/rdv-lot60.test.ts`, `tests/absences-lot60.test.ts`, `tests/e2e/lot46.js` (18 contrôles).
+
+## Lot 61 : ajustements d'écrans
+
+- **Cycles horaires** : le tableau « Cycles de tous les salariés » prend toute la largeur, avec des colonnes équilibrées. Le bloc « Changer le cycle des personnes cochées » est passé au-dessus du tableau.
+- **GTA** :
+  - **Saisie en masse** : le formulaire de requête prend toute la largeur. La matrice se filtre par service, établissement, entreprise, manager et salarié, et se trie par salarié, service, établissement, entreprise ou manager. Chaque ligne affiche l'établissement et le manager.
+  - **Anomalies, validation et clôture** : le tableau des salariés prend toute la largeur.
+- **Calendrier** :
+  - pastilles de couleur dans « Afficher », avec une légende détaillée pour les absences ;
+  - recherche d'un salarié ;
+  - les rendez-vous passent en bleu pour se distinguer des événements RH.
+- **Organigramme** :
+  - centré ;
+  - photo du profil, ou initiales sur fond de couleur ;
+  - e-mail professionnel et ligne professionnelle, fictive : le numéro personnel n'est jamais affiché (RGPD).
+- **Santé et bien-être** : les options « Vous êtes » sont alignées. Le signalement accepte jusqu'à 5 pièces jointes, lisibles par les RH et l'auteur uniquement ; chaque consultation est journalisée.
+- **Alertes** : quatre nouvelles sortes d'alertes, calculées sur les données :
+  - visite médicale à planifier ou en retard ;
+  - habilitation à renouveler ou expirée ;
+  - reliquat de congés payés (15 jours ou plus avant le 31 mai) ;
+  - entretien professionnel tous les 2 ans.
+- **Sorties** : recherche, filtres (service, contrat, dates de sortie), tri, et 10 départs par page.
+
+Migration 0032. Tests : `tests/alertes-lot61.test.ts`, `tests/e2e/lot47.js` (18 contrôles).

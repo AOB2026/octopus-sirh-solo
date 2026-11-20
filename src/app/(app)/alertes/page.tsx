@@ -25,7 +25,7 @@ export default async function Alertes({ searchParams }: { searchParams: Promise<
   return (
     <main>
       <h1>Alertes</h1>
-      <p className="sous-titre">Échéances calculées au {frDate(ref.date)}{ref.simulee ? " (date simulée)" : ""} : fins de contrat à terme, fins de période d'essai, anniversaires d'ancienneté.</p>
+      <p className="sous-titre">Échéances calculées au {frDate(ref.date)}{ref.simulee ? " (date simulée)" : ""} : fins de contrat, périodes d'essai, anciennetés, visites médicales, habilitations, congés à planifier et entretiens professionnels.</p>
       <p className="boutons">
         <Link href={filtre()} aria-current={vue !== "suivies" ? "page" : undefined}>À traiter ({aTraiter.length})</Link>
         <Link href={filtre("suivies")} aria-current={vue === "suivies" ? "page" : undefined}>Traitées ou ignorées ({suivies.length})</Link>

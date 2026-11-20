@@ -1038,3 +1038,14 @@ export const rdvFichiers = pgTable("rdv_fichiers", {
   contenu: octets("contenu").notNull(),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Lot 61 : pièces jointes d'un signalement confidentiel (lues par les RH et l'auteur uniquement). */
+export const rpsFichiers = pgTable("rps_fichiers", {
+  id: serial("id").primaryKey(),
+  idSignalement: integer("id_signalement").notNull().references(() => rpsSignalements.id),
+  nomFichier: text("nom_fichier").notNull(),
+  typeMime: text("type_mime").notNull(),
+  tailleOctets: integer("taille_octets").notNull(),
+  contenu: octets("contenu").notNull(),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});

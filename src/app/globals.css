@@ -561,7 +561,7 @@ body { padding-bottom: 34px; }
 .texte-charte h2 { font-size: 1.02rem; margin: 18px 0 6px; color: var(--accent-fort); }
 .texte-charte p, .texte-charte li { line-height: 1.55; }
 .etat-signature { border-left: 4px solid var(--ok); }
-.calendrier .evt.rdv { background: #fef3c7; color: #92400e; font-weight: 600; } [data-theme=dark] .calendrier .evt.rdv { background: #451a03; color: #fde68a; }
+.calendrier .evt.rdv { background: #dbeafe; color: #1e3a8a; font-weight: 600; } [data-theme=dark] .calendrier .evt.rdv { background: #1e3a5f; color: #bfdbfe; }
 
 /* Lot 57 : rendez-vous */
 .grille-jours { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0; }
@@ -603,3 +603,26 @@ main.page-large { max-width: none; }
 .pastille-creneau.partiel { border-style: dashed; }
 .pastille-creneau small { font-weight: 500; font-size: .75rem; }
 .liens-rdv { border: 0; padding: 0; margin: 0; }
+table.tableau-cycles { table-layout: fixed; } table.tableau-cycles td { overflow-wrap: anywhere; }
+/* Lot 61 : légende du calendrier */
+.pastille-cat { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; border: 1px solid currentColor; }
+.lg-absence, .lg-cp { background: var(--ok-doux); color: var(--ok); }
+.lg-rtt { background: var(--accent-doux); color: var(--accent); }
+.lg-maladie { background: var(--erreur-doux); color: var(--erreur); }
+.lg-autre { background: var(--alerte-doux); color: var(--alerte); }
+.lg-formation { background: #ede9fe; color: #6d28d9; } .lg-entretien { background: #ccfbf1; color: #0f766e; } .lg-recrutement { background: #fce7f3; color: #be185d; }
+.lg-evenement_rh { background: #fef3c7; color: #92400e; } .lg-rendezvous { background: #dbeafe; color: #1e3a8a; }
+.cat-legende { display: inline-flex; align-items: center; gap: 6px; }
+.legende-absences { flex-basis: 100%; margin: 4px 0 0; color: var(--discret); }
+/* Lot 61 : organigramme centré avec photo et coordonnées */
+.arbre-centre { display: flex; justify-content: center; overflow-x: auto; }
+.arbre-centre > .arbre { width: max-content; max-width: 100%; }
+.arbre .noeud { display: inline-flex; gap: 10px; align-items: center; text-align: left; }
+.noeud-texte { display: flex; flex-direction: column; }
+.avatar-orga { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+.avatar-orga.initiales { display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: .95rem; }
+.contact-orga a { color: var(--accent); }
+fieldset.choix-radio { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; border: 1px solid var(--bord); border-radius: 8px; padding: 8px 12px; }
+fieldset.choix-radio legend { padding: 0 4px; }
+fieldset.choix-radio label.case { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--texte); }
+.lien-pj { margin-right: 12px; }

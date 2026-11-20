@@ -76,7 +76,7 @@ export function MatriceGta({ mode, code, editable, dates, lignes, aide, unite }:
           <thead><tr><th className="nom">{editable && <input type="checkbox" aria-label="Tout sélectionner" checked={selection.size === lignes.length} onChange={(e) => setSelection(new Set(e.target.checked ? lignes.map((l) => l.id) : []))} />} Salarié</th>
             {dates.map((d) => <th key={d} scope="col">{JOURS[dowLundi(d)]}<br />{d.slice(8)}/{d.slice(5, 7)}</th>)}</tr></thead>
           <tbody>{lignes.map((l, i) => <tr key={l.id}>
-            <th scope="row" className="nom">{editable && <input type="checkbox" aria-label={`Sélectionner ${l.nom}`} checked={selection.has(l.id)} onChange={(e) => { const s = new Set(selection); if (e.target.checked) s.add(l.id); else s.delete(l.id); setSelection(s); }} />} <a href={`/gta/journee?c=${l.id}&d=${dates[0]}`}>{l.nom}</a> <span className="sous-titre">{l.service}</span></th>
+            <th scope="row" className="nom">{editable && <input type="checkbox" aria-label={`Sélectionner ${l.nom}`} checked={selection.has(l.id)} onChange={(e) => { const s = new Set(selection); if (e.target.checked) s.add(l.id); else s.delete(l.id); setSelection(s); }} />} <a href={`/gta/journee?c=${l.id}&d=${dates[0]}`}>{l.nom}</a> <span className="sous-titre">{l.service}{l.etablissement ? ` · ${l.etablissement}` : ""}{l.manager ? ` · ${l.manager}` : ""}</span></th>
             {dates.map((d, j) => { const c = l.cellules[d], k = cle(l.id, d), modif = (val[k] ?? "") !== (initial[k] ?? ""); return (
               <td key={d} title={c.titre}>
                 {editable && !c.verrou
