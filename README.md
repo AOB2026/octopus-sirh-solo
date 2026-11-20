@@ -643,3 +643,13 @@ Migration 0032. Tests : `tests/alertes-lot61.test.ts`, `tests/e2e/lot47.js` (18 
 - **PDF téléchargeable**, avec le filigrane « PROJET » tant que le contrat n'est pas signé.
 
 Migration 0033. Tests : `tests/entree-lot63.test.ts`, `tests/entree.test.ts` (mis à jour), `tests/e2e/lot49.js` (22 contrôles), `tests/e2e/lot38.js` (adapté).
+
+## Lot 64 : interface entièrement en anglais
+
+- Quand la langue choisie est l'anglais (Paramètres), **tous les écrans** s'affichent en anglais britannique, page Paramètres comprise. Cela couvre les modules, les formulaires, les messages, la charte RGPD, le règlement intérieur et les infobulles.
+- **Dictionnaire** : environ 1 600 textes supplémentaires dans `src/lib/i18n-pages-en-2.ts`.
+- **Textes contenant des nombres** : ils passent par des modèles (`MODELES_EN`, où « # » remplace chaque nombre).
+- **Phrases composées avec une partie variable** : elles passent par des motifs (`MOTIFS_EN_2`).
+- Les données saisies (noms, intitulés de poste, contenus d'actualités) restent telles quelles.
+- **Outil de contrôle** : `tests/e2e/zz-crawl.js` parcourt une centaine d'écrans en anglais et liste les textes restés en français. Il n'est pas lancé dans la campagne.
+- Test : `tests/e2e/lot50.js` (12 contrôles : mots attendus en anglais et moins de 5 % de lignes en français par écran).

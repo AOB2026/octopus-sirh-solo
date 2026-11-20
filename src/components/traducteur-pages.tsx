@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { MOTIFS_EN, PAGES_EN } from "@/lib/i18n-pages-en";
+import { MODELES_EN, MOTIFS_EN_2, PAGES_EN_2 } from "@/lib/i18n-pages-en-2";
 
 /**
  * Traduction des écrans en anglais (correctif) : remplace, après l'affichage, les textes connus du dictionnaire
@@ -8,11 +9,19 @@ import { MOTIFS_EN, PAGES_EN } from "@/lib/i18n-pages-en";
  * Les données (noms, intitulés) et les zones marquées data-no-translate ne sont pas modifiées.
  */
 const ATTRS = ["placeholder", "aria-label", "title"] as const;
-function traduireTexte(t: string): string | null {
+const NOMBRE = /\d+(?:[.,\u202f\u00a0 ]\d+)*/g;
+function traduireTexte(t: string, profondeur = 0): string | null {
   const c = t.trim(); if (!c) return null;
-  const d = PAGES_EN[c];
+  const d = PAGES_EN[c] ?? PAGES_EN_2[c];
   if (d !== undefined) return t.replace(c, d);
   for (const [re, rep] of MOTIFS_EN) if (re.test(c)) return t.replace(c, c.replace(re, rep));
+  // Textes avec des nombres : on cherche le modèle (« # » à la place de chaque nombre) puis on remet les nombres dans l'ordre.
+  const nombres = c.match(NOMBRE);
+  if (nombres) {
+    const m = MODELES_EN[c.replace(NOMBRE, "#")];
+    if (m !== undefined) { let i = 0; return t.replace(c, m.replace(/#/g, () => nombres[i++] ?? "#")); }
+  }
+  if (profondeur < 3) for (const [re, f] of MOTIFS_EN_2) { const x = c.match(re); if (x) return t.replace(c, f(x, (y) => traduireTexte(y, profondeur + 1) ?? y)); }
   return null;
 }
 function traduire(racine: Node) {

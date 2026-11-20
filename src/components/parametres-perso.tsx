@@ -24,7 +24,7 @@ export function ParametresPerso({ prefs }: { prefs: Preferences }) {
   return (
     <form action={action} className="carte formulaire">
       <label>Langue de l&apos;interface<select name="langue" defaultValue={prefs.langue}><option value="fr">Français</option><option value="en">English</option></select></label>
-      <p className="sous-titre">L&apos;anglais s&apos;applique au menu et aux écrans ; les données (noms, postes) et les textes juridiques restent en français.</p>
+      <p className="sous-titre">L&apos;anglais (britannique) s&apos;applique au menu et à tous les écrans ; les données saisies (noms, intitulés) restent telles quelles.</p>
       <fieldset><legend>Photo de profil</legend>
         {apercu && <img src={apercu} alt="Aperçu de la photo" width={72} height={72} className="photo-apercu" />}
         <label>Choisir une image<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => charger(e.target.files?.[0])} /></label>
