@@ -122,3 +122,37 @@ export function articlesContrat(c: C, p: P, e: { nom: string; adresse: string })
     ],
   };
 }
+
+/* ───────────── Lot 65 : grille interne de rémunération (annuel brut) ───────────── */
+export type NiveauGrille = { code: number; libelle: string; repere: string; min: number; max: number | null };
+export const GRILLE: NiveauGrille[] = [
+  { code: 1, libelle: "Employé débutant", repere: "Employé N1", min: 21500, max: 22500 },
+  { code: 2, libelle: "Employé", repere: "Employé N2", min: 22500, max: 23500 },
+  { code: 3, libelle: "Employé confirmé", repere: "Employé N3", min: 23500, max: 25000 },
+  { code: 4, libelle: "Employé expert", repere: "Employé N4", min: 25000, max: 27000 },
+  { code: 5, libelle: "Agent de maîtrise", repere: "TAM N5", min: 27000, max: 31000 },
+  { code: 6, libelle: "Agent de maîtrise confirmé", repere: "TAM N6", min: 31000, max: 36000 },
+  { code: 7, libelle: "Cadre", repere: "Cadre N7", min: 36000, max: 45000 },
+  { code: 8, libelle: "Cadre confirmé", repere: "Cadre N8", min: 45000, max: 58000 },
+  { code: 9, libelle: "Cadre expert", repere: "Cadre N9", min: 58000, max: 75000 },
+  { code: 10, libelle: "Management / Direction", repere: "Comité de direction", min: 75000, max: null },
+];
+/** Code grille à partir d'un salaire annuel brut (le plus haut niveau dont le minimum est atteint). */
+export function codeGrilleDepuisSalaire(annuel: number | null): number {
+  if (!annuel || annuel <= 0) return 1;
+  return [...GRILLE].reverse().find((g) => annuel >= g.min)?.code ?? 1;
+}
+export const niveauGrille = (code: number) => GRILLE.find((g) => g.code === code) ?? GRILLE[0];
+export const fourchette = (g: NiveauGrille) => `${g.min.toLocaleString("fr-FR")} €${g.max ? ` – ${g.max.toLocaleString("fr-FR")} €` : " et plus"}`;
+
+export type FicheEmploi = { mission: string; activites: string; competences: string; conditions: string };
+export const SECTIONS_FICHE: [keyof FicheEmploi, string][] = [["mission", "Mission principale"], ["activites", "Activités"], ["competences", "Compétences attendues"], ["conditions", "Conditions d'exercice"]];
+export function ficheEmploiDefaut(intitule: string, etablissement?: string): FicheEmploi {
+  return {
+    mission: `Assurer les activités de ${intitule.toLowerCase()} dans le respect des procédures et des objectifs du service.`,
+    activites: "- Réaliser les tâches courantes de l'emploi et en rendre compte.\n- Contribuer à la qualité du service et à la satisfaction des clients internes et externes.\n- Respecter les règles d'hygiène, de sécurité et le règlement intérieur.",
+    competences: "- Rigueur, sens de l'organisation et du travail en équipe.\n- Maîtrise des outils de l'emploi.",
+    conditions: `Lieu de travail : ${etablissement ?? "selon la position"}. Horaires selon le planning du service (convention collective IDCC 2216).`,
+  };
+}
+export const ficheEnTexte = (f: FicheEmploi) => SECTIONS_FICHE.map(([k, t]) => `${t} :\n${f[k].trim()}`).join("\n\n");

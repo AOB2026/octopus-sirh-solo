@@ -653,3 +653,21 @@ Migration 0033. Tests : `tests/entree-lot63.test.ts`, `tests/entree.test.ts` (mi
 - Les données saisies (noms, intitulés de poste, contenus d'actualités) restent telles quelles.
 - **Outil de contrôle** : `tests/e2e/zz-crawl.js` parcourt une centaine d'écrans en anglais et liste les textes restés en français. Il n'est pas lancé dans la campagne.
 - Test : `tests/e2e/lot50.js` (12 contrôles : mots attendus en anglais et moins de 5 % de lignes en français par écran).
+
+## Lot 65 : codes emploi, positions et grille de rémunération
+
+- **Codes Emploi** (ancien onglet « Postes ») : un emploi regroupe plusieurs positions, donc plusieurs salariés. Les emplois sont créés automatiquement à partir des postes existants (même intitulé, même service), sans rien écraser. Leur code est de la forme `EMP-SERVICE-001`.
+  - **Colonnes** : code grille (lien vers la grille), nombre de positions (occupées, à pourvoir), emploi du manager (lien vers sa page) et colonne **« Ajouter une position »**. Les colonnes Statut et Salaire de référence ont été retirées.
+  - **Bouton « + »** : il ouvre une fenêtre où l'on vérifie ou complète l'établissement, le manager, le type de contrat et le salaire.
+    - Sans salarié choisi, la position va dans **« Positions à pourvoir »**.
+    - Avec un salarié, la position est pourvue. S'il occupait une autre position, celle-ci redevient à pourvoir (mobilité).
+  - **Export Excel** : `/api/entree/emplois`.
+- **Page d'un code emploi** (`/entree/emplois/[id]`) : grille, emploi du manager, emplois encadrés, positions. La fiche de l'emploi est en 4 rubriques : Mission principale, Activités, Compétences attendues, Conditions d'exercice.
+- **Créer un Emploi** :
+  - on peut partir d'un emploi existant, choisi par recherche et liste déroulante, et en recopier les informations et la fiche ;
+  - pas de date de fin pour un CDI : la date de fin prévue n'apparaît que pour les autres contrats.
+- **Grille Rémunération** : 10 niveaux en salaire annuel brut, le code 10 correspondant au management et à la direction. Sous chaque niveau sont listés les codes emploi rattachés.
+- **Codes Positions** : toutes les positions, chacune avec un code unique dans l'entreprise. Filtres : code emploi, entreprise, manager, service, statut, texte. Export Excel avec les filtres (`/api/entree/positions`).
+- **Positions à pourvoir** (ancien « Postes à pourvoir ») : colonnes Code position et Code emploi.
+- **Technique** : table `emplois` et colonne `postes.id_emploi` (migration 0034). La table `postes` porte désormais les positions.
+- **Tests** : `tests/entree-lot65.test.ts`, e2e `tests/e2e/lot51.js` (15 contrôles), lots 38, 49 et 50 adaptés.

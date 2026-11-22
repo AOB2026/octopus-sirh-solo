@@ -863,6 +863,25 @@ export const mobiliteChoix = pgTable("mobilite_choix", {
 /* ═══════════════ Lot 51 : module Entrée (postes, contrats, création du profil) ═══════════════ */
 
 /** Référentiel des postes : code unique, rattachement (service, BU, établissement), CSP et manager du poste. */
+/** Lot 65 : codes emploi (référentiel des emplois ; plusieurs positions, donc plusieurs salariés, par emploi). */
+export const emplois = pgTable("emplois", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  intitule: text("intitule").notNull(),
+  codeService: text("code_service").notNull(),
+  bu: text("bu").notNull(),
+  csp: text("csp").notNull(),
+  niveauClassification: text("niveau_classification").notNull(),
+  typeContrat: text("type_contrat").notNull().default("CDI"),
+  dateFinPrevue: date("date_fin_prevue"), // uniquement hors CDI
+  codeGrille: integer("code_grille").notNull(), // grille interne de rémunération 1 à 10
+  idEmploiManager: integer("id_emploi_manager"),
+  fiche: jsonb("fiche").$type<{ mission: string; activites: string; competences: string; conditions: string }>(),
+  idOrigine: integer("id_origine"),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Positions (une par salarié ou siège à pourvoir) ; table historique « postes », code = code position unique. */
 export const postes = pgTable("postes", {
   id: serial("id").primaryKey(),
   code: text("code").notNull().unique(),
@@ -880,6 +899,7 @@ export const postes = pgTable("postes", {
   idOrigine: integer("id_origine"), // poste dupliqué
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
   fichePoste: text("fiche_poste"), // lot 63 : missions et activités (modifiable par la RH)
+  idEmploi: integer("id_emploi").references(() => emplois.id), // lot 65
 });
 
 /** Contrat d'embauche et son circuit : validation RH → validation manager → signature RRH → signature électronique du salarié → profil créé. */

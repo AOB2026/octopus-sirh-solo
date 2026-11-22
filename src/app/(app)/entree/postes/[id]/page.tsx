@@ -10,7 +10,7 @@ import { ficheAction } from "../../actions";
 export const dynamic = "force-dynamic";
 const fr = (d: string | null) => (d ? d.split("-").reverse().join("/") : "—");
 
-/** Détail d'un poste : caractéristiques, fiche de poste, salariés rattachés, contrats. */
+/** Détail d'une position (code position unique) : caractéristiques, fiche de poste, salariés rattachés, contrats. */
 export default async function Poste({ params }: { params: Promise<{ id: string }> }) {
   await exigerRole("RH_ADMIN");
   const id = Number((await params).id);
@@ -19,19 +19,20 @@ export default async function Poste({ params }: { params: Promise<{ id: string }
   const p = d.poste;
   return (
     <main>
-      <p><Link href="/entree">← Postes</Link></p>
+      <p><Link href="/entree?vue=positions">← Codes Positions</Link></p>
       <h1>{p.code} · {p.intitule}</h1>
-      <p className="sous-titre"><span className="badge">{STATUTS_POSTE[p.statut as keyof typeof STATUTS_POSTE]}</span> · {p.codeService} · {p.bu} · {p.etablissement}</p>
+      <p className="sous-titre"><span className="badge">{STATUTS_POSTE[p.statut as keyof typeof STATUTS_POSTE]}</span> · Position · {p.codeService} · {p.bu} · {p.etablissement}</p>
       <dl className="carte fiche">
+        <div className="champ"><dt>Code emploi</dt><dd>{d.emploi ? <Link href={`/entree/emplois/${d.emploi.id}`}>{d.emploi.code} · {d.emploi.intitule}</Link> : "—"}</dd></div>
         <div className="champ"><dt>Classification</dt><dd>{p.niveauClassification} ({p.csp})</dd></div>
         <div className="champ"><dt>Type de contrat</dt><dd>{p.typeContrat}</dd></div>
         <div className="champ"><dt>Salaire de référence</dt><dd>{p.salaireReference ? `${Math.round(Number(p.salaireReference) * 12).toLocaleString("fr-FR")} € annuel brut` : "—"}</dd></div>
-        <div className="champ"><dt>Manager du poste</dt><dd>{d.manager ?? "—"}</dd></div>
+        <div className="champ"><dt>Manager de la position</dt><dd>{d.manager ?? "—"}</dd></div>
         <div className="champ"><dt>Créé le</dt><dd>{p.creeLe.toLocaleDateString("fr-FR")}</dd></div>
       </dl>
       <section aria-labelledby="t-sal">
         <h2 id="t-sal">Salariés rattachés ({d.salaries.length})</h2>
-        {d.salaries.length === 0 ? <p className="vide">Aucun salarié rattaché : ce poste est à pourvoir. <Link href={`/entree?vue=contrats&poste=${p.id}#nouveau-contrat`}>Préparer un contrat</Link></p> : (
+        {d.salaries.length === 0 ? <p className="vide">Aucun salarié rattaché : cette position est à pourvoir. <Link href={`/entree?vue=contrats&poste=${p.id}#nouveau-contrat`}>Préparer un contrat</Link></p> : (
           <ul className="liste-simple">{d.salaries.map((c) => <li key={c.idCollaborateur}><div><Link href={`/collaborateurs/${c.idCollaborateur}`}><strong>{c.prenom} {c.nom}</strong></Link> <small>matricule {c.idCollaborateur} · {c.typeContrat} depuis le {fr(c.dateEmbauche)}</small></div>
             <span className={`badge ${c.statut === "sorti" ? "gris" : "vert"}`}>{c.statut === "sorti" ? `Sorti le ${fr(c.dateSortie)}` : c.titulaire ? "Titulaire" : "En poste"}</span></li>)}</ul>
         )}

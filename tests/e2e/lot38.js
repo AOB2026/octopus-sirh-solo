@@ -11,18 +11,29 @@ async function connexion(browser, profil) {
   const browser = await chromium.launch();
   const r = await connexion(browser, 'RH');
   await r.locator('.lateral a[href="/entree"]').click(); await r.waitForURL('**/entree');
-  check('Référentiel des postes (≥ 100)', /Postes \(1\d\d\)/.test(await r.locator('nav.onglets').innerText()));
+  check('Référentiel : codes emploi et positions (≥ 100)', /Codes Positions \(1\d\d\)/.test(await r.locator('nav.onglets').innerText()));
   await r.goto(BASE + '/entree?vue=creer');
   await r.fill('input[name=intitule]', 'Assistant recrutement e2e'); await r.selectOption('select[name=codeService]', 'RH');
-  await r.selectOption('select[name=niveauClassification]', 'Employé N2'); await r.fill('input[name=salaireReference]', '24600');
-  await r.selectOption('select[name=idManagerPoste]', '1002');
-  await r.getByRole('button', { name: 'Créer le poste' }).click(); await r.locator('p.succes').waitFor();
-  const code = (await r.locator('p.succes').innerText()).match(/RH-\d+/)?.[0];
-  check('Poste créé avec code automatique', !!code, code);
-  await r.goto(BASE + '/entree?q=' + code);
-  await r.getByRole('button', { name: `Dupliquer le poste ${code}` }).click(); await r.waitForTimeout(800);
-  await r.goto(BASE + '/entree?q=Assistant recrutement e2e');
-  check('Duplication : nouveau code', (await r.locator('tbody tr').count()) === 2);
+  await r.selectOption('select[name=niveauClassification]', 'Employé N2'); await r.selectOption('select[name=codeGrille]', '2');
+  await r.getByRole('button', { name: "Créer l'emploi" }).click(); await r.locator('p.succes').waitFor();
+  const emploi = (await r.locator('p.succes').innerText()).match(/EMP-RH-\d+/)?.[0];
+  check('Emploi créé avec code automatique', !!emploi, emploi);
+  // Duplication depuis « Créer un Emploi » (recherche + liste déroulante)
+  await r.goto(BASE + '/entree?vue=creer');
+  await r.getByLabel('Rechercher un emploi').fill(emploi);
+  await r.waitForFunction(() => document.querySelector('input[name=intitule]')?.value === 'Assistant recrutement e2e');
+  await r.fill('input[name=intitule]', 'Assistant recrutement e2e bis');
+  await r.getByRole('button', { name: "Créer l'emploi" }).click(); await r.locator('p.succes').waitFor();
+  const emploi2 = (await r.locator('p.succes').innerText()).match(/EMP-RH-\d+/)?.[0];
+  check('Duplication : nouveau code emploi', !!emploi2 && emploi2 !== emploi);
+  // Position ajoutée par le bouton « + »
+  await r.goto(BASE + '/entree?q=' + emploi);
+  await r.getByRole('button', { name: `Ajouter une position à l'emploi ${emploi}` }).click();
+  const dlg = r.locator('dialog[open]');
+  await dlg.locator('input[name=salaireReference]').fill('24600'); await dlg.locator('select[name=idManagerPoste]').selectOption('1002');
+  await dlg.getByRole('button', { name: 'Créer la position' }).click(); await dlg.locator('p.succes').waitFor();
+  const code = (await dlg.locator('p.succes').innerText()).match(/Position (\S+) créée/)?.[1];
+  check('Position créée (à pourvoir)', !!code, code);
   // Contrat
   await r.goto(BASE + '/entree?vue=contrats');
   await r.selectOption('select[name=idPoste]', { label: `${code} · Assistant recrutement e2e` });

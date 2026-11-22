@@ -642,3 +642,16 @@ fieldset.choix-radio label.case { display: inline-flex; align-items: center; gap
 .courriel-simule pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 .liste-commentaires li.resolu { opacity: .6; } .liste-commentaires q { background: #fde68a33; } form.en-ligne { display: inline; }
 table.tableau-cycles td:first-child input[type=checkbox] { position: relative; z-index: 1; }
+
+/* Lot 65 : pop-up d'ajout de position, grille de rémunération */
+.bouton-plus { width: 32px; height: 32px; padding: 0; border-radius: 50%; font-size: 1.2rem; line-height: 1; font-weight: 700; }
+dialog.popup { border: 1px solid var(--bord); border-radius: 14px; padding: 18px 20px; width: min(760px, 94vw); max-height: 90vh; overflow: auto; background: var(--carte); color: var(--texte); }
+dialog.popup::backdrop { background: rgba(15, 23, 42, .45); }
+.popup-entete { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .popup-entete h2 { margin: 0; font-size: 1.1rem; }
+.fiche-emploi { border: 1px solid var(--bord); border-radius: 10px; padding: 10px 14px; display: grid; gap: 10px; } .fiche-emploi legend { font-weight: 600; padding: 0 6px; }
+.grille-niveau { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--bord); }
+.grille-code { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 700; font-size: 1.1rem; }
+.grille-code.direction { background: #7c3aed; }
+.fiche-sections { display: grid; gap: 12px; } .fiche-sections h3 { margin: 0 0 4px; font-size: .95rem; } .fiche-sections p { margin: 0; white-space: pre-line; }
+.liste-virgules { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .9rem; }
+td.centre { text-align: center; }

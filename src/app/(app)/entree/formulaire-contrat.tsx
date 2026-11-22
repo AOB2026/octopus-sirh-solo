@@ -20,7 +20,7 @@ export function FormulaireContrat({ postes, candidats = [], initial, existant }:
   return (
     <FormulaireAction action={existant ? modifierContratAction : creerContratAction} bouton={existant ? "Enregistrer les modifications" : "Créer le contrat (étape « Création du contrat »)"} className="carte formulaire pleine-largeur">
       {existant ? <input type="hidden" name="id" value={existant.id} /> : <>
-        <label>Poste ouvert<select name="idPoste" value={idPoste} onChange={(e) => { const id = Number(e.target.value); setIdPoste(id); setType(postes.find((x) => x.id === id)?.typeContrat ?? "CDI"); }} required>
+        <label>Position à pourvoir<select name="idPoste" value={idPoste} onChange={(e) => { const id = Number(e.target.value); setIdPoste(id); setType(postes.find((x) => x.id === id)?.typeContrat ?? "CDI"); }} required>
           {postes.map((x) => <option key={x.id} value={x.id}>{x.code} · {x.intitule}</option>)}</select></label>
         <label>Candidat issu du recrutement (facultatif)<select name="idCandidat" defaultValue="" onChange={(e) => setCand(candidats.find((c) => c.id === Number(e.target.value)) ?? null)}>
           <option value="">Saisie libre</option>{candidats.map((c) => <option key={c.id} value={c.id}>{c.prenom} {c.nom} · {c.offre}</option>)}</select></label>

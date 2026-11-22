@@ -1,11 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { candidats, collaborateurs, contratsEmbauche, contratsPieces, documents, infosPersonnelles, journalAudit, offres, postes, utilisateurs } from "@/db/schema";
+import { candidats, collaborateurs, contratsEmbauche, contratsPieces, documents, emplois, infosPersonnelles, journalAudit, offres, postes, utilisateurs } from "@/db/schema";
 import type { Acteur, Resultat } from "./gta-db";
-import { CIRCUIT, codeSuivant, controlerContrat, controlerInfos, emailPro, etapeSuivante, periodeEssai, STATUTS_CONTRAT, type SaisieContrat, type StatutContrat } from "./entree";
+import { CIRCUIT, codeGrilleDepuisSalaire, codeSuivant, ficheEmploiDefaut, ficheEnTexte, GRILLE, type FicheEmploi, controlerContrat, controlerInfos, emailPro, etapeSuivante, periodeEssai, STATUTS_CONTRAT, type SaisieContrat, type StatutContrat } from "./entree";
 import { TAILLE_MAX_OCTETS, typeReel } from "./adp-db";
-import { bu, csp, etablissement } from "./organisation";
+import { bu, csp, etablissement, societe } from "./organisation";
 import { PARAM_REG_DEFAUT } from "./paie-reglementaire";
 import { getEntreprise } from "./parametres";
 import { genererContratPdf } from "./entree-pdf";
@@ -45,7 +45,7 @@ export async function assurerPostesDepuisCollaborateurs(db: Db): Promise<number>
   return l.length + 3;
 }
 
-export type SaisiePoste = { intitule: string; codeService: string; etablissement: string; niveauClassification: string; typeContrat: string; salaireReference: number | null; idManagerPoste: number | null; code?: string };
+export type SaisiePoste = { intitule: string; codeService: string; etablissement: string; niveauClassification: string; typeContrat: string; salaireReference: number | null; idManagerPoste: number | null; code?: string; idEmploi?: number | null };
 export async function creerPoste(db: Db, a: Acteur, d: SaisiePoste, idOrigine: number | null = null): Promise<Resultat<{ id: number; code: string }>> {
   if (a.role !== "RH_ADMIN") return { ok: false, erreur: "Réservé à la RH." };
   if (d.intitule.trim().length < 3) return { ok: false, erreur: "Intitulé du poste obligatoire." };
@@ -57,14 +57,14 @@ export async function creerPoste(db: Db, a: Acteur, d: SaisiePoste, idOrigine: n
   if (!/^[A-Z0-9-]{3,20}$/.test(code)) return { ok: false, erreur: "Code poste : lettres, chiffres et tirets (3 à 20)." };
   if (existants.includes(code)) return { ok: false, erreur: `Le code ${code} existe déjà.` };
   const [r] = await db.insert(postes).values({ code, intitule: d.intitule.trim().slice(0, 100), codeService: d.codeService, bu: bu(d.codeService), etablissement: d.etablissement, csp: csp(d.niveauClassification),
-    niveauClassification: d.niveauClassification.trim(), typeContrat: d.typeContrat, salaireReference: d.salaireReference ? String(d.salaireReference) : null, idManagerPoste: d.idManagerPoste, statut: "ouvert", idOrigine }).returning({ id: postes.id });
+    niveauClassification: d.niveauClassification.trim(), typeContrat: d.typeContrat, salaireReference: d.salaireReference ? String(d.salaireReference) : null, idManagerPoste: d.idManagerPoste, statut: "ouvert", idOrigine, idEmploi: d.idEmploi ?? null }).returning({ id: postes.id });
   await journal(db, a, idOrigine ? "poste_duplique" : "poste_cree", code, { idOrigine });
   return { ok: true, id: r.id, code };
 }
 export async function dupliquerPoste(db: Db, a: Acteur, id: number) {
   const [p] = await db.select().from(postes).where(eq(postes.id, id));
   if (!p) return { ok: false as const, erreur: "Poste introuvable." };
-  return creerPoste(db, a, { intitule: p.intitule, codeService: p.codeService, etablissement: p.etablissement, niveauClassification: p.niveauClassification, typeContrat: p.typeContrat, salaireReference: p.salaireReference ? Number(p.salaireReference) : null, idManagerPoste: p.idManagerPoste }, p.id);
+  return creerPoste(db, a, { intitule: p.intitule, codeService: p.codeService, etablissement: p.etablissement, niveauClassification: p.niveauClassification, typeContrat: p.typeContrat, salaireReference: p.salaireReference ? Number(p.salaireReference) : null, idManagerPoste: p.idManagerPoste, idEmploi: p.idEmploi }, p.id);
 }
 export async function changerStatutPoste(db: Db, a: Acteur, id: number, statut: "ouvert" | "ferme"): Promise<Resultat> {
   if (a.role !== "RH_ADMIN") return { ok: false, erreur: "Réservé à la RH." };
@@ -75,9 +75,149 @@ export async function changerStatutPoste(db: Db, a: Acteur, id: number, statut: 
   return { ok: true };
 }
 export async function listerPostes(db: Db, f: { statut?: string; service?: string; q?: string } = {}) {
-  const l = await db.select({ p: postes, mPrenom: collaborateurs.prenom, mNom: collaborateurs.nom }).from(postes).leftJoin(collaborateurs, eq(collaborateurs.idCollaborateur, postes.idManagerPoste)).orderBy(asc(postes.code));
+  const l = await db.select({ p: postes, mPrenom: collaborateurs.prenom, mNom: collaborateurs.nom, eCode: emplois.code, eId: emplois.id }).from(postes).leftJoin(collaborateurs, eq(collaborateurs.idCollaborateur, postes.idManagerPoste)).leftJoin(emplois, eq(emplois.id, postes.idEmploi)).orderBy(asc(postes.code));
   const q = (f.q ?? "").toLowerCase();
   return l.filter((x) => (!f.statut || x.p.statut === f.statut) && (!f.service || x.p.codeService === f.service) && (!q || `${x.p.code} ${x.p.intitule}`.toLowerCase().includes(q)));
+}
+
+/* ───────────── Lot 65 : codes emploi, positions, grille ───────────── */
+/** Rattache chaque position (poste) sans emploi à un code emploi (même intitulé et même service), en le créant au besoin ; puis renseigne l'emploi du manager. Idempotent, n'écrase rien. */
+export async function assurerEmplois(db: Db): Promise<number> {
+  const sans = await db.select().from(postes).where(sql`${postes.idEmploi} is null`).orderBy(asc(postes.id));
+  if (!sans.length) return 0;
+  const existants = await db.select().from(emplois);
+  const codes = existants.map((e) => e.code);
+  const cle = (i: string, s: string) => `${i.trim().toLowerCase()}|${s}`;
+  const parCle = new Map(existants.map((e) => [cle(e.intitule, e.codeService), e.id]));
+  const groupes = new Map<string, typeof sans>();
+  for (const p of sans) { const k = cle(p.intitule, p.codeService); groupes.set(k, [...(groupes.get(k) ?? []), p]); }
+  let crees = 0;
+  for (const [k, l] of groupes) {
+    let id = parCle.get(k);
+    if (!id) {
+      const p = l[0], max = Math.max(0, ...l.map((x) => Number(x.salaireReference ?? 0) * 12));
+      const code = codeSuivant(`EMP-${p.codeService}`, codes); codes.push(code);
+      [{ id }] = await db.insert(emplois).values({ code, intitule: p.intitule, codeService: p.codeService, bu: p.bu, csp: p.csp, niveauClassification: p.niveauClassification, typeContrat: p.typeContrat,
+        codeGrille: codeGrilleDepuisSalaire(max), fiche: p.fichePoste ? null : ficheEmploiDefaut(p.intitule, p.etablissement) }).returning({ id: emplois.id });
+      parCle.set(k, id); crees++;
+    }
+    await db.update(postes).set({ idEmploi: id }).where(inArray(postes.id, l.map((x) => x.id)));
+  }
+  // Emploi du manager : celui de la position occupée par le manager le plus fréquent des positions de l'emploi
+  const tous = await db.select({ id: postes.id, idEmploi: postes.idEmploi, idManager: postes.idManagerPoste, idTitulaire: postes.idTitulaire, statut: postes.statut }).from(postes);
+  const emploiDe = new Map(tous.filter((p) => p.idTitulaire && p.statut === "pourvu").map((p) => [p.idTitulaire!, p.idEmploi]));
+  for (const e of await db.select().from(emplois).where(sql`${emplois.idEmploiManager} is null`)) {
+    const freq = new Map<number, number>();
+    for (const p of tous) if (p.idEmploi === e.id && p.idManager) freq.set(p.idManager, (freq.get(p.idManager) ?? 0) + 1);
+    const m = [...freq].sort((x, y) => y[1] - x[1])[0]?.[0];
+    const em = m ? emploiDe.get(m) : null;
+    if (em && em !== e.id) await db.update(emplois).set({ idEmploiManager: em }).where(eq(emplois.id, e.id));
+  }
+  return crees;
+}
+
+export async function listerEmplois(db: Db, f: { q?: string; service?: string; grille?: string } = {}) {
+  await assurerEmplois(db);
+  const l = await db.select().from(emplois).orderBy(asc(emplois.code));
+  const pos = await db.select({ idEmploi: postes.idEmploi, statut: postes.statut, idTitulaire: postes.idTitulaire }).from(postes);
+  const parId = new Map(l.map((e) => [e.id, e]));
+  const q = (f.q ?? "").toLowerCase();
+  return l.filter((e) => (!f.service || e.codeService === f.service) && (!f.grille || String(e.codeGrille) === f.grille) && (!q || `${e.code} ${e.intitule}`.toLowerCase().includes(q)))
+    .map((e) => {
+      const mine = pos.filter((p) => p.idEmploi === e.id && p.statut !== "ferme");
+      const m = e.idEmploiManager ? parId.get(e.idEmploiManager) : undefined;
+      return { e, positions: mine.length, occupees: mine.filter((p) => p.statut === "pourvu").length, aPourvoir: mine.filter((p) => p.statut === "ouvert").length, manager: m ? { id: m.id, code: m.code, intitule: m.intitule } : null };
+    });
+}
+
+export type SaisieEmploi = { intitule: string; codeService: string; niveauClassification: string; typeContrat: string; dateFinPrevue: string | null; codeGrille: number; idEmploiManager: number | null; fiche: FicheEmploi; code?: string };
+export async function creerEmploi(db: Db, a: Acteur, d: SaisieEmploi, idOrigine: number | null = null): Promise<Resultat<{ id: number; code: string }>> {
+  if (a.role !== "RH_ADMIN") return { ok: false, erreur: "Réservé à la RH." };
+  if (d.intitule.trim().length < 3) return { ok: false, erreur: "Intitulé de l'emploi obligatoire." };
+  if (!/^[A-Z]{2,10}$/.test(d.codeService)) return { ok: false, erreur: "Service invalide." };
+  if (d.niveauClassification.trim().length < 3) return { ok: false, erreur: "Classification obligatoire." };
+  if (!GRILLE.some((g) => g.code === d.codeGrille)) return { ok: false, erreur: "Code grille invalide (1 à 10)." };
+  if (d.typeContrat === "CDI" && d.dateFinPrevue) return { ok: false, erreur: "Un emploi en CDI n'a pas de date de fin." };
+  if (d.dateFinPrevue && !/^\d{4}-\d{2}-\d{2}$/.test(d.dateFinPrevue)) return { ok: false, erreur: "Date de fin invalide." };
+  if (d.idEmploiManager) { const [m] = await db.select({ id: emplois.id }).from(emplois).where(eq(emplois.id, d.idEmploiManager)); if (!m) return { ok: false, erreur: "Emploi du manager introuvable." }; }
+  const existants = (await db.select({ c: emplois.code }).from(emplois)).map((x) => x.c);
+  const code = d.code?.trim().toUpperCase() || codeSuivant(`EMP-${d.codeService}`, existants);
+  if (!/^[A-Z0-9-]{3,24}$/.test(code)) return { ok: false, erreur: "Code emploi : lettres, chiffres et tirets (3 à 24)." };
+  if (existants.includes(code)) return { ok: false, erreur: `Le code ${code} existe déjà.` };
+  const fiche = Object.fromEntries(Object.entries(d.fiche).map(([k, v]) => [k, String(v).trim().slice(0, 3000)])) as FicheEmploi;
+  const [r] = await db.insert(emplois).values({ code, intitule: d.intitule.trim().slice(0, 100), codeService: d.codeService, bu: bu(d.codeService), csp: csp(d.niveauClassification), niveauClassification: d.niveauClassification.trim(),
+    typeContrat: d.typeContrat, dateFinPrevue: d.typeContrat === "CDI" ? null : d.dateFinPrevue || null, codeGrille: d.codeGrille, idEmploiManager: d.idEmploiManager, fiche: Object.values(fiche).some((v) => v.length) ? fiche : ficheEmploiDefaut(d.intitule), idOrigine }).returning({ id: emplois.id });
+  await journal(db, a, idOrigine ? "emploi_duplique" : "emploi_cree", code, { idOrigine });
+  return { ok: true, id: r.id, code };
+}
+
+export async function detailEmploi(db: Db, id: number) {
+  const [e] = await db.select().from(emplois).where(eq(emplois.id, id));
+  if (!e) return null;
+  const [m] = e.idEmploiManager ? await db.select().from(emplois).where(eq(emplois.id, e.idEmploiManager)) : [];
+  const positions = await listerPositions(db, { emploi: e.code });
+  const subordonnes = await db.select({ id: emplois.id, code: emplois.code, intitule: emplois.intitule }).from(emplois).where(eq(emplois.idEmploiManager, id)).orderBy(asc(emplois.code));
+  return { e, manager: m ?? null, positions, subordonnes, fiche: e.fiche ?? ficheEmploiDefaut(e.intitule) };
+}
+export async function majFicheEmploi(db: Db, a: Acteur, id: number, f: FicheEmploi): Promise<Resultat> {
+  if (a.role !== "RH_ADMIN") return { ok: false, erreur: "Réservé à la RH." };
+  if (f.mission.trim().length < 10) return { ok: false, erreur: "Décrivez la mission principale (10 caractères minimum)." };
+  const fiche = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, String(v).trim().slice(0, 3000)])) as FicheEmploi;
+  const r = await db.update(emplois).set({ fiche }).where(eq(emplois.id, id)).returning({ code: emplois.code });
+  if (!r.length) return { ok: false, erreur: "Emploi introuvable." };
+  await journal(db, a, "emploi_fiche", r[0].code);
+  return { ok: true };
+}
+
+/** Positions (toutes), filtrables par code emploi, société, manager, service, statut, texte. */
+export async function listerPositions(db: Db, f: { emploi?: string; societe?: string; manager?: string; service?: string; statut?: string; q?: string } = {}) {
+  await assurerEmplois(db);
+  const l = await listerPostes(db);
+  const ids = [...new Set(l.map((x) => x.p.idTitulaire).filter((v): v is number => v !== null))];
+  const tit = new Map((ids.length ? await db.select({ id: collaborateurs.idCollaborateur, prenom: collaborateurs.prenom, nom: collaborateurs.nom, statut: collaborateurs.statut }).from(collaborateurs).where(inArray(collaborateurs.idCollaborateur, ids)) : []).map((c) => [c.id, c]));
+  const q = (f.q ?? "").toLowerCase();
+  return l.map((x) => { const t = x.p.idTitulaire ? tit.get(x.p.idTitulaire) : undefined; return { ...x, societe: societe(x.p.codeService), titulaire: t && t.statut !== "sorti" ? `${t.prenom} ${t.nom}` : null }; })
+    .filter((x) => (!f.emploi || x.eCode === f.emploi) && (!f.societe || x.societe === f.societe) && (!f.manager || String(x.p.idManagerPoste) === f.manager) && (!f.service || x.p.codeService === f.service)
+      && (!f.statut || x.p.statut === f.statut) && (!q || `${x.p.code} ${x.p.intitule} ${x.eCode ?? ""} ${x.titulaire ?? ""}`.toLowerCase().includes(q)));
+}
+
+export type SaisiePosition = { etablissement: string; idManagerPoste: number | null; typeContrat: string; salaireReference: number | null; idTitulaire: number | null; code?: string };
+/** Ajoute une position à un emploi. Sans salarié : elle est à pourvoir. Avec un salarié : elle est pourvue (si le salarié occupait une autre position, celle-ci redevient à pourvoir : mobilité). */
+export async function creerPosition(db: Db, a: Acteur, idEmploi: number, d: SaisiePosition): Promise<Resultat<{ id: number; code: string; liberee?: string }>> {
+  if (a.role !== "RH_ADMIN") return { ok: false, erreur: "Réservé à la RH." };
+  const [e] = await db.select().from(emplois).where(eq(emplois.id, idEmploi));
+  if (!e) return { ok: false, erreur: "Emploi introuvable." };
+  let ancienne: typeof postes.$inferSelect | undefined;
+  if (d.idTitulaire) {
+    const [c] = await db.select().from(collaborateurs).where(eq(collaborateurs.idCollaborateur, d.idTitulaire));
+    if (!c || c.statut === "sorti") return { ok: false, erreur: "Salarié introuvable ou sorti." };
+    [ancienne] = await db.select().from(postes).where(and(eq(postes.idTitulaire, d.idTitulaire), eq(postes.statut, "pourvu")));
+  }
+  const r = await creerPoste(db, a, { intitule: e.intitule, codeService: e.codeService, etablissement: d.etablissement, niveauClassification: e.niveauClassification, typeContrat: d.typeContrat || e.typeContrat,
+    salaireReference: d.salaireReference, idManagerPoste: d.idManagerPoste, code: d.code, idEmploi });
+  if (!r.ok) return r;
+  if (d.idTitulaire) {
+    await db.update(postes).set({ statut: "pourvu", idTitulaire: d.idTitulaire }).where(eq(postes.id, r.id));
+    if (ancienne) await db.update(postes).set({ statut: "ouvert", idTitulaire: null }).where(eq(postes.id, ancienne.id));
+  }
+  await journal(db, a, "position_creee", r.code, { emploi: e.code, titulaire: d.idTitulaire, liberee: ancienne?.code });
+  return { ok: true, id: r.id, code: r.code, liberee: ancienne?.code };
+}
+
+/** Données des exports Excel (codes emploi, positions). */
+export async function feuilleEmplois(db: Db) {
+  const l = await listerEmplois(db);
+  return { nom: "Codes emploi", colonnes: [{ titre: "Code emploi", cle: "code", largeur: 18 }, { titre: "Intitulé", cle: "intitule", largeur: 32 }, { titre: "Service", cle: "service" }, { titre: "BU", cle: "bu", largeur: 22 }, { titre: "CSP", cle: "csp", largeur: 18 },
+    { titre: "Classification", cle: "classification", largeur: 16 }, { titre: "Code grille", cle: "grille", format: "entier" as const }, { titre: "Positions", cle: "positions", format: "entier" as const }, { titre: "Occupées", cle: "occupees", format: "entier" as const },
+    { titre: "À pourvoir", cle: "aPourvoir", format: "entier" as const }, { titre: "Emploi du manager", cle: "manager", largeur: 40 }],
+    lignes: l.map((x) => ({ code: x.e.code, intitule: x.e.intitule, service: x.e.codeService, bu: x.e.bu, csp: x.e.csp, classification: x.e.niveauClassification, grille: x.e.codeGrille, positions: x.positions, occupees: x.occupees, aPourvoir: x.aPourvoir, manager: x.manager ? `${x.manager.code} · ${x.manager.intitule}` : "" })) };
+}
+export async function feuillePositions(db: Db, f: Parameters<typeof listerPositions>[1] = {}) {
+  const l = await listerPositions(db, f);
+  const st: Record<string, string> = { ouvert: "À pourvoir", pourvu: "Pourvue", ferme: "Fermée" };
+  return { nom: "Codes positions", colonnes: [{ titre: "Code position", cle: "code", largeur: 16 }, { titre: "Code emploi", cle: "emploi", largeur: 18 }, { titre: "Intitulé", cle: "intitule", largeur: 32 }, { titre: "Société", cle: "societe", largeur: 22 },
+    { titre: "Service", cle: "service" }, { titre: "Établissement", cle: "etablissement", largeur: 24 }, { titre: "Manager", cle: "manager", largeur: 24 }, { titre: "Titulaire", cle: "titulaire", largeur: 24 }, { titre: "Statut", cle: "statut", largeur: 12 }],
+    lignes: l.map((x) => ({ code: x.p.code, emploi: x.eCode ?? "", intitule: x.p.intitule, societe: x.societe, service: x.p.codeService, etablissement: x.p.etablissement, manager: x.mPrenom ? `${x.mPrenom} ${x.mNom}` : "", titulaire: x.titulaire ?? "", statut: st[x.p.statut] ?? x.p.statut })) };
 }
 
 /* ───────────── Contrats ───────────── */
@@ -378,7 +518,9 @@ export async function detailPoste(db: Db, id: number) {
   const contrats = await db.select().from(contratsEmbauche).where(eq(contratsEmbauche.idPoste, id)).orderBy(desc(contratsEmbauche.creeLe));
   const ids = [...new Set([x.p.idTitulaire, ...contrats.map((c) => c.idCollaborateurCree)].filter((v): v is number => v !== null))];
   const salaries = ids.length ? await db.select().from(collaborateurs).where(inArray(collaborateurs.idCollaborateur, ids)) : [];
-  return { poste: x.p, manager, contrats, salaries: salaries.map((c) => ({ ...c, titulaire: c.idCollaborateur === x.p.idTitulaire })), fiche: x.p.fichePoste ?? fichePosteDefaut(x.p, manager ?? undefined), ficheDefaut: !x.p.fichePoste };
+  const [e] = x.p.idEmploi ? await db.select().from(emplois).where(eq(emplois.id, x.p.idEmploi)) : [];
+  const defaut = e?.fiche ? `Intitulé : ${x.p.intitule}\nRattachement : service ${x.p.codeService}${manager ? `, sous la responsabilité de ${manager}` : ""}, ${x.p.etablissement}\n\n${ficheEnTexte(e.fiche)}` : fichePosteDefaut(x.p, manager ?? undefined);
+  return { poste: x.p, emploi: e ?? null, manager, contrats, salaries: salaries.map((c) => ({ ...c, titulaire: c.idCollaborateur === x.p.idTitulaire })), fiche: x.p.fichePoste ?? defaut, ficheDefaut: !x.p.fichePoste };
 }
 export async function majFichePoste(db: Db, a: Acteur, id: number, texte: string): Promise<Resultat> {
   if (a.role !== "RH_ADMIN") return { ok: false, erreur: "Réservé à la RH." };

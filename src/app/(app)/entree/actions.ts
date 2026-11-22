@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { exigerSession } from "@/lib/session";
 import { getDateReference } from "@/lib/parametres";
-import { changerStatutPoste, commenterContrat, creerContrat, creerPoste, creerProfil, deciderContrat, dupliquerPoste, envoyerEnValidation, genererLienInfos, inviterRedacteurs, majFichePoste, modifierContrat, resoudreCommentaire } from "@/lib/entree-db";
+import { changerStatutPoste, commenterContrat, creerContrat, creerEmploi, creerPosition, creerPoste, majFicheEmploi, creerProfil, deciderContrat, dupliquerPoste, envoyerEnValidation, genererLienInfos, inviterRedacteurs, majFichePoste, modifierContrat, resoudreCommentaire } from "@/lib/entree-db";
 import type { SaisieContrat } from "@/lib/entree";
 import type { Etat } from "../gta-actions";
 
@@ -24,6 +24,33 @@ export async function creerPosteAction(_: Etat, f: FormData): Promise<Etat> {
   if (txt(f, "fichePoste").length >= 20) await majFichePoste(db, acteur(s), r.id, txt(f, "fichePoste"));
   revalidatePath("/entree");
   return { ok: `Poste ${r.code} créé.` };
+}
+/* Lot 65 : codes emploi et positions */
+const fiche = (f: FormData) => ({ mission: txt(f, "mission"), activites: txt(f, "activites"), competences: txt(f, "competences"), conditions: txt(f, "conditions") });
+export async function creerEmploiAction(_: Etat, f: FormData): Promise<Etat> {
+  const s = await exigerSession(), db = await getDb();
+  const type = txt(f, "typeContrat") || "CDI";
+  const r = await creerEmploi(db, acteur(s), { intitule: txt(f, "intitule"), codeService: txt(f, "codeService"), niveauClassification: txt(f, "niveauClassification"), typeContrat: type,
+    dateFinPrevue: type === "CDI" ? null : txt(f, "dateFinPrevue") || null, codeGrille: Number(txt(f, "codeGrille")), idEmploiManager: Number(txt(f, "idEmploiManager")) || null, fiche: fiche(f), code: txt(f, "code") || undefined },
+    Number(txt(f, "idOrigine")) || null);
+  if (!r.ok) return { erreur: r.erreur };
+  revalidatePath("/entree");
+  return { ok: `Emploi ${r.code} créé. Ajoutez-lui des positions depuis l'onglet « Codes Emploi » (bouton +).` };
+}
+export async function creerPositionAction(_: Etat, f: FormData): Promise<Etat> {
+  const s = await exigerSession(), db = await getDb();
+  const r = await creerPosition(db, acteur(s), Number(txt(f, "idEmploi")), { etablissement: txt(f, "etablissement"), idManagerPoste: Number(txt(f, "idManagerPoste")) || null, typeContrat: txt(f, "typeContrat"),
+    salaireReference: annuelVersMensuel(txt(f, "salaireReference")), idTitulaire: Number(txt(f, "idTitulaire")) || null, code: txt(f, "code") || undefined });
+  if (!r.ok) return { erreur: r.erreur };
+  revalidatePath("/entree");
+  return { ok: f.get("idTitulaire") && Number(f.get("idTitulaire")) ? `Position ${r.code} créée et pourvue.${r.liberee ? ` L'ancienne position ${r.liberee} du salarié redevient à pourvoir.` : ""}` : `Position ${r.code} créée : elle apparaît dans « Positions à pourvoir ».` };
+}
+export async function ficheEmploiAction(_: Etat, f: FormData): Promise<Etat> {
+  const s = await exigerSession(), db = await getDb();
+  const r = await majFicheEmploi(db, acteur(s), Number(txt(f, "id")), fiche(f));
+  if (!r.ok) return { erreur: r.erreur };
+  revalidatePath("/entree");
+  return { ok: "Fiche de l'emploi enregistrée." };
 }
 export async function dupliquerPosteAction(id: number) {
   const s = await exigerSession(); await dupliquerPoste(await getDb(), acteur(s), id); revalidatePath("/entree");
