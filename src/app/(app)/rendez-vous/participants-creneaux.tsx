@@ -38,17 +38,22 @@ export function ParticipantsEtCreneaux({ personnes, creneaux }: { personnes: Per
         {creneaux.length > 0 ? <>
           <p className="discret">Créneaux libres dans votre calendrier.{sel.size > 0 ? <> <strong>{nbCommuns} créneau{nbCommuns > 1 ? "x" : ""} libre{nbCommuns > 1 ? "s" : ""} pour tous les participants</strong> (en vert).</> : " Cochez des participants pour voir les créneaux communs."}</p>
           {sel.size > 0 && <label className="case"><input type="checkbox" checked={communsSeuls} onChange={(e) => setCommunsSeuls(e.target.checked)} /> N&apos;afficher que les créneaux communs</label>}
+          {sel.size > 0 && <p className="legende-creneaux"><span className="pastille-legende commun" /> libre pour tous <span className="pastille-legende partiel" /> au moins un indisponible</p>}
           <div className="grille-jours">{jours.map((j) => {
             const ici = creneaux.map((c, i) => ({ c, ko: etat[i] })).filter((x) => x.c.jour === j && (!communsSeuls || x.ko.length === 0));
             if (!ici.length) return null;
             return (
-              <div key={j} className="jour-creneaux"><strong>{j}</strong>
-                {ici.map(({ c, ko }) => (
-                  <label key={c.valeur} className={`pastille-creneau${sel.size && !ko.length ? " commun" : ""}${ko.length ? " partiel" : ""}`} title={ko.length ? `Indisponible : ${ko.map((i) => nom.get(i)).join(", ")}` : sel.size ? "Libre pour tous" : undefined}>
-                    <input type="checkbox" name="creneau" value={c.valeur} /> {c.libelle}
-                    {sel.size > 0 && (ko.length ? <small className="dispo-ko">{ko.length} indispo.</small> : <small className="dispo-ok" aria-label="libre pour tous">✓ tous</small>)}
-                  </label>
-                ))}
+              <div key={j} className="jour-creneaux">
+                <p className="jour-entete"><strong>{j}</strong> <small>{`${ici.length} créneau(x)`}</small></p>
+                <div className="creneaux-jour">
+                  {ici.map(({ c, ko }) => (
+                    <label key={c.valeur} className={`pastille-creneau${sel.size && !ko.length ? " commun" : ""}${ko.length ? " partiel" : ""}`} title={ko.length ? `Indisponible : ${ko.map((i) => nom.get(i)).join(", ")}` : sel.size ? "Libre pour tous" : undefined}>
+                      <input type="checkbox" name="creneau" value={c.valeur} />
+                      <span className="heure">{c.libelle}</span>
+                      {sel.size > 0 && (ko.length ? <small className="dispo-ko">{`${ko.length} indispo.`}</small> : <small className="dispo-ok" aria-label="libre pour tous">✓</small>)}
+                    </label>
+                  ))}
+                </div>
               </div>
             );
           })}</div>

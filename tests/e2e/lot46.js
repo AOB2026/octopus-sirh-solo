@@ -23,9 +23,9 @@ async function connexion(browser, profil) {
   check('Créneaux communs mis en avant', (await m.locator('.pastille-creneau.commun').count()) > 0 && /libres? pour tous les participants/.test(await m.locator('.choix-creneaux').innerText()));
   await m.fill('input[name=duree]', '50'); await m.getByRole('button', { name: 'Recalculer les créneaux libres' }).click(); await m.waitForURL(/duree=50/);
   check('Durée saisie librement (50 min)', /\d{2}:\d{2}-\d{2}:\d{2}/.test(await m.locator('.pastille-creneau').first().innerText()) && (await m.locator('input[name=duree]').first().inputValue()) === '50');
-  check('Option « rendez-vous imposé »', (await m.locator('select[name=mode] option[value=impose]').count()) === 1);
+  check('Option « rendez-vous imposé » (cartes d\'organisation)', (await m.locator('input[name=mode][value=impose]').count()) === 1 && (await m.locator('.choix-organisation .carte-option').count()) === 3);
   await m.fill('input[name=titre]', 'Consignes inventaire e2e'); await m.selectOption('select[name=type]', 'reunion'); await m.fill('input[name=lieu]', 'Salle 3');
-  await m.selectOption('select[name=mode]', 'impose');
+  await m.locator('input[name=mode][value=impose]').check();
   await m.fill('#recherche-participants', 'noel'); await m.locator('.participants-rdv label.case:not([hidden]) input').check();
   await m.locator('input[name=creneau]').first().check();
   await m.setInputFiles('input[name=fichiers]', PDF);

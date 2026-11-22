@@ -3,9 +3,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { exigerRole } from "@/lib/session";
-import { lireDefinition, lireParametres, versRecherche } from "@/lib/reporting";
+import { lireDefinition, parametresSaisis, versRecherche } from "@/lib/reporting";
 import { creerRapport, modifierRapport, supprimerRapport } from "@/lib/reporting-db";
-import { getDateReference } from "@/lib/parametres";
 
 const acteur = async () => { const s = await exigerRole("RH_ADMIN", "MANAGER"); return { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role }; };
 const saisie = (f: FormData) => ({
@@ -18,7 +17,7 @@ async function enregistrer(f: FormData, mode: "nouveau" | "maj") {
   const id = Number(f.get("id")) || undefined;
   const s = saisie(f);
   const r = mode === "maj" && id ? await modifierRapport(db, a, id, s) : await creerRapport(db, a, s, id);
-  const p = lireParametres(f, (await getDateReference(db)).date);
+  const p = parametresSaisis(f);
   if (!r.ok) redirect(`${id ? `/reporting/${id}` : "/reporting/nouveau"}?${versRecherche(s.definition, p, { titre: s.titre, erreur: r.erreur })}`);
   revalidatePath("/reporting");
   redirect(`/reporting/${r.id}?${versRecherche(s.definition, p, { ok: mode === "maj" ? "modifie" : "enregistre" })}`);

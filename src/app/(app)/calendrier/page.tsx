@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getDb } from "@/db";
 import { collaborateurs } from "@/db/schema";
 import { exigerSession } from "@/lib/session";
-import { CATEGORIES, LIBELLE_CATEGORIE, categoriesDemandees, parJour, trier } from "@/lib/calendrier-equipe";
+import { CATEGORIES, DETAIL_CATEGORIE, LIBELLE_CATEGORIE, categoriesDemandees, parJour, trier } from "@/lib/calendrier-equipe";
 import { evenementsEquipe } from "@/lib/calendrier-equipe-db";
 import { getDateReference } from "@/lib/parametres";
 import { grilleMois, moisValide, moisVoisin, cleMois, NOMS_MOIS } from "@/lib/calendrier";
@@ -53,7 +53,7 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
           <select name="csp" defaultValue={csp} aria-label="Catégorie socioprofessionnelle"><option value="">Toutes les CSP</option>{CSPS.map((x) => <option key={x} value={x}>{x}</option>)}</select>
         </>}
         <fieldset className="cases"><legend>Afficher</legend>
-          {CATEGORIES.map((c) => <label key={c} className="cat-legende"><input type="checkbox" name="cat" value={c} defaultChecked={categories.includes(c)} /> <span className={`pastille-cat lg-${c}`} aria-hidden="true" /> {LIBELLE_CATEGORIE[c]}</label>)}
+          {CATEGORIES.map((c) => <label key={c} className="cat-legende" title={DETAIL_CATEGORIE[c]}><input type="checkbox" name="cat" value={c} defaultChecked={categories.includes(c)} /> <span className={`pastille-cat lg-${c}`} aria-hidden="true" /> {LIBELLE_CATEGORIE[c]}</label>)}
           {categories.includes("absence") && <p className="legende-absences"><small><span className="pastille-cat lg-cp" aria-hidden="true" /> congés payés · <span className="pastille-cat lg-rtt" aria-hidden="true" /> RTT · {rh && <><span className="pastille-cat lg-maladie" aria-hidden="true" /> maladie · </>}<span className="pastille-cat lg-autre" aria-hidden="true" /> autres absences · pointillés : en attente</small></p>}
         </fieldset>
         {s.role !== "COLLABORATEUR" && <label className="recherche-salarie"><span className="sr-only">Rechercher un salarié</span><input type="search" name="q" defaultValue={q} placeholder="Rechercher un salarié…" /></label>}
@@ -87,7 +87,7 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
         <h2>Agenda de {NOMS_MOIS[mois - 1]} {annee}</h2>
         {agenda.length === 0 ? <p className="vide">Aucun événement ce mois-ci.</p> : (
           <ul className="liste-simple agenda">
-            {agenda.map((e, i) => <li key={i}><strong>{e.dateFin === e.dateDebut ? frDate(e.dateDebut) : `${frDate(e.dateDebut)} → ${frDate(e.dateFin)}`}</strong> <span className={`badge ${e.attente ? "gris" : "vert"}`}>{LIBELLE_CATEGORIE[e.categorie]}</span> {vers(e) ? <Link href={vers(e)!}>{e.detail}</Link> : e.detail}{e.attente ? " (en attente)" : ""}</li>)}
+            {agenda.map((e, i) => <li key={i}><strong>{e.dateFin === e.dateDebut ? frDate(e.dateDebut) : `${frDate(e.dateDebut)} → ${frDate(e.dateFin)}`}</strong> <span className={`badge-cat lg-${e.categorie}${e.attente ? " attente" : ""}`}>{LIBELLE_CATEGORIE[e.categorie]}</span> {vers(e) ? <Link href={vers(e)!}>{e.detail}</Link> : e.detail}{e.attente ? " (en attente)" : ""}</li>)}
           </ul>
         )}
       </section>

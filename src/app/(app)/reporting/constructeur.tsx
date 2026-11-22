@@ -1,6 +1,8 @@
 import { COLONNES, POPULATIONS, besoinPeriode, type Definition, type Parametres } from "@/lib/reporting";
 import type { executer, destinataires, valeursFiltres } from "@/lib/reporting-db";
 import { ListeFiltrable } from "@/components/liste-filtrable";
+import { SelectRecherche } from "@/components/select-recherche";
+import { ChoixPersonnes } from "./choix-personnes";
 import { frDate } from "@/lib/gta";
 import { enregistrerAction, modifierAction, supprimerAction } from "./actions";
 
@@ -9,8 +11,8 @@ const LIBELLES_FILTRES: Record<string, string> = { service: "Service", societe: 
 const affiche = (v: string | number | null, format: string) => v === null || v === "" ? "—" : format === "date" && typeof v === "string" ? frDate(v) : format === "euro" ? `${Number(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : typeof v === "number" ? v.toLocaleString("fr-FR") : v;
 
 /** Formulaire commun « Créer un nouveau rapport » et « régénérer / modifier un rapport ». */
-export function Constructeur({ chemin, def, p, rapport, proprietaire, titre, apercu, vals, dest, rh, erreur, ok }: {
-  chemin: string; def: Definition; p: Parametres; rapport?: Rapport; proprietaire: boolean; titre: string; apercu: Awaited<ReturnType<typeof executer>> | null;
+export function Constructeur({ chemin, def, p, saisis = {}, rapport, proprietaire, titre, apercu, vals, dest, rh, erreur, ok }: {
+  chemin: string; def: Definition; p: Parametres; saisis?: Partial<Parametres>; rapport?: Rapport; proprietaire: boolean; titre: string; apercu: Awaited<ReturnType<typeof executer>> | null;
   vals: Awaited<ReturnType<typeof valeursFiltres>>; dest: Awaited<ReturnType<typeof destinataires>>; rh: boolean; erreur?: string; ok?: string;
 }) {
   const periode = besoinPeriode(def);
@@ -34,18 +36,18 @@ export function Constructeur({ chemin, def, p, rapport, proprietaire, titre, ape
           {(["service", "societe", "etablissement", "csp", "type_contrat"] as const).map((k) => (
             <label key={k}>{LIBELLES_FILTRES[k]}<select name={`f_${k}`} defaultValue={def.filtres[k] ?? ""}><option value="">Tous</option>{vals[k].map((v) => <option key={v} value={v}>{v}</option>)}</select></label>
           ))}
-          <label>Manager<select name="f_manager" defaultValue={def.filtres.manager ?? ""}><option value="">Tous</option>{vals.manager.map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}</select></label>
-          <label>Nom, matricule ou poste<input type="search" name="f_recherche" defaultValue={def.filtres.recherche ?? ""} /></label>
+          <SelectRecherche nom="f_manager" libelle="Manager" vide="Tous" defaut={def.filtres.manager ?? ""} options={vals.manager.map((m) => ({ valeur: m.id, libelle: m.nom }))} />
+          <ChoixPersonnes personnes={vals.personnes} choisies={def.filtres.personnes ? def.filtres.personnes.split(",") : []} texte={def.filtres.recherche ?? ""} />
         </div>
       </section>
 
       <section className="carte" aria-labelledby="t-date">
         <h2 id="t-date">3. Date ou période des données</h2>
-        <p className="info">{periode ? "Ce rapport porte sur une période (colonnes « sur la période » ou entrées/sorties)." : "Ce rapport donne une photo à une date."} Les deux réglages sont conservés.</p>
+        <p className="info">{periode ? "Ce rapport porte sur une période (colonnes « sur la période » ou entrées/sorties)." : "Ce rapport donne une photo à une date."} Champs vides : données à la date du jour et période du 1er janvier à aujourd&apos;hui.</p>
         <div className="grille-filtres">
-          <label>Données au<input type="date" name="date" defaultValue={p.date} /></label>
-          <label>Période du<input type="date" name="debut" defaultValue={p.debut} /></label>
-          <label>au<input type="date" name="fin" defaultValue={p.fin} /></label>
+          <label>Données au<input type="date" name="date" defaultValue={saisis.date ?? ""} /></label>
+          <label>Période du<input type="date" name="debut" defaultValue={saisis.debut ?? ""} /></label>
+          <label>au<input type="date" name="fin" defaultValue={saisis.fin ?? ""} /></label>
         </div>
       </section>
 
@@ -74,7 +76,8 @@ export function Constructeur({ chemin, def, p, rapport, proprietaire, titre, ape
         <label>Description (facultatif)<input name="description" maxLength={500} defaultValue={rapport?.description ?? ""} /></label>
         <details className="partage"><summary>Partager avec des personnes ou des services ({(rapport?.partageUtilisateurs.length ?? 0) + (rapport?.partageServices.length ?? 0)})</summary>
           <p className="info">Partage possible avec les RH et les managers. Chacun génère le rapport avec ses propres droits : un manager ne voit que son équipe et jamais les colonnes réservées aux RH.</p>
-          <ListeFiltrable nom="partage_s" legende="Services (RH et managers du service)" cochees={rapport?.partageServices ?? []} options={services.map((s) => ({ valeur: s, libelle: s }))} />
+          <ListeFiltrable nom="partage_s" legende="Services" placeholder="Rechercher un service…" cochees={rapport?.partageServices ?? []}
+            options={services.flatMap((s) => [{ valeur: s, libelle: s, groupe: "Tout le service (RH et managers)" }, { valeur: `${s}:managers`, libelle: s, groupe: "Seulement les managers du service" }])} />
           <ListeFiltrable nom="partage_u" legende="Personnes" placeholder="Rechercher une personne…" cochees={(rapport?.partageUtilisateurs ?? []).map(String)}
             options={dest.map((d) => ({ valeur: String(d.id), libelle: `${d.nom} ${d.prenom}`, detail: `${d.role === "RH_ADMIN" ? "RH" : "Manager"} · ${d.service}` }))} />
         </details>

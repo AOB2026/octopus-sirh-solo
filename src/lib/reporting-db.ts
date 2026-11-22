@@ -9,7 +9,7 @@ import { organisationDe } from "./organisation";
 import { MODES } from "./mobilite";
 import { notifier } from "./notifications-db";
 import { genererXlsx, type ColonneExport } from "./xlsx";
-import { COLONNE, anneesEntre, besoinPeriode, dansPopulation, joursDansPeriode, type Definition, type Parametres } from "./reporting";
+import { COLONNE, anneesEntre, besoinPeriode, dansPopulation, joursDansPeriode, partageService, type Definition, type Parametres } from "./reporting";
 
 /**
  * Reporting (lot 59). Accès : RH (toute l'entreprise) et managers (leur équipe directe et eux-mêmes).
@@ -29,12 +29,14 @@ export async function executer(db: Db, a: Acteur, d: Definition, p: Parametres):
   const tousNoms = new Map((await db.select({ id: collaborateurs.idCollaborateur, p: collaborateurs.prenom, n: collaborateurs.nom }).from(collaborateurs)).map((c) => [c.id, `${c.p} ${c.n}`]));
   const f = d.filtres;
   const recherche = (f.recherche ?? "").toLowerCase();
+  const personnes = f.personnes ? new Set(f.personnes.split(",").map(Number)) : null;
   const pop = base.filter((c) => {
     const o = organisationDe(c);
     return dansPopulation({ id: c.idCollaborateur, embauche: c.dateEmbauche, sortie: c.dateSortie }, d.population, p)
       && (!f.service || c.codeService === f.service) && (!f.societe || o.societe === f.societe) && (!f.etablissement || o.etablissement === f.etablissement)
       && (!f.csp || o.csp === f.csp) && (!f.manager || String(c.idManager) === f.manager) && (!f.type_contrat || c.typeContrat === f.type_contrat)
-      && (!recherche || `${c.prenom} ${c.nom} ${c.idCollaborateur} ${c.intitulePoste}`.toLowerCase().includes(recherche));
+      && (!recherche || `${c.prenom} ${c.nom} ${c.idCollaborateur} ${c.intitulePoste}`.toLowerCase().includes(recherche))
+      && (!personnes || personnes.has(c.idCollaborateur));
   }).sort((x, y) => x.nom.localeCompare(y.nom, "fr") || x.prenom.localeCompare(y.prenom, "fr"));
   const ids = pop.map((c) => c.idCollaborateur);
   const veut = (...cles: string[]) => cles.some((k) => d.colonnes.includes(k));
@@ -127,7 +129,8 @@ export async function mesRapports(db: Db, a: Acteur) {
   const service = await serviceDe(db, a);
   const tous = await db.select({ r: rapports, prenom: collaborateurs.prenom, nom: collaborateurs.nom }).from(rapports)
     .innerJoin(utilisateurs, eq(utilisateurs.id, rapports.idProprietaire)).leftJoin(collaborateurs, eq(collaborateurs.idCollaborateur, utilisateurs.idCollaborateur))
-    .where(or(eq(rapports.idProprietaire, a.idUtilisateur), sql`${rapports.partageUtilisateurs} @> ${JSON.stringify([a.idUtilisateur])}::jsonb`, service ? sql`${rapports.partageServices} @> ${JSON.stringify([service])}::jsonb` : sql`false`))
+    .where(or(eq(rapports.idProprietaire, a.idUtilisateur), sql`${rapports.partageUtilisateurs} @> ${JSON.stringify([a.idUtilisateur])}::jsonb`, service ? sql`${rapports.partageServices} @> ${JSON.stringify([service])}::jsonb` : sql`false`,
+      service && a.role === "MANAGER" ? sql`${rapports.partageServices} @> ${JSON.stringify([`${service}:managers`])}::jsonb` : sql`false`))
     .orderBy(desc(rapports.modifieLe));
   const proprio = (x: (typeof tous)[number]) => (x.nom ? `${x.prenom} ${x.nom}` : "Administrateur RH");
   return { miens: tous.filter((x) => x.r.idProprietaire === a.idUtilisateur).map((x) => x.r), partages: tous.filter((x) => x.r.idProprietaire !== a.idUtilisateur).map((x) => ({ ...x.r, proprietaire: proprio(x) })) };
@@ -138,16 +141,16 @@ export async function lireRapport(db: Db, a: Acteur, id: number) {
   const [r] = await db.select().from(rapports).where(eq(rapports.id, id));
   if (!r) return null;
   const service = await serviceDe(db, a);
-  const visible = r.idProprietaire === a.idUtilisateur || r.partageUtilisateurs.includes(a.idUtilisateur) || (!!service && r.partageServices.includes(service));
+  const visible = r.idProprietaire === a.idUtilisateur || r.partageUtilisateurs.includes(a.idUtilisateur) || (!!service && (r.partageServices.includes(service) || (a.role === "MANAGER" && r.partageServices.includes(`${service}:managers`))));
   return visible ? { rapport: r, proprietaire: r.idProprietaire === a.idUtilisateur } : null;
 }
 
 type Saisie = { titre: string; description?: string; definition: Definition; partageUtilisateurs: number[]; partageServices: string[] };
-const nettoyer = (s: Saisie) => ({ titre: s.titre.trim().slice(0, 120), description: (s.description ?? "").trim().slice(0, 500), definition: s.definition, partageUtilisateurs: [...new Set(s.partageUtilisateurs)].filter(Number.isInteger).slice(0, 200), partageServices: [...new Set(s.partageServices)].slice(0, 30) });
+const nettoyer = (s: Saisie) => ({ titre: s.titre.trim().slice(0, 120), description: (s.description ?? "").trim().slice(0, 500), definition: s.definition, partageUtilisateurs: [...new Set(s.partageUtilisateurs)].filter(Number.isInteger).slice(0, 200), partageServices: [...new Set(s.partageServices)].filter((v) => /^[A-Z]{2,10}(:managers)?$/.test(v)).slice(0, 30) });
 
 async function notifierPartage(db: Db, a: Acteur, id: number, titre: string, avant: { u: number[]; s: string[] }, apres: { u: number[]; s: string[] }) {
   const parService = apres.s.filter((s) => !avant.s.includes(s));
-  const viaServices = parService.length ? (await destinataires(db)).filter((d) => parService.includes(d.service)).map((d) => d.id) : [];
+  const viaServices = parService.length ? (await destinataires(db)).filter((d) => parService.some((v) => { const x = partageService(v); return x.service === d.service && (!x.managers || d.role === "MANAGER"); })).map((d) => d.id) : [];
   const nouveaux = [...apres.u.filter((u) => !avant.u.includes(u)), ...viaServices].filter((u) => u !== a.idUtilisateur);
   await notifier(db, nouveaux, { titre: `Rapport partagé avec vous : ${titre}`, message: "Vous pouvez le régénérer et l'exporter depuis Pilotage > Reporting (données limitées à votre périmètre).", lien: `/reporting/${id}` });
 }
@@ -194,5 +197,6 @@ export async function valeursFiltres(db: Db, a: Acteur) {
     service: tri(base.map((c) => c.codeService)), societe: tri(base.map((c) => organisationDe(c).societe)), etablissement: tri(base.map((c) => organisationDe(c).etablissement)),
     csp: tri(base.map((c) => organisationDe(c).csp)), type_contrat: tri(base.map((c) => c.typeContrat)),
     manager: mgr.map((m) => ({ id: String(m.id), nom: `${m.n} ${m.p}` })).sort((x, y) => x.nom.localeCompare(y.nom, "fr")),
+    personnes: base.map((c) => ({ id: String(c.idCollaborateur), nom: `${c.nom} ${c.prenom}`, detail: `${c.idCollaborateur} · ${c.intitulePoste}${c.statut === "sorti" ? " (sorti)" : ""}` })).sort((x, y) => x.nom.localeCompare(y.nom, "fr")),
   };
 }

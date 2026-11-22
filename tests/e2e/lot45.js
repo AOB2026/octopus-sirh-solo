@@ -33,7 +33,7 @@ async function cocher(p, legende, recherche, libelle) {
   const [dl] = await Promise.all([rh.waitForEvent('download'), rh.getByRole('button', { name: 'Exporter en Excel' }).click()]);
   check('Export Excel', /\.xlsx$/.test(dl.suggestedFilename()));
   await rh.fill('input[name=titre]', 'Logistique e2e');
-  await rh.locator('details.partage summary').click();
+  await rh.locator('details.partage > summary').click();
   await cocher(rh, 'Personnes', 'FRANCOIS', 'FRANCOIS');
   await rh.getByRole('button', { name: 'Enregistrer le rapport' }).click(); await rh.waitForURL(/\/reporting\/\d+\?/);
   check('Enregistré : titre et confirmation', /Logistique e2e/.test(await rh.locator('h1').innerText()) && (await rh.locator('p.succes').count()) === 1);

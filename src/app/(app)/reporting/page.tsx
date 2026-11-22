@@ -2,6 +2,7 @@ import Link from "next/link";
 import { mesRapports } from "@/lib/reporting-db";
 import { COLONNE, type Definition } from "@/lib/reporting";
 import { OngletsReporting } from "./onglets";
+import { supprimerAction } from "./actions";
 import { contexte, un, type SP } from "./common";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,8 @@ export default async function Reporting({ searchParams }: { searchParams: SP }) 
               <tr key={r.id}><td><Link href={`/reporting/${r.id}`}>{r.titre}</Link>{r.description && <><br /><small>{r.description}</small></>}</td><td><small>{resume(r.definition as Definition)}</small></td>
                 <td>{r.partageUtilisateurs.length + r.partageServices.length ? `${r.partageUtilisateurs.length} personne(s), ${r.partageServices.length} service(s)` : "Privé"}</td>
                 <td>{date(r.modifieLe)}</td><td>{date(r.derniereGeneration)}</td>
-                <td className="actions-ligne"><Link className="bouton" href={`/reporting/${r.id}`}>Régénérer</Link> <Link className="bouton secondaire" href={`/reporting/nouveau?depuis=${r.id}`}>Dupliquer</Link></td></tr>))}</tbody>
+                <td className="actions-ligne"><Link className="bouton" href={`/reporting/${r.id}`}>Régénérer</Link> <Link className="bouton secondaire" href={`/reporting/nouveau?depuis=${r.id}`}>Dupliquer</Link>
+                  <form action={supprimerAction} className="en-ligne"><input type="hidden" name="id" value={r.id} /><button type="submit" className="bouton-corbeille" aria-label={`Supprimer le rapport ${r.titre}`} title="Supprimer le rapport">🗑</button></form></td></tr>))}</tbody>
           </table></div>
         )}
       </section>

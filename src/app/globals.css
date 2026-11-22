@@ -663,3 +663,61 @@ td.centre { text-align: center; }
 .badge-modifie { font-size: .72rem; font-weight: 600; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
 .merci { text-align: center; padding: 28px 22px; } .merci h2 { font-size: 1.6rem; margin: 0 0 8px; color: var(--accent); } .merci-texte { font-size: 1.05rem; max-width: 560px; margin: 0 auto 12px; }
 .infos-recues { margin-top: 10px; border-top: 1px solid var(--bord); padding-top: 8px; }
+/* Lot 67 : reporting */
+.tout-cocher { display: flex; gap: 8px; margin: 6px 0; }
+.bouton-cocher, .bouton-decocher { padding: 4px 12px; font-size: .82rem; border-radius: 8px; font-weight: 600; }
+.bouton-cocher { background: #dcfce7; color: #166534; border: 1px solid #86efac; } .bouton-cocher:hover:not(:disabled) { background: #bbf7d0; }
+.bouton-decocher { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; } .bouton-decocher:hover:not(:disabled) { background: #fecaca; }
+.bouton-cocher:disabled, .bouton-decocher:disabled { opacity: .45; cursor: default; }
+.choix-personnes { position: relative; display: grid; gap: 6px; font-size: .88rem; color: var(--discret); font-weight: 500; } .choix-personnes input { margin: 0; }
+.suggestions { position: absolute; top: 100%; left: 0; right: 0; z-index: 30; list-style: none; margin: 2px 0 0; padding: 4px; background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); max-height: 280px; overflow: auto; }
+.suggestions li { padding: 7px 10px; border-radius: 7px; cursor: pointer; color: var(--texte); } .suggestions li small { color: var(--discret); margin-left: 6px; }
+.suggestions li.actif, .suggestions li:hover { background: var(--neutre-doux, #eef2f7); }
+.puces-personnes { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.puces-personnes li { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-2); border: 1px solid var(--bord); border-radius: 999px; padding: 2px 4px 2px 10px; color: var(--texte); font-size: .85rem; }
+.puces-personnes li button:not(.bouton-lien) { background: none; border: 0; color: var(--discret); padding: 0 6px; font-size: 1rem; cursor: pointer; }
+.bouton-corbeille { background: none; border: 1px solid transparent; padding: 4px 8px; border-radius: 8px; font-size: 1.05rem; cursor: pointer; color: #b91c1c; } .bouton-corbeille:hover { background: #fee2e2; border-color: #fca5a5; }
+/* Lot 67 : rendez-vous (organisation en cartes, créneaux lisibles) */
+.choix-organisation { border: 0; padding: 0; margin: 4px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.choix-organisation legend { font-weight: 600; margin-bottom: 6px; padding: 0; font-size: .92rem; }
+.carte-option { position: relative; display: grid; gap: 3px; padding: 12px 14px 12px 40px; border: 1.5px solid var(--bord); border-radius: 12px; cursor: pointer; background: var(--carte); }
+.carte-option input { position: absolute; left: 14px; top: 14px; margin: 0; accent-color: var(--accent); }
+.carte-option-titre { font-weight: 700; color: var(--texte); } .carte-option-detail { font-size: .82rem; color: var(--discret); font-weight: 400; line-height: 1.35; }
+.carte-option:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--carte)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
+.choix-creneaux .grille-jours { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.jour-creneaux { background: var(--surface-2); border: 1px solid var(--bord); padding: 10px; gap: 8px; }
+.jour-entete { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 2px; } .jour-entete small { color: var(--discret); font-size: .75rem; }
+.creneaux-jour { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.choix-creneaux .pastille-creneau { border-radius: 9px; justify-content: flex-start; padding: 7px 10px; font-variant-numeric: tabular-nums; }
+.choix-creneaux .pastille-creneau .heure { flex: 1; }
+.choix-creneaux .pastille-creneau input { accent-color: var(--accent); }
+.dispo-ok { color: #1f7a3a; font-weight: 700; } .dispo-ko { color: #b45309; white-space: nowrap; }
+.legende-creneaux { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--discret); margin: 4px 0; }
+.pastille-legende { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--accent); margin-left: 8px; }
+.pastille-legende.commun { border-color: #1f7a3a; background: #e6f4ea; } .pastille-legende.partiel { border-style: dashed; }
+/* Lot 67 : calendrier, une couleur par catégorie (légende, grille et agenda identiques) */
+:root {
+  --cal-abs-f: #dcfce7; --cal-abs-t: #166534; --cal-rtt-f: #ecfccb; --cal-rtt-t: #3f6212; --cal-mal-f: #fee2e2; --cal-mal-t: #b91c1c; --cal-aut-f: #e2e8f0; --cal-aut-t: #334155;
+  --cal-for-f: #ede9fe; --cal-for-t: #6d28d9; --cal-ent-f: #ccfbf1; --cal-ent-t: #0f766e; --cal-rec-f: #fce7f3; --cal-rec-t: #be185d; --cal-rh-f: #fef3c7; --cal-rh-t: #92400e; --cal-rdv-f: #dbeafe; --cal-rdv-t: #1e40af;
+}
+[data-theme="dark"] {
+  --cal-abs-f: #14532d; --cal-abs-t: #bbf7d0; --cal-rtt-f: #365314; --cal-rtt-t: #d9f99d; --cal-mal-f: #7f1d1d; --cal-mal-t: #fecaca; --cal-aut-f: #334155; --cal-aut-t: #e2e8f0;
+  --cal-for-f: #3b2a6b; --cal-for-t: #ddd6fe; --cal-ent-f: #134e4a; --cal-ent-t: #99f6e4; --cal-rec-f: #5b1f43; --cal-rec-t: #fbcfe8; --cal-rh-f: #5a3a05; --cal-rh-t: #fde68a; --cal-rdv-f: #1e3a5f; --cal-rdv-t: #bfdbfe;
+}
+.calendrier .evt { border-left: 3px solid currentColor; font-weight: 500; }
+.calendrier .evt.cp, .lg-absence, .lg-cp { background: var(--cal-abs-f); color: var(--cal-abs-t); }
+.calendrier .evt.rtt, .lg-rtt { background: var(--cal-rtt-f); color: var(--cal-rtt-t); }
+.calendrier .evt.maladie, .lg-maladie { background: var(--cal-mal-f); color: var(--cal-mal-t); }
+.calendrier .evt.autre, .lg-autre { background: var(--cal-aut-f); color: var(--cal-aut-t); }
+.calendrier .evt.formation, .lg-formation { background: var(--cal-for-f); color: var(--cal-for-t); }
+.calendrier .evt.entretien, .lg-entretien { background: var(--cal-ent-f); color: var(--cal-ent-t); }
+.calendrier .evt.recrutement, .lg-recrutement { background: var(--cal-rec-f); color: var(--cal-rec-t); }
+.calendrier .evt.rh, .lg-evenement_rh { background: var(--cal-rh-f); color: var(--cal-rh-t); }
+.calendrier .evt.rdv, .lg-rendezvous { background: var(--cal-rdv-f); color: var(--cal-rdv-t); font-weight: 600; }
+[data-theme="dark"] .calendrier .evt.formation, [data-theme="dark"] .calendrier .evt.entretien, [data-theme="dark"] .calendrier .evt.recrutement, [data-theme="dark"] .calendrier .evt.rh, [data-theme="dark"] .calendrier .evt.rdv { background: unset; }
+[data-theme="dark"] .calendrier .evt.formation { background: var(--cal-for-f); color: var(--cal-for-t); } [data-theme="dark"] .calendrier .evt.entretien { background: var(--cal-ent-f); color: var(--cal-ent-t); }
+[data-theme="dark"] .calendrier .evt.recrutement { background: var(--cal-rec-f); color: var(--cal-rec-t); } [data-theme="dark"] .calendrier .evt.rh { background: var(--cal-rh-f); color: var(--cal-rh-t); }
+[data-theme="dark"] .calendrier .evt.rdv { background: var(--cal-rdv-f); color: var(--cal-rdv-t); }
+.badge-cat { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; font-weight: 600; border-left: 3px solid currentColor; }
+.badge-cat.attente { border: 1px dashed currentColor; font-style: italic; }
+.cat-legende { display: inline-flex; align-items: center; gap: 6px; }

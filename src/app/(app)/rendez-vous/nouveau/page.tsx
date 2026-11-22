@@ -9,6 +9,11 @@ import { creerRdvAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 const PRESETS = [15, 30, 45, 60, 90, 120];
+const ORGANISATIONS = [
+  { valeur: "individuel", titre: "Individuel", detail: "Un rendez-vous par personne · chacun réserve son créneau" },
+  { valeur: "collectif", titre: "Collectif", detail: "Un rendez-vous commun · les invités votent, vous choisissez" },
+  { valeur: "impose", titre: "Imposé", detail: "Un seul créneau · confirmé d'office, sans vote" },
+];
 
 export default async function NouveauRdv({ searchParams }: { searchParams: Promise<{ duree?: string }> }) {
   const s = await exigerRole("MANAGER", "RH_ADMIN"), db = await getDb();
@@ -36,12 +41,17 @@ export default async function NouveauRdv({ searchParams }: { searchParams: Promi
           <label>Modalité<select name="modalite" defaultValue="sur_place">{Object.entries(MODALITES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label>Lieu (sur place)<input name="lieu" maxLength={200} placeholder="Salle de réunion 2" /></label>
           <label>Lien de visio (facultatif)<input name="lienVisio" type="url" placeholder="Vide = lien Jitsi automatique ; ou lien Teams/Zoom" /></label>
-          <label>Organisation<select name="mode" defaultValue="individuel">
-            <option value="individuel">Un rendez-vous par personne (chacun réserve son créneau)</option>
-            <option value="collectif">Un rendez-vous commun (les invités votent, vous choisissez)</option>
-            <option value="impose">Un rendez-vous imposé (pas de vote : un seul créneau, confirmé d&apos;office)</option>
-          </select></label>
         </div>
+        <fieldset className="choix-organisation">
+          <legend>Organisation</legend>
+          {ORGANISATIONS.map((o) => (
+            <label key={o.valeur} className="carte-option">
+              <input type="radio" name="mode" value={o.valeur} defaultChecked={o.valeur === "individuel"} />
+              <span className="carte-option-titre">{o.titre}</span>
+              <span className="carte-option-detail">{o.detail}</span>
+            </label>
+          ))}
+        </fieldset>
         <ParticipantsEtCreneaux personnes={personnes} creneaux={sug} />
         <label>Message (facultatif)<textarea name="message" rows={3} maxLength={1000} placeholder="Ordre du jour, documents à préparer…" /></label>
         <div className="deux-colonnes">

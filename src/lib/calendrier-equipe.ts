@@ -3,7 +3,9 @@ import { ajouterJours } from "./gta";
 /** Calendrier d'équipe unifié : fonctions pures (regroupement par jour, filtres, export iCalendar). */
 export const CATEGORIES = ["absence", "formation", "entretien", "recrutement", "evenement_rh", "rendezvous"] as const;
 export type Categorie = (typeof CATEGORIES)[number];
-export const LIBELLE_CATEGORIE: Record<Categorie, string> = { absence: "Absences", formation: "Formations", entretien: "Entretiens annuels", recrutement: "Entretiens de recrutement", evenement_rh: "Événements RH (ancienneté, fins d'essai et de contrat)", rendezvous: "Mes rendez-vous" };
+export const LIBELLE_CATEGORIE: Record<Categorie, string> = { absence: "Absences", formation: "Formations", entretien: "Entretiens annuels", recrutement: "Recrutement", evenement_rh: "Événements RH", rendezvous: "Rendez-vous" };
+/** Précision affichée en infobulle de la légende (lot 67 : libellés courts et harmonisés). */
+export const DETAIL_CATEGORIE: Record<Categorie, string> = { absence: "Congés payés, RTT, maladie et autres absences", formation: "Sessions de formation", entretien: "Entretiens annuels et professionnels", recrutement: "Entretiens de recrutement", evenement_rh: "Ancienneté, fins de période d'essai et de contrat", rendezvous: "Mes rendez-vous" };
 
 export type Evenement = {
   categorie: Categorie;

@@ -65,7 +65,7 @@ export const COLONNE = new Map(COLONNES.map((c) => [c.cle, c]));
 
 export const POPULATIONS = { a_date: "Salariés présents à la date", periode: "Salariés présents sur la période", entres: "Entrées sur la période", sortis: "Sorties sur la période", tous: "Tous (y compris sortis)" } as const;
 export type Population = keyof typeof POPULATIONS;
-export const FILTRES = ["service", "societe", "etablissement", "csp", "manager", "type_contrat", "recherche"] as const;
+export const FILTRES = ["service", "societe", "etablissement", "csp", "manager", "type_contrat", "recherche", "personnes"] as const;
 export type Definition = { colonnes: string[]; filtres: Record<string, string>; population: Population };
 export type Parametres = { date: string; debut: string; fin: string };
 
@@ -82,7 +82,11 @@ export function lireDefinition(src: Source): Definition {
   const choisies = new Set(tous(src, "c"));
   const colonnes = COLONNES.filter((c) => choisies.has(c.cle)).map((c) => c.cle);
   const filtres: Record<string, string> = {};
-  for (const f of FILTRES) { const v = un(src, `f_${f}`).trim().slice(0, 80); if (v) filtres[f] = v; }
+  for (const f of FILTRES) {
+    // « personnes » : matricules choisis dans les suggestions (lot 67), séparés par des virgules
+    const v = f === "personnes" ? [...new Set(tous(src, "f_personnes").join(",").split(",").map((x) => x.trim()).filter((x) => /^\d{1,9}$/.test(x)))].slice(0, 100).join(",") : un(src, `f_${f}`).trim().slice(0, 80);
+    if (v) filtres[f] = v;
+  }
   const p = un(src, "population");
   return { colonnes, filtres, population: (p in POPULATIONS ? p : "a_date") as Population };
 }
@@ -93,6 +97,14 @@ export function lireParametres(src: Source, ref: string): Parametres {
   if (debut > fin) [debut, fin] = [fin, debut];
   return { date, debut, fin };
 }
+/** Dates réellement saisies (les champs restent vides par défaut ; le calcul utilise alors la date de référence et le 1er janvier). */
+export function parametresSaisis(src: Source): Partial<Parametres> {
+  const o: Partial<Parametres> = {};
+  for (const k of ["date", "debut", "fin"] as const) if (estDate(un(src, k))) o[k] = un(src, k);
+  return o;
+}
+/** Partage avec un service : tout le service (« RH ») ou seulement ses managers (« RH:managers »). */
+export const partageService = (v: string) => { const [service, cible] = v.split(":"); return { service, managers: cible === "managers" }; };
 /** Paramètres d'URL pour rejouer une définition (prévisualisation, export). */
 export function versRecherche(d: Definition, p?: Partial<Parametres>, extra: Record<string, string> = {}): string {
   const u = new URLSearchParams();

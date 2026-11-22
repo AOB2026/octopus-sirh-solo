@@ -689,3 +689,21 @@ Migration 0033. Tests : `tests/entree-lot63.test.ts`, `tests/entree.test.ts` (mi
   - Signature électronique : le futur salarié.
 - **Remerciement** : après « Transmettre mes informations », la page affiche « Merci pour ces informations ! Vous recevrez votre contrat prochainement, pour toutes questions n'hésitez pas à contacter » suivi du nom et de l'e-mail de la RH en charge. Un bouton permet de corriger ses informations.
 - **Tests** : `tests/entree-lot66.test.ts`, e2e `tests/e2e/lot49.js` (30 contrôles).
+
+## Lot 67 : reporting, rendez-vous et calendrier
+
+- **Reporting**
+  - Chaque groupe de cases a un bouton **« Tout cocher »** (vert) et un bouton **« Tout décocher »** (rouge), côte à côte.
+  - **Manager** : barre de recherche et liste déroulante.
+  - **« Nom, matricule ou poste »** : des suggestions s'affichent pendant la saisie (dès 2 lettres, au clavier ou à la souris). On peut choisir une ou plusieurs personnes, affichées en pastilles qu'on retire d'un clic (filtre `f_personnes`). Le texte libre reste un filtre.
+  - **Dates et période vides par défaut** : le calcul utilise alors la date du jour et la période du 1er janvier à aujourd'hui. Seules les dates saisies sont conservées dans l'adresse et après enregistrement.
+  - **Partage avec un service** : tout le service (RH et managers) ou seulement ses managers (valeur `SERVICE:managers`).
+  - **Suppression** directement depuis « Mes rapports » (icône corbeille).
+- **Rendez-vous**
+  - L'organisation se choisit avec trois cartes courtes : Individuel, Collectif, Imposé, avec une ligne d'explication chacune, au lieu d'une liste de phrases.
+  - Les créneaux proposés sont regroupés par jour (en-tête avec le nombre de créneaux), avec une légende : libre pour tous, au moins un indisponible.
+- **Calendrier**
+  - Libellés courts et harmonisés : Absences, Formations, Entretiens annuels, Recrutement, Événements RH, Rendez-vous. Le détail apparaît en infobulle.
+  - Une couleur distincte par catégorie, identique dans la légende, la grille et l'agenda, avec un liseré à gauche des événements.
+  - Les absences sont déclinées : congés payés, RTT, maladie, autres.
+- **Tests** : `tests/reporting-lot67.test.ts`, e2e `tests/e2e/lot52.js` (17 contrôles), lots 45 et 46 adaptés.

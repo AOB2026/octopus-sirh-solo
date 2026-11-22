@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 type Option = { valeur: string; libelle: string; groupe?: string; detail?: string };
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** Cases à cocher avec barre de recherche et « tout cocher » par groupe. Les cases masquées par la recherche restent envoyées. */
+/** Cases à cocher avec barre de recherche, « Tout cocher » (vert) et « Tout décocher » (rouge) par groupe. Les cases masquées par la recherche restent envoyées. */
 export function ListeFiltrable({ nom, options, cochees, legende, placeholder = "Rechercher…", ouvert = true }: { nom: string; options: Option[]; cochees: string[]; legende: string; placeholder?: string; ouvert?: boolean }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(() => new Set(cochees));
@@ -24,7 +24,10 @@ export function ListeFiltrable({ nom, options, cochees, legende, placeholder = "
         return (
           <details key={g || "x"} open={ouvert || !!q} hidden={!vis.length} className="groupe-liste">
             {g && <summary>{g} <small>({opts.filter((o) => sel.has(o.valeur)).length}/{opts.length})</small></summary>}
-            {g && <button type="button" className="bouton-lien" onClick={() => opts.forEach((o) => basculer(o.valeur, !toutes))}>{toutes ? "Tout décocher" : "Tout cocher"}</button>}
+            <p className="tout-cocher">
+              <button type="button" className="bouton-cocher" disabled={toutes} onClick={() => opts.forEach((o) => basculer(o.valeur, true))}>Tout cocher</button>
+              <button type="button" className="bouton-decocher" disabled={!opts.some((o) => sel.has(o.valeur))} onClick={() => opts.forEach((o) => basculer(o.valeur, false))}>Tout décocher</button>
+            </p>
             <div className="cases-grille">
               {opts.map((o) => (
                 <label key={o.valeur} className="case" hidden={!visible(o)}>
