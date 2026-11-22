@@ -655,3 +655,11 @@ dialog.popup::backdrop { background: rgba(15, 23, 42, .45); }
 .fiche-sections { display: grid; gap: 12px; } .fiche-sections h3 { margin: 0 0 4px; font-size: .95rem; } .fiche-sections p { margin: 0; white-space: pre-line; }
 .liste-virgules { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .9rem; }
 td.centre { text-align: center; }
+/* Lot 66 : lien à copier, rédaction directe du contrat, page de remerciement */
+.copier-lien { display: grid; gap: 6px; margin: 8px 0; font-size: .88rem; color: var(--discret); font-weight: 500; }
+.copier-lien-ligne { display: flex; gap: 8px; } .copier-lien-ligne input { flex: 1; margin: 0; font-family: ui-monospace, monospace; font-size: .82rem; }
+.redaction-contrat textarea { font-family: Georgia, "Times New Roman", serif; font-size: .95rem; line-height: 1.5; }
+.redaction-contrat .titre-article { font-weight: 600; color: var(--accent); }
+.badge-modifie { font-size: .72rem; font-weight: 600; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+.merci { text-align: center; padding: 28px 22px; } .merci h2 { font-size: 1.6rem; margin: 0 0 8px; color: var(--accent); } .merci-texte { font-size: 1.05rem; max-width: 560px; margin: 0 auto 12px; }
+.infos-recues { margin-top: 10px; border-top: 1px solid var(--bord); padding-top: 8px; }

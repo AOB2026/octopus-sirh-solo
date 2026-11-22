@@ -53,10 +53,22 @@ async function connexion(browser, profil) {
   await r.getByRole('button', { name: /Créer le contrat/ }).click(); await r.waitForURL(/\/entree\/contrats\/\d+/);
   const url = r.url();
   check('Étape « Création du contrat » avec responsables nommés', /Création du contrat/.test(await r.locator('.circuit li.courant').innerText()) && /FRANCOIS/i.test(await r.locator('.circuit').innerText()));
-  await r.locator('label.case', { hasText: 'manager du poste' }).locator('input').check();
+  await r.locator('label.case', { hasText: 'manager de la position' }).locator('input').check();
   await r.getByRole('button', { name: 'Inviter à la rédaction' }).click(); await r.waitForTimeout(1500);
   await r.getByRole('button', { name: 'Envoyer le lien par e-mail' }).click(); await r.locator('a.lien-infos').waitFor({ timeout: 15000 }).catch(() => {}); await r.reload();
   const lienInfos = await r.locator('a.lien-infos').getAttribute('href');
+  check('Bouton « Copier le lien » avec le lien complet', /^https?:\/\/[^/]+\/embauche\/[a-f0-9]{48}$/.test(await r.locator('#lien-a-copier').inputValue()) && (await r.getByRole('button', { name: 'Copier le lien' }).count()) === 1);
+  check('Courriel généré : lien complet dans le message', /https?:\/\/[^/\s]+\/embauche\/[a-f0-9]{48}/.test(await r.locator('details.courriel-simule').textContent()));
+  const etapes = await r.locator('.circuit li:not(.fait):not(.courant) small').allInnerTexts();
+  check('Circuit : une seule personne nommée par étape', etapes.length >= 4 && etapes.every((t) => t && !t.includes(',')) && etapes.some((t) => /\(RRH\)/.test(t)), etapes.join(' | '));
+  // Rédaction directe du texte
+  const art7 = r.locator('textarea[name="article:Article 7 - Dispositions diverses"]');
+  await art7.fill('Le salarié s\'engage à respecter le règlement intérieur. Il bénéficie d\'un accès au restaurant d\'entreprise.');
+  await r.fill('textarea[name=clauses]', 'Télétravail possible un jour par semaine après la période d\'essai.');
+  await r.getByRole('button', { name: 'Enregistrer le texte du contrat' }).click(); await r.locator('.redaction-contrat p.succes').waitFor();
+  await r.reload();
+  const doc = await r.locator('.document-contrat').innerText();
+  check('Rédaction directe : texte et clauses particulières dans le contrat', /restaurant d'entreprise/.test(doc) && /Clauses particulières/.test(doc) && /Télétravail possible/.test(doc) && (await r.locator('.document-contrat .badge-modifie').count()) === 2);
   check('Lien du futur salarié généré et envoyé (courriel simulé)', /^\/embauche\/[a-f0-9]{48}$/.test(lienInfos || '') && /informations à compléter/.test(await r.locator('details.courriel-simule').textContent()));
   // Futur salarié
   const anon = await (await browser.newContext()).newPage();
@@ -67,11 +79,12 @@ async function connexion(browser, profil) {
   await anon.fill('input[name=dateNaissance]', '1996-03-14'); await anon.fill('input[name=lieuNaissance]', 'Dakar, Sénégal'); await anon.fill('input[name=nir]', nir());
   await anon.fill('input[name=telephone]', '06 12 34 56 78'); await anon.fill('input[name=adresse]', '3 rue des Lilas'); await anon.fill('input[name=codePostal]', '78140'); await anon.fill('input[name=ville]', 'Vélizy');
   await anon.fill('input[name=contactUrgence]', 'M. Diallo, père, 06 00 00 00 00'); await anon.selectOption('select[name=situationFamiliale]', 'Célibataire');
-  await anon.getByRole('button', { name: 'Transmettre mes informations' }).click(); await anon.locator('p.succes').waitFor();
-  check('Futur salarié : informations transmises', true);
+  await anon.getByRole('button', { name: 'Transmettre mes informations' }).click(); await anon.locator('.merci').waitFor();
+  const merci = await anon.locator('.merci').innerText();
+  check('Futur salarié : page de remerciement avec la RH en charge et son e-mail', /Merci pour ces informations ! Vous recevrez votre contrat prochainement/.test(merci) && /DURAND/i.test(merci) && /@entreprise\.fr/.test(merci), merci);
   await r.reload();
-  const infos = await r.locator('#t-infos').locator('..').innerText();
-  check('RH : informations reçues (NIR masqué) et pièce jointe', /Dakar/.test(infos) && /•{8}/.test(infos) && (await r.locator('a.lien-pj', { hasText: 'Titre de séjour' }).count()) === 1);
+  const infos = await r.locator('.infos-recues').innerText();
+  check('RH : informations reçues dans « Informations du futur salarié » (NIR masqué) et pièce jointe', /Dakar/.test(infos) && /•{8}/.test(infos) && (await r.locator('a.lien-pj', { hasText: 'Titre de séjour' }).count()) === 1);
   check('Prévisualisation : identité et période d\'essai dans le contrat', /Dakar/.test(await r.locator('.document-contrat').innerText()) && /3 mois/.test(await r.locator('.document-contrat').innerText()));
   await r.fill('.commentaire-contrat input[name=extrait]', 'période d\'essai de 3 mois'); await r.fill('.commentaire-contrat textarea[name=texte]', 'Prévoir le renouvellement ?');
   await r.getByRole('button', { name: 'Ajouter le commentaire' }).click(); await r.locator('.document-contrat mark').first().waitFor();

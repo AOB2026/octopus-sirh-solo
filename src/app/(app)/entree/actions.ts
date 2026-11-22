@@ -1,11 +1,12 @@
 "use server";
 import { solderNotifications } from "@/lib/solder-notifications";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { exigerSession } from "@/lib/session";
 import { getDateReference } from "@/lib/parametres";
-import { changerStatutPoste, commenterContrat, creerContrat, creerEmploi, creerPosition, creerPoste, majFicheEmploi, creerProfil, deciderContrat, dupliquerPoste, envoyerEnValidation, genererLienInfos, inviterRedacteurs, majFichePoste, modifierContrat, resoudreCommentaire } from "@/lib/entree-db";
+import { redigerContrat, retablirTexteContrat, changerStatutPoste, commenterContrat, creerContrat, creerEmploi, creerPosition, creerPoste, majFicheEmploi, creerProfil, deciderContrat, dupliquerPoste, envoyerEnValidation, genererLienInfos, inviterRedacteurs, majFichePoste, modifierContrat, resoudreCommentaire } from "@/lib/entree-db";
 import type { SaisieContrat } from "@/lib/entree";
 import type { Etat } from "../gta-actions";
 
@@ -94,9 +95,23 @@ export async function inviterAction(_: Etat, f: FormData): Promise<Etat> {
 }
 export async function lienInfosAction(_: Etat, f: FormData): Promise<Etat> {
   const s = await exigerSession(), id = Number(f.get("id"));
-  const r = await genererLienInfos(await getDb(), acteur(s), id, f.get("envoyer") === "1", txt(f, "message"));
+  const h = await headers(), hote = h.get("x-forwarded-host") ?? h.get("host");
+  const origine = hote ? `${h.get("x-forwarded-proto") ?? (hote.startsWith("localhost") ? "http" : "https")}://${hote}` : "";
+  const r = await genererLienInfos(await getDb(), acteur(s), id, f.get("envoyer") === "1", txt(f, "message"), new Date(), origine);
   if (!r.ok) return { erreur: r.erreur };
   await apres(s, id); return { ok: f.get("envoyer") === "1" ? "Courriel envoyé au futur salarié (simulation) avec son lien personnel." : `Lien généré : ${r.lien}` };
+}
+export async function redigerAction(_: Etat, f: FormData): Promise<Etat> {
+  const s = await exigerSession(), id = Number(f.get("id"));
+  const articles: Record<string, string> = {};
+  for (const [k, v] of f.entries()) if (k.startsWith("article:")) articles[k.slice(8)] = String(v);
+  const r = await redigerContrat(await getDb(), acteur(s), id, { preambule: txt(f, "preambule"), articles, clauses: txt(f, "clauses") });
+  if (!r.ok) return { erreur: r.erreur };
+  await apres(s, id); return { ok: r.n ? `Contrat enregistré : ${r.n} passage(s) rédigé(s) à la main.` : "Contrat enregistré : texte automatique." };
+}
+export async function retablirAction(f: FormData) {
+  const s = await exigerSession(), id = Number(f.get("id"));
+  await retablirTexteContrat(await getDb(), acteur(s), id); await apres(s, id);
 }
 export async function envoyerValidationAction(_: Etat, f: FormData): Promise<Etat> {
   const s = await exigerSession(), id = Number(f.get("id"));

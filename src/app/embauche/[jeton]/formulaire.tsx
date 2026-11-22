@@ -8,8 +8,16 @@ export function FormulaireInfos({ jeton, deja }: { jeton: string; deja: Record<s
   const [nat, setNat] = useState(deja.nationalite ?? "Française");
   const francais = /^fran[cç]ais/i.test(nat.trim());
   const t = (k: string) => deja[k] ?? "";
+  const [corriger, setCorriger] = useState(false);
+  if (etat.ok && !corriger) return (
+    <section className="carte merci" role="status" aria-live="polite">
+      <h2>Merci !</h2>
+      <p className="merci-texte">{etat.ok}</p>
+      <p><button type="button" className="secondaire" onClick={() => setCorriger(true)}>Corriger mes informations</button></p>
+    </section>
+  );
   return (
-    <form action={action} className="carte formulaire large">
+    <form action={(f) => { setCorriger(false); action(f); }} className="carte formulaire large">
       <input type="hidden" name="jeton" value={jeton} />
       <div className="deux-colonnes">
         <label>Nationalité<input name="nationalite" required value={nat} onChange={(e) => setNat(e.target.value)} list="nationalites" /></label>
@@ -28,7 +36,6 @@ export function FormulaireInfos({ jeton, deja }: { jeton: string; deja: Record<s
         <label>Photo (facultatif : PNG ou JPEG, pour votre badge et votre profil)<input type="file" name="photo" accept="image/png,image/jpeg" /></label>
       </div>
       {etat.erreur && <p className="erreur" role="alert">{etat.erreur}</p>}
-      {etat.ok && <p className="succes" role="status">{etat.ok}</p>}
       <button type="submit" disabled={enCours}>{enCours ? "Envoi…" : "Transmettre mes informations"}</button>
     </form>
   );

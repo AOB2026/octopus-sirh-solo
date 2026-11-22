@@ -4,7 +4,7 @@ import { commenterAction } from "./actions";
 import type { Etat } from "../gta-actions";
 
 type Com = { id: string; extrait: string; texte: string; nom: string; le: string; resolu?: boolean };
-type Texte = { titre: string; preambule: string; articles: { titre: string; texte: string }[] };
+type Texte = { titre: string; preambule: string; preambuleModifie?: boolean; articles: { titre: string; texte: string; modifie?: boolean }[] };
 
 /** Surligne les extraits commentés (numérotés) dans un paragraphe. */
 function Surligne({ t, coms }: { t: string; coms: (Com & { n: number })[] }) {
@@ -33,7 +33,7 @@ export function ApercuContrat({ id, texte, commentaires, peutCommenter }: { id: 
       <div className="document-contrat" ref={zone} onMouseUp={capter} onKeyUp={capter} tabIndex={0} role="document" aria-label="Aperçu du contrat de travail">
         <h3>{texte.titre}</h3>
         <p><Surligne t={texte.preambule} coms={coms} /></p>
-        {texte.articles.map((a) => <section key={a.titre}><h4>{a.titre}</h4><p><Surligne t={a.texte} coms={coms} /></p></section>)}
+        {texte.articles.map((a) => <section key={a.titre}><h4>{a.titre}{a.modifie && <span className="badge-modifie">rédigé à la main</span>}</h4><p><Surligne t={a.texte} coms={coms} /></p></section>)}
       </div>
       {peutCommenter && (
         <form action={action} className="carte formulaire commentaire-contrat">

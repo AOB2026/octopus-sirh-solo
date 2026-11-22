@@ -1,0 +1,1 @@
+ALTER TABLE "contrats_embauche" ADD COLUMN "texte_modifie" jsonb;

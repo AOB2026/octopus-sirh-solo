@@ -671,3 +671,21 @@ Migration 0033. Tests : `tests/entree-lot63.test.ts`, `tests/entree.test.ts` (mi
 - **Positions à pourvoir** (ancien « Postes à pourvoir ») : colonnes Code position et Code emploi.
 - **Technique** : table `emplois` et colonne `postes.id_emploi` (migration 0034). La table `postes` porte désormais les positions.
 - **Tests** : `tests/entree-lot65.test.ts`, e2e `tests/e2e/lot51.js` (15 contrôles), lots 38, 49 et 50 adaptés.
+
+## Lot 66 : contrats d'embauche (rédaction directe, lien, interlocuteurs)
+
+- **Rédiger le contrat** : à l'étape « Création du contrat », la RH ou un rédacteur invité modifie directement le texte du contrat (préambule et chaque article). Il peut aussi ajouter des clauses particulières, qui deviennent un article supplémentaire.
+  - Seuls les passages modifiés sont conservés (`contrats_embauche.texte_modifie`, migration 0035). Ils sont signalés « rédigé à la main » dans l'aperçu.
+  - Les autres passages restent générés automatiquement.
+  - « Rétablir le texte automatique » revient au modèle.
+- **Informations du futur salarié** :
+  - le lien complet est affiché avec un bouton **« Copier le lien »** ;
+  - le courriel généré contient le lien complet (adresse du site comprise), à l'endroit marqué `{lien}` dans le message ;
+  - les informations transmises s'affichent dans ce même bloc et mettent le contrat à jour : date de naissance, et préambule régénéré (identité, adresse, NIR masqué).
+- **Une seule personne nommée par étape** : elle est la seule prévenue (alerte et courriel).
+  - Création, validation RH, contrat signé : la RH en charge.
+  - Validation manager : le manager de la position.
+  - Signature : le RRH (utilisateur RH dont le poste est DRH ou RRH, sinon la RH en charge).
+  - Signature électronique : le futur salarié.
+- **Remerciement** : après « Transmettre mes informations », la page affiche « Merci pour ces informations ! Vous recevrez votre contrat prochainement, pour toutes questions n'hésitez pas à contacter » suivi du nom et de l'e-mail de la RH en charge. Un bouton permet de corriger ses informations.
+- **Tests** : `tests/entree-lot66.test.ts`, e2e `tests/e2e/lot49.js` (30 contrôles).

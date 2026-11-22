@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/connect";
 import { candidats, collaborateurs, contratsEmbauche, contratsPieces, documents, emplois, infosPersonnelles, journalAudit, offres, postes, utilisateurs } from "@/db/schema";
 import type { Acteur, Resultat } from "./gta-db";
-import { CIRCUIT, codeGrilleDepuisSalaire, codeSuivant, ficheEmploiDefaut, ficheEnTexte, GRILLE, type FicheEmploi, controlerContrat, controlerInfos, emailPro, etapeSuivante, periodeEssai, STATUTS_CONTRAT, type SaisieContrat, type StatutContrat } from "./entree";
+import { articlesGeneres, CIRCUIT, codeGrilleDepuisSalaire, type TexteModifie, codeSuivant, ficheEmploiDefaut, ficheEnTexte, GRILLE, type FicheEmploi, controlerContrat, controlerInfos, emailPro, etapeSuivante, periodeEssai, STATUTS_CONTRAT, type SaisieContrat, type StatutContrat } from "./entree";
 import { TAILLE_MAX_OCTETS, typeReel } from "./adp-db";
 import { bu, csp, etablissement, societe } from "./organisation";
 import { PARAM_REG_DEFAUT } from "./paie-reglementaire";
@@ -350,16 +350,30 @@ async function prevenir(db: Db, par: string, id: number, idsUtilisateurs: number
   const [c] = await db.select({ courriels: contratsEmbauche.courriels }).from(contratsEmbauche).where(eq(contratsEmbauche.id, id));
   await db.update(contratsEmbauche).set({ courriels: [...(c?.courriels ?? []), { a: mails.join(", "), objet, corps, le: new Date().toISOString(), par }] }).where(eq(contratsEmbauche.id, id));
 }
-/** Responsables de l'étape courante. */
-export async function responsables(db: Db, c: Pick<Contrat, "statut" | "idPoste" | "idRhEnCharge">): Promise<{ ids: number[]; noms: string }> {
-  const rh = await db.select({ id: utilisateurs.id, p: collaborateurs.prenom, n: collaborateurs.nom }).from(utilisateurs).leftJoin(collaborateurs, eq(collaborateurs.idCollaborateur, utilisateurs.idCollaborateur)).where(and(eq(utilisateurs.role, "RH_ADMIN"), eq(utilisateurs.actif, true)));
-  const nomsRh = rh.map((x) => (x.n ? `${x.p} ${x.n}` : "Administrateur RH")).join(", ");
-  if (c.statut === "creation") { const x = rh.find((y) => y.id === c.idRhEnCharge); return { ids: c.idRhEnCharge ? [c.idRhEnCharge] : rh.map((y) => y.id), noms: x ? (x.n ? `${x.p} ${x.n}` : "Administrateur RH") : nomsRh }; }
+/** Une seule personne nommée par étape (lot 66) : la RH en charge (création, validation RH, signé), le manager de la position, le RRH, le futur salarié. */
+const RRH = /\b(DRH|RRH)\b|responsable (des )?ressources humaines|directeur des ressources humaines|directrice des ressources humaines/i;
+export async function interlocuteursRh(db: Db, idRhEnCharge: number | null) {
+  const rh = await db.select({ id: utilisateurs.id, email: utilisateurs.email, p: collaborateurs.prenom, n: collaborateurs.nom, poste: collaborateurs.intitulePoste }).from(utilisateurs)
+    .leftJoin(collaborateurs, eq(collaborateurs.idCollaborateur, utilisateurs.idCollaborateur)).where(and(eq(utilisateurs.role, "RH_ADMIN"), eq(utilisateurs.actif, true))).orderBy(asc(utilisateurs.id));
+  const nom = (x?: (typeof rh)[number]) => (x ? (x.n ? `${x.p} ${x.n}` : "Administrateur RH") : "Service RH");
+  const enCharge = rh.find((y) => y.id === idRhEnCharge) ?? rh.find((y) => y.n) ?? rh[0];
+  const rrh = rh.find((y) => y.poste && RRH.test(y.poste)) ?? enCharge;
+  return { enCharge: enCharge ? { id: enCharge.id, nom: nom(enCharge), email: enCharge.email } : null, rrh: rrh ? { id: rrh.id, nom: nom(rrh), email: rrh.email } : null };
+}
+export async function responsables(db: Db, c: Pick<Contrat, "statut" | "idPoste" | "idRhEnCharge"> & { prenom?: string; nom?: string }): Promise<{ ids: number[]; noms: string }> {
+  const { enCharge, rrh } = await interlocuteursRh(db, c.idRhEnCharge);
+  const rh = { ids: enCharge ? [enCharge.id] : [], noms: enCharge?.nom ?? "Service RH" };
   if (c.statut === "attente_manager") {
     const [p] = await db.select({ m: postes.idManagerPoste }).from(postes).where(eq(postes.id, c.idPoste));
-    if (p?.m) { const [m] = await db.select({ p: collaborateurs.prenom, n: collaborateurs.nom }).from(collaborateurs).where(eq(collaborateurs.idCollaborateur, p.m)); return { ids: await utilisateursDeCollaborateurs(db, [p.m]), noms: m ? `${m.p} ${m.n}` : "Manager du poste" }; }
+    if (p?.m) {
+      const [m] = await db.select({ p: collaborateurs.prenom, n: collaborateurs.nom }).from(collaborateurs).where(eq(collaborateurs.idCollaborateur, p.m));
+      return { ids: (await utilisateursDeCollaborateurs(db, [p.m])).slice(0, 1), noms: m ? `${m.p} ${m.n}` : "Manager de la position" };
+    }
+    return rh;
   }
-  if (["attente_rh", "attente_rrh", "attente_manager", "signe"].includes(c.statut)) return { ids: rh.map((y) => y.id), noms: c.statut === "attente_rrh" ? `RRH (${nomsRh})` : nomsRh };
+  if (c.statut === "attente_rrh") return { ids: rrh ? [rrh.id] : [], noms: rrh ? `${rrh.nom} (RRH)` : "RRH" };
+  if (c.statut === "attente_salarie") return { ids: [], noms: c.prenom ? `${c.prenom} ${c.nom}` : "Futur salarié" };
+  if (["creation", "attente_rh", "signe", "profil_cree"].includes(c.statut)) return rh;
   return { ids: [], noms: "" };
 }
 async function prevenirEtape(db: Db, par: string, c: Contrat) {
@@ -406,7 +420,7 @@ export async function inviterRedacteurs(db: Db, a: Acteur, id: number, ids: numb
 }
 
 /** Lien pour le futur salarié (30 jours) ; option : envoi par courriel (simulé) avec un message modifiable. */
-export async function genererLienInfos(db: Db, a: Acteur, id: number, envoyer: boolean, message: string, maintenant = new Date()): Promise<Resultat<{ lien: string }>> {
+export async function genererLienInfos(db: Db, a: Acteur, id: number, envoyer: boolean, message: string, maintenant = new Date(), origine = ""): Promise<Resultat<{ lien: string }>> {
   const l = await lireContrat(db, a, id);
   if (!l?.peutModifier) return { ok: false, erreur: "Lien disponible pendant la création du contrat." };
   const jeton = l.c.jetonInfos && l.c.jetonInfosExpire && l.c.jetonInfosExpire > maintenant ? l.c.jetonInfos : randomBytes(24).toString("hex");
@@ -415,10 +429,35 @@ export async function genererLienInfos(db: Db, a: Acteur, id: number, envoyer: b
   if (envoyer) {
     const nom = await nomActeur(db, a);
     const [c] = await db.select({ courriels: contratsEmbauche.courriels }).from(contratsEmbauche).where(eq(contratsEmbauche.id, id));
-    await db.update(contratsEmbauche).set({ courriels: [...c.courriels, { a: l.c.emailPerso, objet: "Votre arrivée : informations à compléter", corps: `${message.trim().slice(0, 3000)}\n\nLien personnel (valable ${LIEN_INFOS_JOURS} jours) : ${lien}`, le: maintenant.toISOString(), par: nom }] }).where(eq(contratsEmbauche.id, id));
+    const complet = `${origine}${lien}`, m = message.trim().slice(0, 3000);
+    const corps = m.includes("{lien}") ? m.replaceAll("{lien}", complet) : `${m}\n\nVotre lien personnel (valable ${LIEN_INFOS_JOURS} jours) : ${complet}`;
+    await db.update(contratsEmbauche).set({ courriels: [...c.courriels, { a: l.c.emailPerso, objet: "Votre arrivée : informations à compléter", corps, le: maintenant.toISOString(), par: nom }] }).where(eq(contratsEmbauche.id, id));
     await journal(db, a, "contrat_lien_infos_envoye", String(id), { destinataire: "e-mail personnel (simulation)" });
   }
   return { ok: true, lien };
+}
+/** Lot 66 : rédaction directe du contrat à l'étape « Création » ; seuls les passages différents du texte généré sont conservés. */
+export async function redigerContrat(db: Db, a: Acteur, id: number, saisie: { preambule: string; articles: Record<string, string>; clauses: string }): Promise<Resultat<{ n: number }>> {
+  const l = await lireContrat(db, a, id);
+  if (!l?.peutModifier) return { ok: false, erreur: "Le contrat n'est rédigeable qu'à l'étape « Création du contrat », par la RH ou les rédacteurs invités." };
+  const g = articlesGeneres(l.c, l.p, await getEntreprise(db));
+  const net = (t: string) => t.replace(/\r/g, "").trim().slice(0, 4000);
+  const articles: Record<string, string> = {};
+  for (const x of g.articles) { const t = net(saisie.articles[x.titre] ?? ""); if (t && t !== x.texte) articles[x.titre] = t; }
+  const preambule = net(saisie.preambule), clauses = net(saisie.clauses);
+  if (g.articles.some((x) => !net(saisie.articles[x.titre] ?? ""))) return { ok: false, erreur: "Un article ne peut pas être vide (utilisez « Rétablir le texte automatique » pour revenir au modèle)." };
+  const t: TexteModifie = { ...(preambule && preambule !== g.preambule ? { preambule } : {}), ...(Object.keys(articles).length ? { articles } : {}), ...(clauses ? { clauses } : {}) };
+  const n = Object.keys(articles).length + (t.preambule ? 1 : 0) + (clauses ? 1 : 0);
+  await db.update(contratsEmbauche).set({ texteModifie: n ? t : null }).where(eq(contratsEmbauche.id, id));
+  await journal(db, a, "contrat_redige", String(id), { passages: n });
+  return { ok: true, n };
+}
+export async function retablirTexteContrat(db: Db, a: Acteur, id: number): Promise<Resultat> {
+  const l = await lireContrat(db, a, id);
+  if (!l?.peutModifier) return { ok: false, erreur: "Contrat non modifiable." };
+  await db.update(contratsEmbauche).set({ texteModifie: null }).where(eq(contratsEmbauche.id, id));
+  await journal(db, a, "contrat_redige", String(id), { passages: 0, retabli: true });
+  return { ok: true };
 }
 export async function contratParJetonInfos(db: Db, jeton: string, maintenant = new Date()) {
   if (!/^[a-f0-9]{48}$/.test(jeton)) return null;
@@ -429,7 +468,7 @@ export async function contratParJetonInfos(db: Db, jeton: string, maintenant = n
 }
 export type Piece = { nature: "identite" | "titre_sejour" | "photo"; nom: string; contenu: Buffer };
 /** Saisie par le futur salarié (sans compte) : contrôles, pièces vérifiées sur leur contenu ; la RH en charge est prévenue. */
-export async function soumettreInfos(db: Db, jeton: string, infos: Record<string, string>, pieces: Piece[], ref: string, maintenant = new Date()): Promise<Resultat> {
+export async function soumettreInfos(db: Db, jeton: string, infos: Record<string, string>, pieces: Piece[], ref: string, maintenant = new Date()): Promise<Resultat<{ contact: { nom: string; email: string } | null }>> {
   const x = await contratParJetonInfos(db, jeton, maintenant);
   if (!x) return { ok: false, erreur: "Lien invalide ou expiré : contactez le service RH." };
   const i = Object.fromEntries(Object.entries(infos).map(([k, v]) => [k, String(v).trim().slice(0, 300)]));
@@ -445,10 +484,13 @@ export async function soumettreInfos(db: Db, jeton: string, infos: Record<string
   }
   if (lignes.length) { await db.delete(contratsPieces).where(and(eq(contratsPieces.idContrat, x.c.id), inArray(contratsPieces.nature, [...new Set(lignes.map((l) => l.nature))]))); await db.insert(contratsPieces).values(lignes); }
   i.nir = i.nir.replace(/\s/g, "").toUpperCase();
-  await db.update(contratsEmbauche).set({ infosSalarie: i, dateNaissance: i.dateNaissance, infosSoumisesLe: maintenant }).where(eq(contratsEmbauche.id, x.c.id));
+  // Les informations mettent le contrat à jour : le préambule (identité) est régénéré même s'il avait été rédigé à la main
+  const texteModifie = x.c.texteModifie ? { ...x.c.texteModifie, preambule: undefined } : null;
+  await db.update(contratsEmbauche).set({ infosSalarie: i, dateNaissance: i.dateNaissance, infosSoumisesLe: maintenant, texteModifie }).where(eq(contratsEmbauche.id, x.c.id));
   await journal(db, null, "contrat_infos_salarie", String(x.c.id), { pieces: lignes.length });
   await prevenir(db, `${x.c.prenom} ${x.c.nom}`, x.c.id, x.c.idRhEnCharge ? [x.c.idRhEnCharge] : await utilisateursRH(db), `Informations reçues : ${x.c.prenom} ${x.c.nom}`, "Le futur salarié a complété ses informations personnelles. Vous pouvez finaliser le contrat.");
-  return { ok: true };
+  const { enCharge } = await interlocuteursRh(db, x.c.idRhEnCharge);
+  return { ok: true, contact: enCharge ? { nom: enCharge.nom, email: enCharge.email } : null };
 }
 
 /** Fin de la création : le contrat part en validation RH (il n'est plus modifiable, sauf rejet). */

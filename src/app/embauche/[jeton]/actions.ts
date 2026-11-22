@@ -13,5 +13,7 @@ export async function infosAction(_: { ok?: string; erreur?: string }, f: FormDa
     if (x && typeof x === "object" && x.size > 0) pieces.push({ nature, nom: x.name, contenu: Buffer.from(await x.arrayBuffer()) });
   }
   const r = await soumettreInfos(db, String(f.get("jeton") ?? ""), infos, pieces, (await getDateReference(db)).date);
-  return r.ok ? { ok: "Merci : vos informations ont été transmises au service RH. Vous pouvez les corriger avec ce même lien tant que le contrat est en préparation." } : { erreur: r.erreur };
+  if (!r.ok) return { erreur: r.erreur };
+  const contact = r.contact ? `${r.contact.nom} (${r.contact.email})` : "le service RH";
+  return { ok: `Merci pour ces informations ! Vous recevrez votre contrat prochainement, pour toutes questions n'hésitez pas à contacter ${contact}.` };
 }

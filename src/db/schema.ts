@@ -935,6 +935,8 @@ export const contratsEmbauche = pgTable("contrats_embauche", {
   infosSalarie: jsonb("infos_salarie").$type<Record<string, string>>(),
   infosSoumisesLe: timestamp("infos_soumises_le", { withTimezone: true }),
   courriels: jsonb("courriels").$type<{ a: string; objet: string; corps: string; le: string; par: string }[]>().notNull().default([]),
+  // Lot 66 : texte du contrat rédigé à la main (préambule et articles modifiés ; les autres restent générés)
+  texteModifie: jsonb("texte_modifie").$type<{ preambule?: string; articles?: Record<string, string>; clauses?: string }>(),
 });
 
 /* ═══════════════ Lot 52 : coffre-fort numérique (service distinct du SIRH) ═══════════════ */

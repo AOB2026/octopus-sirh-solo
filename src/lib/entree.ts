@@ -96,13 +96,23 @@ export function controlerInfos(i: Record<string, string>, ref: string, francais:
   return null;
 }
 
-type C = { prenom: string; nom: string; typeContrat: string; dateDebut: string; dateFin: string | null; dateNaissance: string | null; salaireBrut: string; tauxTemps: string; periodeEssai: string | null; infosSalarie: Record<string, string> | null };
+type C = { prenom: string; nom: string; typeContrat: string; dateDebut: string; dateFin: string | null; dateNaissance: string | null; salaireBrut: string; tauxTemps: string; periodeEssai: string | null; infosSalarie: Record<string, string> | null; texteModifie?: TexteModifie | null };
+export type TexteModifie = { preambule?: string; articles?: Record<string, string>; clauses?: string };
 type P = { code: string; intitule: string; codeService: string; etablissement: string; niveauClassification: string; csp: string; managerNom?: string };
 const fr = (d: string | null | undefined) => (d ? d.split("-").reverse().join("/") : "…");
 const euros = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Texte du contrat (aperçu à l'écran, commentaires surlignés et PDF) : une seule source. */
-export function articlesContrat(c: C, p: P, e: { nom: string; adresse: string }): { titre: string; preambule: string; articles: { titre: string; texte: string }[] } {
+export type TexteContrat = { titre: string; preambule: string; articles: { titre: string; texte: string; modifie?: boolean }[]; preambuleModifie?: boolean };
+/** Texte du contrat : texte généré, puis passages rédigés à la main par la RH ou les rédacteurs (lot 66) et clauses particulières éventuelles. */
+export function articlesContrat(c: C, p: P, e: { nom: string; adresse: string }): TexteContrat {
+  const g = articlesGeneres(c, p, e), m = c.texteModifie ?? {};
+  const articles: TexteContrat["articles"] = g.articles.map((a) => (m.articles?.[a.titre] ? { titre: a.titre, texte: m.articles[a.titre], modifie: true } : a));
+  if (m.clauses?.trim()) articles.push({ titre: `Article ${articles.length + 1} - Clauses particulières`, texte: m.clauses.trim(), modifie: true });
+  return { titre: g.titre, preambule: m.preambule ?? g.preambule, preambuleModifie: !!m.preambule, articles };
+}
+/** Texte généré automatiquement à partir des données du contrat, du poste et du futur salarié. */
+export function articlesGeneres(c: C, p: P, e: { nom: string; adresse: string }): { titre: string; preambule: string; articles: { titre: string; texte: string }[] } {
   const i = c.infosSalarie ?? {};
   const titre = c.typeContrat === "CDI" ? "CONTRAT DE TRAVAIL À DURÉE INDÉTERMINÉE" : c.typeContrat === "Alternance" ? "CONTRAT DE TRAVAIL À DURÉE DÉTERMINÉE (ALTERNANCE)" : c.typeContrat === "Stage" ? "CONVENTION DE STAGE" : "CONTRAT DE TRAVAIL À DURÉE DÉTERMINÉE";
   const identite = [`né(e) le ${fr(i.dateNaissance || c.dateNaissance)}`, i.lieuNaissance && `à ${i.lieuNaissance}`, i.nationalite && `de nationalité ${i.nationalite.toLowerCase()}`,
