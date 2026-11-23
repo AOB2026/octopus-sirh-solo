@@ -14,18 +14,22 @@ export default async function Login() {
   return (
     <div className="page-connexion">
       <section className="connexion-visuel" aria-label="Présentation">
-        <span className="logo" style={{ width: 44, height: 44, fontSize: "1.3rem" }} aria-hidden="true">O</span>
-        <h1>Octopus</h1>
-        <p>Le SIRH qui réunit le temps et les activités, l'administration du personnel, la paie, la formation, le recrutement et les entretiens.</p>
-        <ul>
-          <li>Absences, congés et calendrier d'équipe</li>
-          <li>Dossier salarié, alertes d'échéances et documents</li>
-          <li>Paie simulée, bulletins PDF et masse salariale</li>
-          <li>Formation, recrutement et performance</li>
-        </ul>
+        <h1 className="sr-only">Octopus</h1>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/octopus-connexion.jpg" alt="Octopus" className="connexion-image" width={1738} height={905} />
+        <div className="connexion-texte">
+          <p className="connexion-accroche">Le SIRH qui réunit le temps et les activités, l&apos;administration du personnel, la paie, la formation, le recrutement et les entretiens.</p>
+          <ul>
+            <li>Absences, congés et calendrier d&apos;équipe</li>
+            <li>Dossier salarié, alertes d&apos;échéances et documents</li>
+            <li>Paie simulée, bulletins PDF et masse salariale</li>
+            <li>Formation, recrutement et performance</li>
+          </ul>
+        </div>
       </section>
       <main className="connexion-formulaire">
         <div>
+          <img src="/octopus-logo.png" alt="" width={56} height={56} className="connexion-logo" />
           <h1 style={{ fontSize: "1.5rem" }}>Connexion</h1>
           <p className="sous-titre">Utilisez votre adresse e-mail professionnelle.</p>
           <FormulaireConnexion />

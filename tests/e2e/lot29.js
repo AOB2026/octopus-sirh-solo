@@ -19,7 +19,7 @@ const main = async (p) => (await p.locator('main').innerText()).replace(/\s+/g, 
   await p.goto(BASE + '/gta');
   let t = await main(p);
   check('Tableau de bord GTA : indicateurs et graphiques', /Salariés actifs/.test(t) && /Anomalies bloquantes/.test(t) && /Avancement des validations/.test(t) && (await p.locator('.graphe-barres').count()) >= 4);
-  check('Menu : entrée Temps et activités (GTA)', (await p.getByRole('link', { name: 'Temps et activités (GTA)' }).count()) === 1);
+  check('Menu : entrée Temps et activités (GTA)', (await p.getByRole('link', { name: 'Temps et activités', exact: true }).count()) === 1);
 
   // --- Journée salarié (matricule 1009, veille de la date de référence par défaut)
   await p.goto(BASE + '/gta/journee?c=1009');

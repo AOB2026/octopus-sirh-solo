@@ -707,3 +707,22 @@ Migration 0033. Tests : `tests/entree-lot63.test.ts`, `tests/entree.test.ts` (mi
   - Une couleur distincte par catégorie, identique dans la légende, la grille et l'agenda, avec un liseré à gauche des événements.
   - Les absences sont déclinées : congés payés, RTT, maladie, autres.
 - **Tests** : `tests/reporting-lot67.test.ts`, e2e `tests/e2e/lot52.js` (17 contrôles), lots 45 et 46 adaptés.
+
+## Lot 68 : menu en arbre, interface harmonisée, identité visuelle, organigramme
+
+- **Menu latéral en arbre** : domaine → fonctionnalités → sous-pages, filtré selon le rôle.
+  - Domaines : Portail RH, Administration du personnel, Temps et activités (GTA), Paie, Talents, Services et avantages, Pilotage, Administration.
+  - Chaque domaine se replie (état mémorisé). Les fonctionnalités à sous-pages ont une flèche de dépliage : Entrées, Documents, Absences, Cycles, GTA, Paie (11 sous-pages), Recrutement, Formation, Entretiens, Démarches.
+  - Une branche est ouverte d'office quand on s'y trouve. La sous-page active est mise en évidence et les favoris sont conservés.
+- **Interface harmonisée** :
+  - toutes les pages ont la même largeur (1 400 px maximum, centrée) et les mêmes marges : fini les pages collées à gauche ou centrées selon le module ;
+  - palette bleu électrique reprise du visuel Octopus, ombres douces, coins arrondis, barre du haut en verre dépoli, indicateurs à liseré dégradé, survol des lignes de tableau ;
+  - espacements uniformes entre titres et tableaux.
+- **Identité visuelle** :
+  - le visuel Octopus illustre la page de connexion, avec un fondu en haut et en bas ;
+  - la mascotte, détourée, sert de logo dans le menu et d'icône d'application (PWA : 192 px, 512 px, icône « maskable » et icône Apple). Le manifeste passe aux couleurs nuit (`#03122b`).
+- **Organigramme en cartes**, au format classique :
+  - la direction en haut, ses rattachés directs en colonnes reliées par une barre, puis les équipes empilées et repliables sous chaque responsable ;
+  - chaque carte montre la photo ou les initiales, le nom, la fonction entre parenthèses, le service, et l'e-mail et le téléphone au survol ;
+  - l'organigramme s'ouvre centré sur la direction.
+- **Tests** : e2e `tests/e2e/lot53.js` (10 contrôles), lots 31 et 40 adaptés ; outil de captures `tests/e2e/zz-captures.js` (hors campagne).

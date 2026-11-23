@@ -28,59 +28,73 @@ export const dynamic = "force-dynamic";
 
 const LIBELLE = { RH_ADMIN: "Administrateur RH", MANAGER: "Manager", COLLABORATEUR: "Collaborateur" } as const;
 
-type Entree = { href: string; libelle: string; icone: string; roles?: Role[]; pastille?: boolean; compteur?: "formation" | "recrutement" | "performance" | "demandes"; sous?: { href: string; libelle: string }[] };
-type Groupe = { id: string; titre: string; entrees: Entree[] };
+type Sous = { href: string; libelle: string; roles?: Role[] };
+type Entree = { href: string; libelle: string; icone: string; roles?: Role[]; pastille?: boolean; compteur?: "formation" | "recrutement" | "performance" | "demandes"; sous?: Sous[] };
+type Groupe = { id: string; titre: string; icone: string; entrees: Entree[] };
+const RM: Role[] = ["RH_ADMIN", "MANAGER"], R: Role[] = ["RH_ADMIN"];
 
+/** Menu en arbre (lot 68) : domaines du SIRH → fonctionnalités → sous-pages, filtrés selon le rôle. */
 function menu(role: Role): Groupe[] {
+  const collab = role === "COLLABORATEUR";
   const g: Groupe[] = [
-    { id: "espace", titre: "Mon espace", entrees: [
+    { id: "espace", titre: "Portail RH", icone: "accueil", entrees: [
       { href: "/accueil", libelle: "Accueil", icone: "accueil" },
       { href: "/assistant", libelle: "Octo (assistant RH)", icone: "bulle" },
-      { href: "/collaborateurs", libelle: role === "COLLABORATEUR" ? "Mon dossier" : "Collaborateurs", icone: "personnes" },
+      ...(collab ? [{ href: "/collaborateurs", libelle: "Mon dossier", icone: "personnes" }] : []),
+      { href: "/demandes", libelle: "Démarches RH", icone: "dossier", compteur: "demandes", sous: [{ href: "/demandes", libelle: "Mes démarches" }, { href: "/demandes/declarations", libelle: "Déclarations" }] },
       { href: "/rendez-vous", libelle: "Rendez-vous", icone: "calendrier" },
-      { href: "/absences", libelle: "Absences", icone: "absences", sous: role === "COLLABORATEUR" ? undefined : [{ href: "/absences", libelle: "Mes absences" }, { href: "/equipe", libelle: role === "RH_ADMIN" ? "Absences de l'entreprise" : "Absences de mon équipe" }] },
-      { href: "/cycles", libelle: role === "COLLABORATEUR" ? "Mon cycle horaire" : "Cycles horaires", icone: "calendrier" },
-      { href: role === "COLLABORATEUR" ? "/gta/journee" : "/gta", libelle: role === "COLLABORATEUR" ? "Mes temps" : "Temps et activités (GTA)", icone: "calendrier" },
-      { href: "/demandes", libelle: "Démarches RH", icone: "dossier", compteur: "demandes" },
       { href: "/calendrier", libelle: "Calendrier", icone: "calendrier" },
       { href: "/organigramme", libelle: "Organigramme", icone: "organigramme" },
+      { href: "/actualites", libelle: "Actualités", icone: "cloche" },
     ] },
-    { id: "services", titre: "Services", entrees: [
+    { id: "adp", titre: "Administration du personnel", icone: "dossier", entrees: [
+      { href: "/collaborateurs", libelle: "Collaborateurs", icone: "personnes", roles: RM },
+      { href: "/entree", libelle: "Entrées", icone: "recrutement", roles: RM, sous: role === "RH_ADMIN" ? [{ href: "/entree", libelle: "Codes Emploi" }, { href: "/entree?vue=positions", libelle: "Codes Positions" }, { href: "/entree?vue=pourvoir", libelle: "Positions à pourvoir" }, { href: "/entree?vue=grille", libelle: "Grille Rémunération" }, { href: "/entree?vue=contrats", libelle: "Contrats" }] : undefined },
+      { href: "/sorties", libelle: "Sorties", icone: "sortie", roles: R },
+      { href: "/visites", libelle: "Visites médicales", icone: "visites", roles: R },
+      { href: "/documents", libelle: "Documents", icone: "dossier", roles: R, sous: [{ href: "/documents", libelle: "Centre de documents" }, { href: "/documents/generer", libelle: "Générer des courriers" }, { href: "/documents/modeles", libelle: "Modèles de courriers" }] },
+    ] },
+    { id: "gta", titre: "Temps et activités (GTA)", icone: "horloge", entrees: [
+      { href: "/absences", libelle: "Absences", icone: "absences", sous: collab ? undefined : [{ href: "/absences", libelle: "Mes absences" }, { href: "/equipe", libelle: role === "RH_ADMIN" ? "Absences de l'entreprise" : "Absences de mon équipe" }] },
+      { href: "/cycles", libelle: collab ? "Mon cycle horaire" : "Cycles horaires", icone: "horloge", sous: role === "RH_ADMIN" ? [{ href: "/cycles", libelle: "Mon cycle" }, { href: "/cycles/definitions", libelle: "Définir les cycles" }, { href: "/cycles/robot", libelle: "Robot et accès" }] : undefined },
+      { href: collab ? "/gta/journee" : "/gta", libelle: collab ? "Mes temps" : "Temps et activités", icone: "calendrier", sous: collab ? [{ href: "/gta/journee", libelle: "Ma journée" }, { href: "/gta/compteurs", libelle: "Mes compteurs" }]
+        : [{ href: "/gta", libelle: "Tableau de bord GTA" }, { href: "/gta/journee", libelle: "Journée salarié" }, { href: "/gta/saisie-masse", libelle: "Saisie en masse" }, { href: "/gta/periodes", libelle: "Anomalies et clôture" }, { href: "/gta/compteurs", libelle: "Compteurs de temps" }] },
+    ] },
+    { id: "paie", titre: "Paie", icone: "paie", entrees: [
+      { href: "/paie", libelle: "Paie", icone: "paie", roles: R, sous: [{ href: "/paie", libelle: "Tableau de bord" }, { href: "/paie/dossiers", libelle: "Dossiers de paie" }, { href: "/paie/anomalies", libelle: "Anomalies" }, { href: "/paie/retenues", libelle: "Retenues sur salaire" },
+        { href: "/paie/simulateur", libelle: "Simulateur brut / net" }, { href: "/paie/masse", libelle: "Masse salariale" }, { href: "/paie/datalab", libelle: "DataLab Paie" }, { href: "/paie/regles", libelle: "Règles de paie" }, { href: "/paie/minima", libelle: "Minima conventionnels" },
+        { href: "/paie/reglementaire", libelle: "Paie complète" }, { href: "/paie/parametres", libelle: "Paramètres" }] },
+    ] },
+    { id: "talents", titre: "Talents", icone: "etoile", entrees: [
+      { href: "/recrutement", libelle: "Recrutement", icone: "recrutement", roles: RM, compteur: "recrutement", sous: [{ href: "/recrutement/offres", libelle: "Offres" }, { href: "/recrutement/entretiens", libelle: "Entretiens de recrutement" }, { href: "/recrutement/statistiques", libelle: "Statistiques" }] },
+      { href: "/competences", libelle: "Compétences", icone: "personnes", roles: RM },
+      { href: "/formation", libelle: "Formation", icone: "formation", compteur: "formation", sous: [{ href: "/formation", libelle: "Catalogue" }, { href: "/formation/inscriptions", libelle: "Inscriptions" }, { href: "/formation/habilitations", libelle: "Habilitations" }, { href: "/formation/bilan", libelle: "Bilan", roles: R }] },
+      { href: "/performance", libelle: "Entretiens", icone: "entretiens", compteur: "performance", sous: [{ href: "/performance", libelle: "Mes entretiens" }, { href: "/performance/objectifs", libelle: "Objectifs" }, { href: "/performance/talents", libelle: "Revue des talents", roles: RM }, { href: "/performance/campagnes", libelle: "Campagnes", roles: R }] },
+    ] },
+    { id: "services", titre: "Services et avantages", icone: "coeur", entrees: [
       { href: "/mobilite", libelle: "Prime mobilité", icone: "velo" },
       { href: "/bien-etre", libelle: "Santé et bien-être", icone: "visites" },
+      { href: "/ce", libelle: "Offres du CSE", icone: "formation" },
       { href: "/coffre-fort", libelle: "Coffre-fort numérique", icone: "comptes" },
       { href: "/reglement-interieur", libelle: "Règlement intérieur", icone: "dossier" },
       { href: "/rgpd", libelle: "Données personnelles (RGPD)", icone: "comptes" },
-      { href: "/actualites", libelle: "Actualités", icone: "cloche" },
-      { href: "/ce", libelle: "Offres du CSE", icone: "formation" },
       { href: "/application", libelle: "Application mobile", icone: "accueil" },
     ] },
-    { id: "pilotage", titre: "Pilotage", entrees: [
-      { href: "/equipe", libelle: role === "RH_ADMIN" ? "Suivi des absences" : "Mon équipe", icone: "equipe", roles: ["MANAGER", "RH_ADMIN"] },
-      { href: "/alertes", libelle: "Alertes", icone: "alertes", roles: ["MANAGER", "RH_ADMIN"], pastille: true },
-      { href: "/pilotage", libelle: "Tableau de bord", icone: "effectifs", roles: ["RH_ADMIN"] },
-      { href: "/effectifs", libelle: "Effectifs", icone: "effectifs", roles: ["RH_ADMIN"] },
-      { href: "/reporting", libelle: "Reporting", icone: "effectifs", roles: ["MANAGER", "RH_ADMIN"] },
-      { href: "/entree", libelle: "Entrées", icone: "recrutement", roles: ["RH_ADMIN", "MANAGER"] },
-      { href: "/sorties", libelle: "Sorties", icone: "sortie", roles: ["RH_ADMIN"] },
-      { href: "/visites", libelle: "Visites médicales", icone: "visites", roles: ["RH_ADMIN"] },
+    { id: "pilotage", titre: "Pilotage", icone: "effectifs", entrees: [
+      { href: "/pilotage", libelle: "Tableau de bord", icone: "effectifs", roles: R },
+      { href: "/effectifs", libelle: "Effectifs", icone: "effectifs", roles: R },
+      { href: "/reporting", libelle: "Reporting", icone: "effectifs", roles: RM },
+      { href: "/alertes", libelle: "Alertes", icone: "alertes", roles: RM, pastille: true },
+      { href: "/equipe", libelle: role === "RH_ADMIN" ? "Suivi des absences" : "Mon équipe", icone: "equipe", roles: RM },
     ] },
-    { id: "talents", titre: "Talents", entrees: [
-      { href: "/competences", libelle: "Compétences", icone: "personnes", roles: ["RH_ADMIN", "MANAGER"] },
-      { href: "/formation", libelle: "Formation", icone: "formation", compteur: "formation" },
-      { href: "/performance", libelle: "Entretiens", icone: "entretiens", compteur: "performance" },
-      { href: "/recrutement", libelle: "Recrutement", icone: "recrutement", roles: ["RH_ADMIN", "MANAGER"], compteur: "recrutement" },
-    ] },
-    { id: "paie", titre: "Paie", entrees: [{ href: "/paie", libelle: "Paie", icone: "paie", roles: ["RH_ADMIN"] }] },
-    { id: "administration", titre: "Administration", entrees: [
-      { href: "/documents", libelle: "Centre de documents", icone: "dossier", roles: ["RH_ADMIN"] },
-      { href: "/import", libelle: "Import CSV", icone: "import", roles: ["RH_ADMIN"] },
-      { href: "/comptes", libelle: "Comptes", icone: "comptes", roles: ["RH_ADMIN"] },
-      { href: "/journal", libelle: "Journal d'activité", icone: "comptes", roles: ["RH_ADMIN"] },
-      { href: "/reglages", libelle: "Réglages", icone: "reglages", roles: ["RH_ADMIN"] },
+    { id: "administration", titre: "Administration", icone: "reglages", entrees: [
+      { href: "/import", libelle: "Import CSV", icone: "import", roles: R },
+      { href: "/comptes", libelle: "Comptes", icone: "comptes", roles: R },
+      { href: "/journal", libelle: "Journal d'activité", icone: "comptes", roles: R },
+      { href: "/reglages", libelle: "Réglages", icone: "reglages", roles: R },
     ] },
   ];
-  return g.map((x) => ({ ...x, entrees: x.entrees.filter((e) => !e.roles || e.roles.includes(role)) })).filter((x) => x.entrees.length > 0);
+  return g.map((x) => ({ ...x, entrees: x.entrees.filter((e) => !e.roles || e.roles.includes(role)).map((e) => ({ ...e, sous: e.sous?.filter((z) => z.href !== e.href && (!z.roles || z.roles.includes(role))) })) })).filter((x) => x.entrees.length > 0);
 }
 
 export default async function MiseEnPageApp({ children }: { children: React.ReactNode }) {
@@ -107,10 +121,10 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
       <a className="lien-evitement" href="#contenu">Aller au contenu</a>
       <input type="checkbox" id="bascule-menu" aria-label="Afficher le menu" />
       <aside className="lateral">
-        <Link href="/accueil" className="lateral-marque"><span className="logo" aria-hidden="true">O</span> Octopus</Link>
+        <Link href="/accueil" className="lateral-marque"><img src="/octopus-logo.png" alt="" className="logo-image" width={36} height={36} /> <span>Octopus<small>SIRH</small></span></Link>
         <MenuLateral favoris={prefs.favoris} replies={prefs.groupesReplies}
           libelles={{ favoris: t(L, "Favoris"), ajouter: t(L, "Ajouter aux favoris"), retirer: t(L, "Retirer des favoris"), replier: t(L, "Replier"), deplier: t(L, "Déplier") }}
-          groupes={menu(s.role).map((g) => ({ id: g.id, titre: t(L, g.titre), entrees: g.entrees.map((e) => ({ href: e.href, libelle: t(L, e.libelle), icone: e.icone, sous: e.sous?.map((x) => ({ href: x.href, libelle: t(L, x.libelle) })),
+          groupes={menu(s.role).map((g) => ({ id: g.id, titre: t(L, g.titre), icone: g.icone, entrees: g.entrees.map((e) => ({ href: e.href, libelle: t(L, e.libelle), icone: e.icone, sous: e.sous?.map((x) => ({ href: x.href, libelle: t(L, x.libelle) })),
             badge: e.pastille ? { n: nbAlertes, label: `${nbAlertes} à traiter`, classe: "pastille" }
               : e.compteur === "performance" ? { n: nbPerformance, label: `${nbPerformance} à traiter`, classe: "compteur-menu" }
               : e.compteur === "recrutement" ? { n: nbRecrutement, label: `${nbRecrutement} nouvelle(s) candidature(s)`, classe: "compteur-menu" }

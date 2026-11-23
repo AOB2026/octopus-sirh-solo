@@ -85,6 +85,7 @@ const ENTRETIEN = BASE + '/performance/entretiens/101'; // j.noel (collaborateur
   // --- Un autre collaborateur ne voit pas cet entretien
   const autre = await connecter(browser, 'c.fontaine@entreprise.fr');
   await autre.page.goto(ENTRETIEN);
+  await autre.page.waitForFunction(() => /404|introuvable|could not be found/i.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {});
   check('Tiers : entretien introuvable', /404|introuvable|could not be found/i.test(await autre.page.innerText('body')));
   check('Tiers : API PDF refusée', (await autre.ctx.request.get(BASE + '/api/performance/entretien/101')).status() === 404);
 

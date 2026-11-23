@@ -44,7 +44,7 @@ const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : '�
   await p.getByRole('button', { name: /Enregistrer mes paramètres|Save my settings/ }).click(); await p.getByText('Paramètres enregistrés.').waitFor();
   await p.goto(BASE + '/accueil');
   check('Photo affichée dans la barre supérieure', (await p.locator('.lien-profil img.avatar-photo').count()) === 1);
-  check('Langue anglaise : menu traduit', /Home/.test(await p.locator('.lateral nav').innerText()) && /my space/i.test(await p.locator('.lateral nav').innerText()));
+  check('Langue anglaise : menu traduit', /Home/.test(await p.locator('.lateral nav').innerText()) && /HR portal/i.test(await p.locator('.lateral nav').innerText()));
   await p.goto(BASE + '/compte'); await p.selectOption('select[name=langue]', 'fr'); await p.getByRole('button', { name: /Enregistrer mes paramètres|Save my settings/ }).click(); await p.getByText('Paramètres enregistrés.').waitFor();
   await browser.close();
   const ok = res.filter(Boolean).length;
