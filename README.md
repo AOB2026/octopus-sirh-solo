@@ -1,6 +1,6 @@
 # Octopus · SIRH pédagogique
 
-SIRH fictif (grande distribution, convention collective IDCC 2216) : GTA, administration du personnel, paie, formation, recrutement, entretiens et performance, pilotage direction, exports, calendrier d'équipe, centre de documents, journal d'activité, démarches RH en libre-service et offboarding.
+SIRH de l'entreprise fictive **Nereis** (grande distribution, convention collective IDCC 2216) : GTA, administration du personnel, paie, formation, recrutement, entretiens et performance, pilotage direction, exports, calendrier d'équipe, centre de documents, journal d'activité, démarches RH en libre-service et offboarding.
 Projet d'apprentissage réalisé seul, en suivant le cahier des charges du Master 2 SIRH. Données fictives uniquement.
 
 ## Pile technique
@@ -789,3 +789,13 @@ Migration 0033. Tests : `tests/entree-lot63.test.ts`, `tests/entree.test.ts` (mi
 - **Organigramme téléchargeable en PDF** (`/api/organigramme`, mêmes filtres que la page) : A3 paysage. Une vue d'ensemble montre la direction et ses rattachés reliés par une barre, puis chaque branche a sa page avec les équipes empilées, au format cartes (initiales colorées, nom, fonction, service).
 - **Prime mobilité, valorisation RSE** : le graphique passe en barres horizontales triées, avec les libellés lisibles en entier (plus de chevauchement sur l'axe des abscisses).
 - **Tests** : `tests/lot71.test.ts`, e2e `tests/e2e/lot55.js` (12 contrôles), lot 42 adapté (charte signée à la main).
+
+## Entreprise Nereis
+
+L'entreprise fictive s'appelle désormais **Nereis** (Octopus reste le nom du logiciel).
+- Nom par défaut de l'entreprise : « Nereis (société fictive) », repris dans l'en-tête de tous les PDF (attestations, bulletins, contrats, charte RGPD, règlement intérieur, organigramme), le bas du menu et le texte des chartes.
+- Sociétés de l'organisation : « Nereis Distribution » et « Nereis Logistique » (organigramme, filtres, reporting, saisie en masse GTA, positions). Les rapports enregistrés avec l'ancien nom (« Octopus Distribution / Logistique ») continuent de filtrer correctement.
+- Au démarrage (production et recette), le nom enregistré dans Réglages est remplacé **une seule fois** s'il vaut encore l'ancien nom par défaut ; un nom saisi par les RH est conservé. L'opération est tracée au journal (« Entreprise renommée (Nereis) »).
+- Inchangés : les adresses de connexion `@entreprise.fr` et les mots de passe ; les documents déjà générés et signés gardent le nom de leur date.
+
+Aucune migration. Test : `tests/nereis.test.ts`.

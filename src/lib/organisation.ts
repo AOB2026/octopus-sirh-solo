@@ -17,9 +17,11 @@ export function etablissement(codeService: string, id: number): Etablissement {
   if (codeService === "VENTES") return id % 2 === 0 ? "Magasin de Montreuil" : "Magasin de Vélizy";
   return "Siège (Paris 8e)";
 }
-export const SOCIETES = ["Octopus Distribution", "Octopus Logistique"] as const;
+export const SOCIETES = ["Nereis Distribution", "Nereis Logistique"] as const;
+/** Anciens noms (avant le renommage en Nereis) : utilisés pour relire les filtres déjà enregistrés. */
+export const societeActuelle = (s: string): string => s.replace(/^Octopus (Distribution|Logistique)$/, "Nereis $1");
 export type Societe = (typeof SOCIETES)[number];
-export const societe = (codeService: string): Societe => (codeService === "LOG" ? "Octopus Logistique" : "Octopus Distribution");
+export const societe = (codeService: string): Societe => (codeService === "LOG" ? "Nereis Logistique" : "Nereis Distribution");
 export function bu(codeService: string): string {
   if (["VENTES", "MKT", "ACHAT"].includes(codeService)) return "Commerce";
   if (codeService === "LOG") return "Supply chain";
@@ -33,7 +35,7 @@ export type FiltreOrga = { service?: string; etablissement?: string; csp?: strin
 export function correspond(c: C & { idManager?: number | null }, f: FiltreOrga): boolean {
   const o = organisationDe(c);
   return (!f.service || c.codeService === f.service) && (!f.etablissement || o.etablissement === f.etablissement) && (!f.csp || o.csp === f.csp)
-    && (!f.societe || o.societe === f.societe) && (!f.manager || c.idManager === f.manager);
+    && (!f.societe || o.societe === societeActuelle(f.societe)) && (!f.manager || c.idManager === f.manager);
 }
 
 /** Ligne professionnelle FICTIVE (standard + poste) : l'organigramme n'affiche jamais le numéro personnel (RGPD). */

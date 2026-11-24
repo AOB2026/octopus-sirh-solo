@@ -109,7 +109,7 @@ const idsAlertes = async (p) => (await p.locator('tbody tr td:nth-child(3) a').e
 
   // --- Réglages entreprise
   await rh.page.goto(BASE + '/reglages');
-  await rh.page.fill('input[name=nom]', 'Octopus Distribution E2E'); await rh.page.getByRole('button', { name: 'Enregistrer' }).last().click(); await rh.page.waitForSelector('.succes >> nth=-1');
+  await rh.page.fill('input[name=nom]', 'Nereis E2E'); await rh.page.getByRole('button', { name: 'Enregistrer' }).last().click(); await rh.page.waitForSelector('.succes >> nth=-1');
   check('Identité de l\'entreprise enregistrée', /enregistrée/.test(await rh.page.locator('.succes').last().innerText()));
 
   // --- Mobile

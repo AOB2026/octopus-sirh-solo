@@ -11,7 +11,7 @@ import { lirePreferences } from "@/lib/preferences";
 import { t } from "@/lib/i18n";
 import { exigerSession, type Role } from "@/lib/session";
 import { getDb } from "@/db";
-import { getDateReference } from "@/lib/parametres";
+import { getDateReference, getEntreprise } from "@/lib/parametres";
 import { frDate } from "@/lib/gta";
 import { alertesPour } from "@/lib/adp-db";
 import { compterNonLues } from "@/lib/notifications-db";
@@ -113,6 +113,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
   const nbPerformance = trait.aConduire.length + trait.aSigner.length;
   const nbDemandes = await compterDemandesATraiter(db, acteurF) + await compterDeclarations(db, acteurF);
   const guichetUrl = await getGuichetUrl(db);
+  const entreprise = await getEntreprise(db);
   const initiales = `${s.prenom[0] ?? ""}${s.nom[0] ?? ""}`.toUpperCase() || "?";
   const prefs = await lirePreferences(db, s.idUtilisateur), L = prefs.langue;
   const volet = await construireVolet(db, acteurF, ref.date);
@@ -132,7 +133,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
               : e.compteur === "formation" ? { n: nbFormation, label: `${nbFormation} à traiter`, classe: "compteur-menu" } : undefined })) }))} />
         <div className="lateral-pied">
           {guichetUrl && <><a href={guichetUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", fontWeight: 600 }}>Guichet RH (demandes) ↗</a><br /><br /></>}
-          Octopus · SIRH pédagogique<br />Convention IDCC 2216 · données fictives
+          {`Octopus · SIRH de ${entreprise.nom}`}<br />Convention IDCC 2216 · données fictives
         </div>
       </aside>
       <label htmlFor="bascule-menu" className="voile-menu" aria-hidden="true" />

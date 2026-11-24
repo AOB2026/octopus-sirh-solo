@@ -13,7 +13,7 @@ type Serie = { libelles: string[]; valeurs: number[]; nom: string };
 
 function base(titre: string) {
   const p = new PptxGenJS();
-  p.layout = "LAYOUT_WIDE"; p.author = "Octopus SIRH"; p.company = "Octopus Distribution"; p.title = titre;
+  p.layout = "LAYOUT_WIDE"; p.author = "Octopus SIRH"; p.company = "Nereis"; p.title = titre;
   p.defineSlideMaster({ title: "OCTO", background: { color: "FFFFFF" }, objects: [
     { rect: { x: 0, y: 0, w: 13.33, h: 0.12, fill: { color: BLEU } } },
     { text: { text: "Octopus SIRH · données fictives de démonstration", options: { x: 0.5, y: 7.05, w: 8, h: 0.3, fontSize: 9, color: GRIS, fontFace: "Calibri" } } },

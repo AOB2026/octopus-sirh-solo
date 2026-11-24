@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { parametres } from "@/db/schema";
+import { journalAudit, parametres } from "@/db/schema";
 import { aujourdhuiParis } from "./gta";
 import { lireDate } from "./import-csv";
 
@@ -25,7 +25,7 @@ export async function setDateReference(db: Db, iso: string | null): Promise<void
 
 export type Entreprise = { nom: string; adresse: string; signataire: string; fonctionSignataire: string };
 const DEF_ENTREPRISE: Entreprise = {
-  nom: "Octopus Distribution (société fictive)", adresse: "1 rue de l'Exemple, 75000 Paris",
+  nom: "Nereis (société fictive)", adresse: "1 rue de l'Exemple, 75000 Paris",
   signataire: "La Direction des Ressources Humaines", fonctionSignataire: "Direction des Ressources Humaines",
 };
 const CLES_ENTREPRISE: Record<keyof Entreprise, string> = {
@@ -46,4 +46,19 @@ export async function setEntreprise(db: Db, e: Entreprise): Promise<void> {
     await db.insert(parametres).values({ cle: CLES_ENTREPRISE[k], valeur: v, description: "Identité de l'entreprise (en-tête des documents PDF)" })
       .onConflictDoUpdate({ target: parametres.cle, set: { valeur: v } });
   }
+}
+
+/**
+ * Renommage de l'entreprise fictive en « Nereis » (une seule fois, tracé au journal).
+ * Ne touche qu'au nom resté à l'ancienne valeur par défaut : un nom saisi par les RH est conservé.
+ */
+export async function renommerEntrepriseNereis(db: Db): Promise<boolean> {
+  const [deja] = await db.select({ id: journalAudit.id }).from(journalAudit).where(eq(journalAudit.action, "entreprise_renommee")).limit(1);
+  if (deja) return false;
+  const [p] = await db.select().from(parametres).where(eq(parametres.cle, CLES_ENTREPRISE.nom));
+  const ancien = p?.valeur ?? null;
+  const aRenommer = ancien !== null && /^Octopus Distribution/i.test(ancien);
+  if (aRenommer) await db.update(parametres).set({ valeur: DEF_ENTREPRISE.nom }).where(eq(parametres.cle, CLES_ENTREPRISE.nom));
+  await db.insert(journalAudit).values({ idUtilisateur: null, action: "entreprise_renommee", objet: "parametres:entreprise_nom", detail: { ancien, nouveau: aRenommer ? DEF_ENTREPRISE.nom : ancien ?? DEF_ENTREPRISE.nom } });
+  return aRenommer;
 }

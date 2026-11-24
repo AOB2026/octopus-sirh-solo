@@ -5,7 +5,7 @@ import {
   infosPersonnelles, journalAudit, mobiliteChoix, potentiels, rapports, utilisateurs, visitesMedicales,
 } from "@/db/schema";
 import type { Acteur } from "./gta-db";
-import { organisationDe } from "./organisation";
+import { organisationDe, societeActuelle } from "./organisation";
 import { MODES } from "./mobilite";
 import { notifier } from "./notifications-db";
 import { genererXlsx, type ColonneExport } from "./xlsx";
@@ -33,7 +33,7 @@ export async function executer(db: Db, a: Acteur, d: Definition, p: Parametres):
   const pop = base.filter((c) => {
     const o = organisationDe(c);
     return dansPopulation({ id: c.idCollaborateur, embauche: c.dateEmbauche, sortie: c.dateSortie }, d.population, p)
-      && (!f.service || c.codeService === f.service) && (!f.societe || o.societe === f.societe) && (!f.etablissement || o.etablissement === f.etablissement)
+      && (!f.service || c.codeService === f.service) && (!f.societe || o.societe === societeActuelle(f.societe)) && (!f.etablissement || o.etablissement === f.etablissement)
       && (!f.csp || o.csp === f.csp) && (!f.manager || String(c.idManager) === f.manager) && (!f.type_contrat || c.typeContrat === f.type_contrat)
       && (!recherche || `${c.prenom} ${c.nom} ${c.idCollaborateur} ${c.intitulePoste}`.toLowerCase().includes(recherche))
       && (!personnes || personnes.has(c.idCollaborateur));

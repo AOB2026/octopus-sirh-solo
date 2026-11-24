@@ -119,11 +119,11 @@ test("documents PDF générés : archivés, vrais PDF, règles par type de contr
 
 test("paramètres entreprise : valeurs par défaut puis personnalisées", async () => {
   const db = await base();
-  assert.match((await getEntreprise(db)).nom, /Octopus/);
+  assert.match((await getEntreprise(db)).nom, /Nereis/);
   await setEntreprise(db, { nom: "Maison Test", adresse: "2 rue B", signataire: "Mme X", fonctionSignataire: "DRH" });
   assert.equal((await getEntreprise(db)).nom, "Maison Test");
   await setEntreprise(db, { nom: " ", adresse: "2 rue B", signataire: "Mme X", fonctionSignataire: "DRH" });
-  assert.match((await getEntreprise(db)).nom, /Octopus/, "un nom vide revient au défaut");
+  assert.match((await getEntreprise(db)).nom, /Nereis/, "un nom vide revient au défaut");
 });
 
 test("PDF : caractères français courants (œ, accents, apostrophes courbes) sans erreur", async () => {

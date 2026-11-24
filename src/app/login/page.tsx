@@ -31,7 +31,7 @@ export default async function Login() {
         <div>
           <img src="/octopus-logo.png" alt="" width={56} height={56} className="connexion-logo" />
           <h1 style={{ fontSize: "1.5rem" }}>Connexion</h1>
-          <p className="sous-titre">Utilisez votre adresse e-mail professionnelle.</p>
+          <p className="sous-titre">Espace RH des salariés de Nereis : utilisez votre adresse e-mail professionnelle.</p>
           <FormulaireConnexion />
           {(await raccourcisActifs()) && <RaccourcisDemo />}
           <details className="qr-login"><summary>Installer l&apos;application sur mon téléphone</summary>

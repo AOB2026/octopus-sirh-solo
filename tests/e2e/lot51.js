@@ -33,7 +33,7 @@ async function connexion(browser, profil) {
   // Codes positions
   await r.goto(BASE + '/entree?vue=positions');
   const total = await r.locator('tbody tr').count();
-  await r.selectOption('select[name=societe]', 'Octopus Logistique'); await r.getByRole('button', { name: 'Filtrer' }).click(); await r.waitForURL(/societe=/);
+  await r.selectOption('select[name=societe]', 'Nereis Logistique'); await r.getByRole('button', { name: 'Filtrer' }).click(); await r.waitForURL(/societe=/);
   const log = await r.locator('tbody tr').count();
   check('Codes Positions : filtre par entreprise', log > 0 && log < total, `${log}/${total}`);
   const premierEmploi = await r.locator('tbody tr').first().locator('td:nth-child(2)').innerText();

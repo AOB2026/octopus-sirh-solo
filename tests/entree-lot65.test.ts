@@ -56,7 +56,7 @@ test("codes emploi et positions : rattachement, création, ajout de position, mo
   // Codes positions : uniques et filtrables
   const tous = await listerPositions(db); assert.equal(new Set(tous.map((x) => x.p.code)).size, tous.length);
   assert.equal((await listerPositions(db, { emploi: e.code })).length, 2);
-  assert.ok((await listerPositions(db, { societe: "Octopus Logistique" })).every((x) => x.p.codeService === "LOG"));
+  assert.ok((await listerPositions(db, { societe: "Nereis Logistique" })).every((x) => x.p.codeService === "LOG"));
   assert.ok((await listerPositions(db, { manager: "1002" })).every((x) => x.p.idManagerPoste === 1002));
   assert.equal((await feuillePositions(db, { emploi: e.code })).lignes.length, 2);
   assert.equal((await feuilleEmplois(db)).lignes.length, l.length + 2);

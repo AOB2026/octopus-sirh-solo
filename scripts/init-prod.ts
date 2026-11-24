@@ -5,7 +5,7 @@ import { count } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { collaborateurs, demandesAbsence } from "../src/db/schema";
-import { getDateReference } from "../src/lib/parametres";
+import { getDateReference, renommerEntrepriseNereis } from "../src/lib/parametres";
 import { assurerModelesDefaut } from "../src/lib/courriers-db";
 import { assurerAffectationsInitiales, assurerCyclesDefaut } from "../src/lib/cycles-db";
 import { assurerReglesDefaut, assurerReglesGta } from "../src/lib/regles-paie-db";
@@ -53,6 +53,7 @@ async function main() {
   { const n = await assurerActualitesDemo(db as never, (await getDateReference(db as never)).date); if (n) console.log(`Actualités : ${n} actualités fictives de démonstration.`); }
   { const e = await assurerEcheancesDemo(db as never, (await getDateReference(db as never)).date, true); if (e.actualites + e.sessions) console.log(`Échéances de démonstration : ${e.actualites} événement(s) et ${e.sessions} session(s) ajoutés.`); }
   { const n = await assurerPostesDepuisCollaborateurs(db as never); if (n) console.log(`Postes : ${n} postes créés à partir des collaborateurs (dont 3 ouverts, fictifs).`); }
+  if (await renommerEntrepriseNereis(db as never)) console.log("Entreprise renommée en Nereis.");
   if (process.env.DEMO_DATA !== "false" && (await appliquerMotsDePasseDemo(db))) console.log("Mots de passe de démonstration réinitialisés par profil.");
   await pool.end();
 }

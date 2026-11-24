@@ -5,7 +5,7 @@ import { estRecette } from "@/lib/environnement";
 
 export const metadata: Metadata = {
   title: process.env.ENVIRONNEMENT === "recette" ? "[RECETTE] Octopus · SIRH" : "Octopus · SIRH",
-  description: "SIRH pédagogique : GTA, Administration du personnel et Paie",
+  description: "SIRH de Nereis : GTA, Administration du personnel et Paie",
   applicationName: "Octopus",
   appleWebApp: { capable: true, title: "Octopus", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
