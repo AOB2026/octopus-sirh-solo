@@ -1,7 +1,7 @@
 # Octopus · SIRH pédagogique
 
 SIRH de l'entreprise fictive **Nereis** (grande distribution, convention collective IDCC 2216) : GTA, administration du personnel, paie, formation, recrutement, entretiens et performance, pilotage direction, exports, calendrier d'équipe, centre de documents, journal d'activité, démarches RH en libre-service et offboarding.
-Projet d'apprentissage réalisé seul, en suivant le cahier des charges du Master 2 SIRH. Données fictives uniquement.
+Projet de groupe du Master 2 SIRH (Université Paris 1) : David Rousseau, Amadou Oury Bah, Hamed Bellouch, Ousman Noamane, Louise Davasse. Réalisé en suivant le cahier des charges. Données fictives uniquement.
 
 ## Pile technique
 Next.js (TypeScript) · PostgreSQL · Drizzle ORM · hébergement cible : Render (service web + PostgreSQL) ; alternative Vercel + Neon.
