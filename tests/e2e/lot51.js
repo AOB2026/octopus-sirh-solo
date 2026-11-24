@@ -57,6 +57,15 @@ async function connexion(browser, profil) {
   await dlg.getByRole('button', { name: 'Fermer' }).click();
   await r.goto(BASE + '/entree?vue=pourvoir');
   check('Positions à pourvoir : +1 (position libérée)', (await r.locator('tbody tr').count()) === avant + 1);
+  const codesPos = await r.locator('tbody tr td:first-child').allInnerTexts();
+  check('Codes position distincts des codes emploi (POS-00000)', codesPos.length > 0 && codesPos.every((c) => /^POS-\d{5}$/.test(c.trim())), codesPos.slice(0, 3).join(', '));
+  const cible = msg.match(/ancienne position (POS-\d{5})/)[1];
+  await r.getByRole('button', { name: `Supprimer la position ${cible}` }).click();
+  await r.waitForFunction((c) => ![...document.querySelectorAll('tbody tr td:first-child')].some((td) => td.textContent.trim() === c), cible);
+  check('Corbeille : position à pourvoir supprimée', (await r.locator('tbody tr').count()) === avant);
+  await r.goto(BASE + '/entree?vue=grille');
+  check('Grille : description courte', (await r.locator('main p.sous-titre').innerText()).trim() === 'Grille interne de rémunération (salaire annuel brut, base temps plein)');
+  check('Référentiel appliqué : EMP-DIR-001 = PDG, code 10', /EMP-DIR-001\s*PDG/.test(await r.locator('#grille-10').innerText()));
   // Collaborateur : pas d'accès à l'export
   const c = await connexion(browser, 'Salarié');
   check('Export réservé à la RH', (await c.request.get(BASE + '/api/entree/positions')).status() === 403);

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { exigerSession } from "@/lib/session";
 import { getDateReference } from "@/lib/parametres";
-import { redigerContrat, retablirTexteContrat, changerStatutPoste, commenterContrat, creerContrat, creerEmploi, creerPosition, creerPoste, majFicheEmploi, creerProfil, deciderContrat, dupliquerPoste, envoyerEnValidation, genererLienInfos, inviterRedacteurs, majFichePoste, modifierContrat, resoudreCommentaire } from "@/lib/entree-db";
+import { supprimerPosition, redigerContrat, retablirTexteContrat, changerStatutPoste, commenterContrat, creerContrat, creerEmploi, creerPosition, creerPoste, majFicheEmploi, creerProfil, deciderContrat, dupliquerPoste, envoyerEnValidation, genererLienInfos, inviterRedacteurs, majFichePoste, modifierContrat, resoudreCommentaire } from "@/lib/entree-db";
 import type { SaisieContrat } from "@/lib/entree";
 import type { Etat } from "../gta-actions";
 
@@ -15,7 +15,8 @@ const txt = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 /** Les salaires se saisissent en annuel brut ; ils sont conservés en mensuel (12 mois) comme dans le dossier salarié. */
 const annuelVersMensuel = (v: string) => { const n = Number(v.replace(/\s/g, "").replace(",", ".")); return n > 0 ? Math.round((n / 12) * 100) / 100 : null; };
 const saisie = (f: FormData): SaisieContrat => ({ prenom: txt(f, "prenom"), nom: txt(f, "nom"), emailPerso: txt(f, "emailPerso"), dateNaissance: txt(f, "dateNaissance") || null, typeContrat: txt(f, "typeContrat"), dateDebut: txt(f, "dateDebut"),
-  dateFin: txt(f, "dateFin") || null, salaireBrut: annuelVersMensuel(txt(f, "salaireAnnuel")) ?? 0, tauxTemps: Number(txt(f, "tauxTemps") || "100") / 100 });
+  // Un CDI n'a jamais de date de fin, quel que soit ce que le navigateur envoie
+  dateFin: txt(f, "typeContrat") === "CDI" ? null : txt(f, "dateFin") || null, salaireBrut: annuelVersMensuel(txt(f, "salaireAnnuel")) ?? 0, tauxTemps: Number(txt(f, "tauxTemps") || "100") / 100 });
 
 export async function creerPosteAction(_: Etat, f: FormData): Promise<Etat> {
   const s = await exigerSession(), db = await getDb();
@@ -134,4 +135,10 @@ export async function ficheAction(_: Etat, f: FormData): Promise<Etat> {
   const r = await majFichePoste(await getDb(), acteur(s), id, txt(f, "fiche"));
   if (!r.ok) return { erreur: r.erreur };
   revalidatePath(`/entree/postes/${id}`); return { ok: "Fiche de poste enregistrée." };
+}
+
+export async function supprimerPositionAction(f: FormData) {
+  const s = await exigerSession(), db = await getDb();
+  await supprimerPosition(db, acteur(s), Number(f.get("id")));
+  revalidatePath("/entree");
 }

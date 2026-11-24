@@ -17,9 +17,11 @@ export const dynamic = "force-dynamic";
 const fr = (d: string | null) => (d ? d.split("-").reverse().join("/") : "—");
 const h = (iso: string) => new Date(iso).toLocaleString("fr-FR", { timeZone: "Europe/Paris" });
 
-export default async function Contrat({ params }: { params: Promise<{ id: string }> }) {
+const ONGLETS = [["infos", "Compléter les informations"], ["salarie", "Récupérer les informations du salarié"], ["rediger", "Rédiger le contrat"], ["apercu", "Prévisualiser le contrat"]] as const;
+
+export default async function Contrat({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ onglet?: string }> }) {
   const s = await exigerRole("RH_ADMIN", "MANAGER"), db = await getDb();
-  const id = Number((await params).id);
+  const id = Number((await params).id), sp = await searchParams;
   if (!Number.isInteger(id)) notFound();
   const a = { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role };
   const l = await lireContrat(db, a, id);
@@ -38,6 +40,8 @@ export default async function Contrat({ params }: { params: Promise<{ id: string
     .where(and(eq(utilisateurs.actif, true)))).filter((u) => u.role === "RH_ADMIN" && u.id !== s.idUtilisateur && !c.redacteurs.includes(u.id)) : [];
   const managerUser = rh && c.statut === "creation" && p.idManagerPoste ? (await db.select({ id: utilisateurs.id }).from(utilisateurs).where(eq(utilisateurs.idCollaborateur, p.idManagerPoste)))[0] : undefined;
   const i = c.infosSalarie ?? {};
+  const onglet = ONGLETS.some(([k]) => k === sp.onglet) ? sp.onglet! : "infos";
+  const valeur = (k: string) => k === "nir" ? nirMasque(i.nir ?? "") : k === "dateNaissance" ? fr(i[k] ?? null) : (i[k] || (k === "urgenceNom" ? i.contactUrgence : "") || "—");
   const messageDefaut = `Bonjour ${c.prenom},\n\nNous sommes ravis de vous accueillir prochainement au poste de ${p.intitule}. Pour préparer votre contrat de travail et votre dossier, merci de compléter vos informations personnelles et de joindre les pièces demandées via votre lien personnel (valable 30 jours) :\n\n{lien}\n\nÀ très bientôt,\n${noms.get("creation") ?? "Le service RH"}`;
   return (
     <main className="page-large">
@@ -53,69 +57,84 @@ export default async function Contrat({ params }: { params: Promise<{ id: string
       {c.etapes.at(-1)?.decision.startsWith("rejeté") && c.statut === "creation" && <p className="erreur" role="status">Rejeté par {c.etapes.at(-1)!.nom} : {c.etapes.at(-1)!.motif}. Corrigez le contrat puis renvoyez-le en validation.</p>}
 
       <dl className="carte fiche">
-        <div className="champ"><dt>Contrat</dt><dd>{c.typeContrat} du {fr(c.dateDebut)}{c.dateFin ? ` au ${fr(c.dateFin)}` : ""}</dd></div>
+        <div className="champ"><dt>Contrat</dt><dd>{c.typeContrat} du {fr(c.dateDebut)}{c.dateFin && c.typeContrat !== "CDI" ? ` au ${fr(c.dateFin)}` : ""}</dd></div>
         <div className="champ"><dt>Classification</dt><dd>{p.niveauClassification} ({p.csp})</dd></div>
         <div className="champ"><dt>Service · localisation</dt><dd>{p.codeService} · {p.etablissement}</dd></div>
         <div className="champ"><dt>Manager</dt><dd>{p.managerNom ?? "—"}</dd></div>
-        <div className="champ"><dt>Salaire</dt><dd>{(Number(c.salaireBrut) * 12).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} € annuel brut · {Math.round(Number(c.tauxTemps) * 100)} %</dd></div>
+        <div className="champ"><dt>Salaire</dt><dd>{Number(c.salaireBrut) > 0 ? `${(Number(c.salaireBrut) * 12).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} € annuel brut` : "à compléter"} · {Math.round(Number(c.tauxTemps) * 100)} %</dd></div>
         <div className="champ"><dt>Période d&apos;essai</dt><dd>{c.periodeEssai ?? "—"}</dd></div>
         <div className="champ"><dt>E-mail personnel</dt><dd>{c.emailPerso}</dd></div>
         <div className="champ"><dt>Date de naissance</dt><dd>{fr(c.dateNaissance)}</dd></div>
       </dl>
 
       {c.statut === "creation" && l.peutModifier && (
-        <section aria-labelledby="t-creation">
-          <h2 id="t-creation">Création du contrat</h2>
-          <p className="info">Complétez les informations manquantes, prévisualisez le contrat, invitez d&apos;autres RH ou le manager à la rédaction et envoyez au futur salarié le lien pour ses informations personnelles. Une fois envoyé en validation, le contrat n&apos;est plus modifiable (sauf rejet).</p>
-          <FormulaireContrat postes={[{ id: p.id, code: p.code, intitule: p.intitule, typeContrat: p.typeContrat, salaire: p.salaireReference ? Number(p.salaireReference) : null, csp: p.csp, classification: p.niveauClassification, service: p.codeService, etablissement: p.etablissement, manager: p.managerNom ?? null }]}
-            initial={p.id} existant={{ id: c.id, prenom: c.prenom, nom: c.nom, emailPerso: c.emailPerso, dateNaissance: c.dateNaissance, typeContrat: c.typeContrat, dateDebut: c.dateDebut, dateFin: c.dateFin, salaireBrut: c.salaireBrut, tauxTemps: c.tauxTemps }} />
-          <FormulaireAction action={redigerAction} bouton="Enregistrer le texte du contrat" className="carte formulaire pleine-largeur redaction-contrat">
-            <input type="hidden" name="id" value={c.id} />
-            <h3>Rédiger le contrat</h3>
-            <p className="discret">Modifiez directement le texte du contrat. Les passages modifiés à la main ne suivent plus les changements des informations ci-dessus ; le préambule est régénéré quand le futur salarié transmet ses informations.</p>
-            <label>Préambule{texte.preambuleModifie && <span className="badge-modifie">rédigé à la main</span>}<textarea name="preambule" rows={4} maxLength={4000} defaultValue={texte.preambule} /></label>
-            {genere.articles.map((a) => { const t = texte.articles.find((x) => x.titre === a.titre); return (
-              <label key={a.titre}><span className="titre-article">{a.titre}</span>{t?.modifie && <span className="badge-modifie">rédigé à la main</span>}<textarea name={`article:${a.titre}`} rows={3} maxLength={4000} defaultValue={t?.texte ?? a.texte} /></label>); })}
-            <label><span className="titre-article">Clauses particulières (facultatif)</span><textarea name="clauses" rows={3} maxLength={4000} defaultValue={c.texteModifie?.clauses ?? ""} placeholder="Ex. : clause de mobilité, véhicule de fonction, télétravail…" /></label>
-          </FormulaireAction>
-          {c.texteModifie && <form action={retablirAction} className="en-ligne"><input type="hidden" name="id" value={c.id} /><button type="submit" className="bouton-lien">Rétablir le texte automatique</button></form>}
-          {rh && <div className="deux-colonnes">
-            <FormulaireAction action={inviterAction} bouton="Inviter à la rédaction" className="carte formulaire">
-              <input type="hidden" name="id" value={c.id} />
-              <h3>Co-rédaction</h3>
-              <p className="discret">Rédacteurs : {c.redacteurs.length ? `${c.redacteurs.length} invité(s)` : "aucun"}. Ils reçoivent une alerte et un courriel, et peuvent modifier et commenter le contrat.</p>
-              <div className="liste-cases">
-                {managerUser && !c.redacteurs.includes(managerUser.id) && <label className="case"><input type="checkbox" name="redacteurs" value={managerUser.id} /> {p.managerNom} (manager de la position)</label>}
-                {invitables.map((u) => <label key={u.id} className="case"><input type="checkbox" name="redacteurs" value={u.id} /> {u.n ? `${u.p} ${u.n}` : "Administrateur RH"} (RH)</label>)}
-              </div>
-            </FormulaireAction>
-            <FormulaireAction action={lienInfosAction} afficherBouton={false} className="carte formulaire">
+        <section aria-labelledby="t-creation" className="creation-contrat">
+          <h2 id="t-creation">1. Création du contrat</h2>
+          <nav className="onglets onglets-etape" aria-label="Création du contrat">
+            {ONGLETS.map(([k, t], n) => <Link key={k} href={`/entree/contrats/${c.id}?onglet=${k}`} aria-current={onglet === k ? "page" : undefined}><span className="pastille-etape">{n + 1}</span>{t}{k === "salarie" && c.infosSoumisesLe ? " ✓" : ""}</Link>)}
+          </nav>
+          {onglet === "infos" && <>
+            <p className="info">Complétez les informations du contrat. La date de naissance et l&apos;identité complète sont transmises par le futur salarié (onglet suivant). Une fois envoyé en validation, le contrat n&apos;est plus modifiable (sauf rejet).</p>
+            <FormulaireContrat postes={[{ id: p.id, code: p.code, intitule: p.intitule, typeContrat: p.typeContrat, salaire: p.salaireReference ? Number(p.salaireReference) : null, csp: p.csp, classification: p.niveauClassification, service: p.codeService, etablissement: p.etablissement, manager: p.managerNom ?? null }]}
+              initial={p.id} existant={{ id: c.id, prenom: c.prenom, nom: c.nom, emailPerso: c.emailPerso, dateNaissance: c.dateNaissance, typeContrat: c.typeContrat, dateDebut: c.dateDebut, dateFin: c.typeContrat === "CDI" ? null : c.dateFin, salaireBrut: c.salaireBrut, tauxTemps: c.tauxTemps }} />
+          </>}
+          {onglet === "salarie" && (rh ? (
+            <FormulaireAction action={lienInfosAction} afficherBouton={false} className="carte formulaire pleine-largeur">
               <input type="hidden" name="id" value={c.id} />
               <h3>Informations du futur salarié</h3>
-              <p className="discret">Lien personnel (30 jours) : nationalité et pièce d&apos;identité ou titre de séjour, date et lieu de naissance, numéro de sécurité sociale, photo, téléphone, adresse, contact d&apos;urgence, situation familiale.</p>
-              {c.jetonInfos && <><CopierLien chemin={`/embauche/${c.jetonInfos}`} /><p className="discret">Ouvrir : <Link href={`/embauche/${c.jetonInfos}`} className="lien-infos">/embauche/{c.jetonInfos.slice(0, 10)}…</Link></p></>}
+              <p className="discret">Lien personnel (30 jours) : nationalité et pièce d&apos;identité ou titre de séjour, date et lieu de naissance, numéro de sécurité sociale, photo, téléphone, adresse, contact d&apos;urgence, situation familiale. Dès qu&apos;il clique sur « Transmettre », ses informations s&apos;affichent ici et le contrat est mis à jour.</p>
+              {c.jetonInfos && <><CopierLien chemin={`/embauche/${c.jetonInfos}`} /><p className="discret">Ouvrir : <Link href={`/embauche/${c.jetonInfos}`} className="lien-infos" target="_blank">/embauche/{c.jetonInfos.slice(0, 10)}…</Link></p></>}
               <label>{"Message du courriel (modifiable ; {lien} est remplacé par le lien personnel)"}<textarea name="message" rows={8} defaultValue={messageDefaut} maxLength={3000} /></label>
               <p className="boutons"><button type="submit" name="envoyer" value="1">Envoyer le lien par e-mail</button> <button type="submit" name="envoyer" value="0" className="secondaire">Générer le lien seulement</button></p>
               {c.infosSoumisesLe ? <div className="infos-recues">
                 <p><span className="badge vert">Informations reçues</span> <small>{`Le ${h(c.infosSoumisesLe.toISOString())} : le contrat a été mis à jour.`}</small></p>
-                <dl className="fiche">{CHAMPS_INFOS.map((f) => <div key={f.cle} className="champ"><dt>{f.libelle}</dt><dd>{f.cle === "nir" ? nirMasque(i.nir ?? "") : f.cle === "dateNaissance" ? fr(i[f.cle] ?? null) : i[f.cle] || "—"}</dd></div>)}</dl>
-                {l.pieces.length > 0 && <p>Pièces : {l.pieces.map((x) => <a key={x.id} href={`/api/entree/pieces/${x.id}`} className="lien-pj">{x.nature === "photo" ? "Photo" : x.nature === "titre_sejour" ? "Titre de séjour" : "Pièce d'identité"}</a>)}</p>}
+                <dl className="fiche">{CHAMPS_INFOS.map((f) => <div key={f.cle} className="champ"><dt>{f.libelle}</dt><dd>{valeur(f.cle)}</dd></div>)}</dl>
+                {rh && l.pieces.length > 0 && <div className="pieces-recues">{l.pieces.map((x) => <a key={x.id} href={`/api/entree/pieces/${x.id}`} className="piece-recue" target="_blank" rel="noopener noreferrer">
+                  {x.typeMime.startsWith("image/") ? <img src={`/api/entree/pieces/${x.id}`} alt="" /> : <span className="depot-pdf">PDF</span>}
+                  <span>{x.nature === "photo" ? "Photo" : x.nature === "titre_sejour" ? "Titre de séjour" : "Pièce d'identité"}</span></a>)}</div>}
               </div> : c.jetonInfos ? <p className="discret">En attente des informations du futur salarié.</p> : null}
             </FormulaireAction>
-          </div>}
+          ) : c.infosSoumisesLe ? <section className="carte"><div className="infos-recues">
+                <p><span className="badge vert">Informations reçues</span> <small>{`Le ${h(c.infosSoumisesLe.toISOString())} : le contrat a été mis à jour.`}</small></p>
+                <dl className="fiche">{CHAMPS_INFOS.map((f) => <div key={f.cle} className="champ"><dt>{f.libelle}</dt><dd>{valeur(f.cle)}</dd></div>)}</dl>
+                {rh && l.pieces.length > 0 && <div className="pieces-recues">{l.pieces.map((x) => <a key={x.id} href={`/api/entree/pieces/${x.id}`} className="piece-recue" target="_blank" rel="noopener noreferrer">
+                  {x.typeMime.startsWith("image/") ? <img src={`/api/entree/pieces/${x.id}`} alt="" /> : <span className="depot-pdf">PDF</span>}
+                  <span>{x.nature === "photo" ? "Photo" : x.nature === "titre_sejour" ? "Titre de séjour" : "Pièce d'identité"}</span></a>)}</div>}
+              </div></section> : <p className="discret">Le service RH envoie le lien au futur salarié ; ses informations s&apos;afficheront ici.</p>)}
+          {onglet === "rediger" && <>
+            <FormulaireAction action={redigerAction} bouton="Enregistrer le texte du contrat" className="carte formulaire pleine-largeur redaction-contrat">
+              <input type="hidden" name="id" value={c.id} />
+              <h3>Rédiger le contrat</h3>
+              <p className="discret">Modifiez directement le texte du contrat. Les passages modifiés à la main ne suivent plus les changements des informations ; le préambule est régénéré quand le futur salarié transmet ses informations.</p>
+              <label>Préambule{texte.preambuleModifie && <span className="badge-modifie">rédigé à la main</span>}<textarea name="preambule" rows={4} maxLength={4000} defaultValue={texte.preambule} /></label>
+              {genere.articles.map((a) => { const t = texte.articles.find((x) => x.titre === a.titre); return (
+                <label key={a.titre}><span className="titre-article">{a.titre}</span>{t?.modifie && <span className="badge-modifie">rédigé à la main</span>}<textarea name={`article:${a.titre}`} rows={3} maxLength={4000} defaultValue={t?.texte ?? a.texte} /></label>); })}
+              <label><span className="titre-article">Clauses particulières (facultatif)</span><textarea name="clauses" rows={3} maxLength={4000} defaultValue={c.texteModifie?.clauses ?? ""} placeholder="Ex. : clause de mobilité, véhicule de fonction, télétravail…" /></label>
+            </FormulaireAction>
+            {c.texteModifie && <form action={retablirAction} className="en-ligne"><input type="hidden" name="id" value={c.id} /><button type="submit" className="bouton-lien">Rétablir le texte automatique</button></form>}
+            {rh && <FormulaireAction action={inviterAction} bouton="Inviter à la rédaction" className="carte formulaire">
+              <input type="hidden" name="id" value={c.id} />
+              <h3>Co-rédaction</h3>
+              <p className="discret">Rédacteurs : {c.redacteurs.length ? `${c.redacteurs.length} invité(s)` : "aucun"}. Ils reçoivent une alerte et un courriel, et peuvent modifier et commenter le contrat (commentaires dans l&apos;onglet « Prévisualiser le contrat »).</p>
+              <div className="liste-cases">
+                {managerUser && !c.redacteurs.includes(managerUser.id) && <label className="case"><input type="checkbox" name="redacteurs" value={managerUser.id} /> {p.managerNom} (manager de la position)</label>}
+                {invitables.map((u) => <label key={u.id} className="case"><input type="checkbox" name="redacteurs" value={u.id} /> {u.n ? `${u.p} ${u.n}` : "Administrateur RH"} (RH)</label>)}
+              </div>
+            </FormulaireAction>}
+          </>}
         </section>
       )}
 
-      {c.infosSoumisesLe && (rh || l.redacteur) && !(c.statut === "creation" && rh && l.peutModifier) && (
+      {c.infosSoumisesLe && (rh || l.redacteur) && !(c.statut === "creation" && l.peutModifier) && (
         <section className="carte" aria-labelledby="t-infos">
           <h2 id="t-infos">Informations transmises par le futur salarié</h2>
           <p className="discret">Reçues le {h(c.infosSoumisesLe.toISOString())}.</p>
-          <dl className="fiche">{CHAMPS_INFOS.map((f) => <div key={f.cle} className="champ"><dt>{f.libelle}</dt><dd>{f.cle === "nir" ? nirMasque(i.nir ?? "") : f.cle === "dateNaissance" ? fr(i[f.cle] ?? null) : i[f.cle] || "—"}</dd></div>)}</dl>
+          <dl className="fiche">{CHAMPS_INFOS.map((f) => <div key={f.cle} className="champ"><dt>{f.libelle}</dt><dd>{valeur(f.cle)}</dd></div>)}</dl>
           {rh && l.pieces.length > 0 && <p>Pièces : {l.pieces.map((x) => <a key={x.id} href={`/api/entree/pieces/${x.id}`} className="lien-pj">{x.nature === "photo" ? "Photo" : x.nature === "titre_sejour" ? "Titre de séjour" : "Pièce d'identité"}</a>)}</p>}
         </section>
       )}
 
-      <section aria-labelledby="t-apercu">
+      {(c.statut !== "creation" || !l.peutModifier || onglet === "apercu") && <section aria-labelledby="t-apercu">
         <h2 id="t-apercu">{c.statut === "creation" ? "Prévisualisation du contrat" : "Contrat (lecture seule)"}</h2>
         <p className="boutons"><a className="bouton secondaire" href={`/api/entree/contrats/${c.id}/pdf`} target="_blank" rel="noopener noreferrer">Télécharger en PDF</a></p>
         <ApercuContrat id={c.id} texte={texte} commentaires={c.commentaires} peutCommenter={l.peutCommenter} />
@@ -124,7 +143,7 @@ export default async function Contrat({ params }: { params: Promise<{ id: string
             {x.extrait && <q>{x.extrait}</q>} {x.texte}
             {!x.resolu && (x.par === s.idUtilisateur || rh) && <form action={resoudreAction} className="en-ligne"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="idCom" value={x.id} /><button type="submit" className="bouton-lien">Marquer résolu</button></form>}
           </li>))}</ol>}
-      </section>
+      </section>}
 
       {c.statut === "creation" && rh && (
         <FormulaireAction action={envoyerValidationAction} bouton="Envoyer en validation RH" className="carte formulaire">

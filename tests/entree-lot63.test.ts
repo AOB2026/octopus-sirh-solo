@@ -42,7 +42,7 @@ test("création du contrat, co-rédaction, lien du futur salarié, commentaires,
   const lien = await genererLienInfos(db, rh, id, true, "Bienvenue !", new Date("2026-11-20T10:00:00Z")); assert.ok(lien.ok);
   const jeton = lien.ok ? lien.lien.split("/").pop()! : "";
   assert.ok(await contratParJetonInfos(db, jeton, new Date("2026-11-21T10:00:00Z")));
-  const infos = { nationalite: "Sénégalaise", dateNaissance: "1996-03-14", lieuNaissance: "Dakar, Sénégal", nir: "296039935212345", telephone: "06 12 34 56 78", adresse: "3 rue des Lilas", codePostal: "78140", ville: "Vélizy", contactUrgence: "M. Diallo, père, 06 00 00 00 00", situationFamiliale: "Célibataire" };
+  const infos = { nationalite: "Sénégalaise", dateNaissance: "1996-03-14", lieuNaissance: "Dakar, Sénégal", nir: "296039935212345", telephone: "06 12 34 56 78", adresse: "3 rue des Lilas", codePostal: "78140", ville: "Vélizy", urgenceNom: "Mamadou Diallo", urgenceLien: "Parent", urgenceTelephone: "0611223344", urgenceEmail: "m.diallo@exemple.fr", situationFamiliale: "Célibataire" };
   assert.equal((await soumettreInfos(db, jeton, { ...infos, nir: "123" }, [], "2026-11-20")).ok, false, "NIR invalide");
   const nir = (() => { const corps = "2960399352123"; const cle = 97 - Number(BigInt(corps) % 97n); return corps + String(cle).padStart(2, "0"); })();
   assert.equal((await soumettreInfos(db, jeton, { ...infos, nir }, [], "2026-11-20")).ok, false, "titre de séjour obligatoire hors nationalité française");

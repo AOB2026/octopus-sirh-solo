@@ -16,11 +16,16 @@ export default async function Embauche({ params }: { params: Promise<{ jeton: st
   const deja = { ...(x?.c.infosSalarie ?? {}) }; delete deja.nir;
   return (
     <>
-      <main className="signature-page">
+      <main className="signature-page page-publique">
         <h1>Votre arrivée chez {e.nom}</h1>
         {!x ? <p className="erreur" role="alert">Ce lien n&apos;est plus valide (expiré, ou contrat déjà en validation). Contactez le service RH.</p> : <>
-          <p className="sous-titre">Bonjour {x.c.prenom} {x.c.nom} · {x.p.intitule} à partir du {fr(x.c.dateDebut)} · {x.p.etablissement}</p>
-          <p>Ces informations servent à établir votre contrat de travail, votre déclaration préalable à l&apos;embauche et votre dossier du personnel. Elles sont lues par le service RH uniquement.{x.c.infosSoumisesLe ? " Vous les avez déjà transmises : vous pouvez les corriger." : ""}</p>
+          <div className="signature-resume">
+            <div><span>Bienvenue</span><strong>{x.c.prenom} {x.c.nom}</strong></div>
+            <div><span>Poste</span><strong>{x.p.intitule}</strong></div>
+            <div><span>Arrivée le</span><strong>{fr(x.c.dateDebut)}</strong></div>
+            <div><span>Lieu</span><strong>{x.p.etablissement}</strong></div>
+          </div>
+          <p className="info">Ces informations servent à établir votre contrat de travail, votre déclaration préalable à l&apos;embauche et votre dossier du personnel. Elles sont lues par le service RH uniquement.{x.c.infosSoumisesLe ? " Vous les avez déjà transmises : vous pouvez les corriger." : ""}</p>
           <FormulaireInfos jeton={jeton} deja={deja} />
           <p className="discret">Projet pédagogique, entreprise fictive : n&apos;indiquez pas de vraies données personnelles.</p>
         </>}

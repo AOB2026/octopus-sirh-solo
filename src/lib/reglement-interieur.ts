@@ -50,7 +50,8 @@ export function empreinteRi(e: Entreprise): string {
   return createHash("sha256").update(JSON.stringify({ e: e.nom, a: e.adresse, v: VERSION_RI, t: ARTICLES })).digest("hex");
 }
 
-export async function genererReglementPdf(e: Entreprise, pdg: { nom: string; fonction: string }, telechargePar: string, le: Date): Promise<Uint8Array> {
+/** `salarie` (lot 71) : exemplaire signé à la main par le salarié (« lu et pris connaissance »), bloc à gauche de celui du PDG. */
+export async function genererReglementPdf(e: Entreprise, pdg: { nom: string; fonction: string }, telechargePar: string, le: Date, salarie?: { nom: string; fonction: string; le: Date; image?: string }): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(sûr(`Règlement intérieur - ${e.nom}`)); pdf.setProducer("Octopus SIRH"); pdf.setAuthor(sûr(e.nom));
   const N = await pdf.embedFont(StandardFonts.Helvetica), G = await pdf.embedFont(StandardFonts.HelveticaBold), I = await pdf.embedFont(StandardFonts.HelveticaOblique);
@@ -84,6 +85,16 @@ export async function genererReglementPdf(e: Entreprise, pdg: { nom: string; fon
   page.drawText(sûr("Signé électroniquement (simulation)"), { x: bx + 10, y: by + 26, size: 8.5, font: G, color: bleu });
   page.drawText(sûr(`Empreinte SHA-256 : ${emp.slice(0, 16)}...${emp.slice(-8)}`), { x: bx + 10, y: by + 15, size: 7.5, font: N, color: gris });
   page.drawText(sûr("Sans valeur juridique - projet pédagogique"), { x: bx + 10, y: by + 5, size: 7.5, font: I, color: gris });
+  if (salarie) {
+    const sx = M, sw = 240;
+    page.drawRectangle({ x: sx, y: by, width: sw, height: bh, borderColor: bleu, borderWidth: 0.8, color: rgb(0.96, 0.97, 1) });
+    page.drawText(sûr("Le salarié, « lu et pris connaissance »"), { x: sx + 10, y: by + bh - 16, size: 9, font: G, color: bleu });
+    page.drawText(sûr(salarie.nom), { x: sx + 10, y: by + bh - 30, size: 10.5, font: G });
+    page.drawText(sûr(salarie.fonction), { x: sx + 10, y: by + bh - 42, size: 9, font: N, color: gris });
+    const img = salarie.image ? await pdf.embedPng(Buffer.from(salarie.image.split(",")[1], "base64")).catch(() => null) : null;
+    if (img) { const k = Math.min(150 / img.width, 36 / img.height); page.drawImage(img, { x: sx + 10, y: by + 32, width: img.width * k, height: img.height * k }); }
+    page.drawText(sûr(`Signé le ${salarie.le.toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`), { x: sx + 10, y: by + 15, size: 7.5, font: N, color: gris });
+  }
   y = by - 20;
   const pied = `Exemplaire téléchargé par ${telechargePar} le ${le.toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`;
   pdf.getPages().forEach((p, i, all) => {

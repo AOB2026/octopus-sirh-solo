@@ -1,6 +1,7 @@
 import { BandeauRgpd } from "@/components/bandeau-rgpd";
 import { getDb } from "@/db";
 import { contratParJeton } from "@/lib/entree-db";
+import { articlesContrat } from "@/lib/entree";
 import { getEntreprise } from "@/lib/parametres";
 import { FormulaireSignature } from "./formulaire";
 
@@ -16,20 +17,24 @@ export default async function Signature({ params }: { params: Promise<{ jeton: s
   const valide = x && x.c.statut === "attente_salarie" && x.c.jetonExpire && x.c.jetonExpire > new Date();
   return (
     <>
-    <main className="etroit signature-page">
+    <main className="signature-page page-publique">
       <h1>Signature de votre contrat</h1>
       {!valide ? <p className="erreur" role="alert">Ce lien n&apos;est plus valide (contrat déjà signé ou lien expiré). Contactez le service RH de {e.nom}.</p> : <>
         <p className="sous-titre">{e.nom} · {e.adresse}</p>
-        <div className="carte">
-          <p><strong>{x.c.prenom} {x.c.nom}</strong></p>
-          <p>{x.c.typeContrat} à compter du {fr(x.c.dateDebut)}{x.c.dateFin ? ` jusqu'au ${fr(x.c.dateFin)}` : ""}</p>
-          <p>Poste : {x.p.intitule} ({x.p.code}), {x.p.etablissement}</p>
-          <p>Classification : {x.p.niveauClassification} · convention collective IDCC 2216</p>
-          <p>Salaire annuel brut : {(Number(x.c.salaireBrut) * 12).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €, soit {Number(x.c.salaireBrut).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} € par mois · temps de travail {Math.round(Number(x.c.tauxTemps) * 100)} %</p>
-          {x.c.periodeEssai && <p>Période d&apos;essai : {x.c.periodeEssai}</p>}
-          <p className="discret">Signé pour l&apos;employeur par le responsable des ressources humaines. Lien valable jusqu&apos;au {x.c.jetonExpire!.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}.</p>
+        <div className="signature-resume">
+          <div><span>Salarié</span><strong>{x.c.prenom} {x.c.nom}</strong></div>
+          <div><span>Contrat</span><strong>{x.c.typeContrat}{x.c.typeContrat !== "CDI" && x.c.dateFin ? ` jusqu'au ${fr(x.c.dateFin)}` : ""}</strong></div>
+          <div><span>Début</span><strong>{fr(x.c.dateDebut)}</strong></div>
+          <div><span>Poste</span><strong>{x.p.intitule}</strong></div>
+          <div><span>Salaire annuel brut</span><strong>{(Number(x.c.salaireBrut) * 12).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} €</strong></div>
         </div>
-        <FormulaireSignature jeton={jeton} />
+        <section className="carte apercu-pdf" aria-labelledby="t-pdf">
+          <div className="apercu-pdf-entete"><h2 id="t-pdf">Votre contrat</h2><a className="btn secondaire" href={`/api/signature/${jeton}/pdf`} target="_blank" rel="noopener noreferrer">Ouvrir le PDF</a></div>
+          <iframe src={`/api/signature/${jeton}/pdf#view=FitH`} title="Contrat de travail (PDF)" className="cadre-pdf" />
+          <div className="document-contrat contrat-mobile">{(() => { const t = articlesContrat(x.c, x.p, e); return <><h3>{t.titre}</h3><p>{t.preambule}</p>{t.articles.map((a) => <section key={a.titre}><h4>{a.titre}</h4><p>{a.texte}</p></section>)}</>; })()}</div>
+          <p className="discret">Lien valable jusqu&apos;au {x.c.jetonExpire!.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}. Le contrat est déjà signé pour l&apos;employeur par le responsable des ressources humaines.</p>
+        </section>
+        <FormulaireSignature jeton={jeton} nom={`${x.c.prenom} ${x.c.nom}`} />
         <p className="discret">Signature électronique simulée, sans valeur juridique (projet pédagogique, entreprise fictive).</p>
       </>}
     </main>

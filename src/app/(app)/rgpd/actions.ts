@@ -9,7 +9,7 @@ import type { Etat } from "../gta-actions";
 const acteur = (s: Awaited<ReturnType<typeof exigerSession>>) => ({ idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role });
 export async function signerCharteAction(_: Etat, f: FormData): Promise<Etat> {
   const s = await exigerSession();
-  const r = await signerCharte(await getDb(), acteur(s), String(f.get("nom") ?? ""), f.get("lu") === "on");
+  const r = await signerCharte(await getDb(), acteur(s), { image: String(f.get("signature") ?? ""), nom: String(f.get("nom") ?? "") }, f.get("lu") === "on");
   if (!r.ok) return { erreur: r.erreur };
   revalidatePath("/rgpd");
   return { ok: "Charte signée : le PDF signé est classé dans votre dossier (Documents)." };

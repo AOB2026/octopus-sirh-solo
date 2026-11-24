@@ -52,7 +52,7 @@ test("rédaction directe, lien complet dans le courriel, une personne par étape
   assert.match(l!.c.courriels.at(-1)!.corps, new RegExp(`Bonjour,\\n\\nhttps://octopus\\.exemple/embauche/${jeton}\\n\\nÀ bientôt`));
   // Informations du futur salarié : remerciement nominatif, préambule régénéré
   const corps = "2960399352123", nir = corps + String(97 - Number(BigInt(corps) % 97n)).padStart(2, "0");
-  const s = await soumettreInfos(db, jeton, { nationalite: "Française", dateNaissance: "1996-03-14", lieuNaissance: "Dakar, Sénégal", nir, telephone: "0612345678", adresse: "3 rue des Lilas", codePostal: "78140", ville: "Vélizy", contactUrgence: "M. Diallo", situationFamiliale: "Célibataire" }, [], "2026-11-20");
+  const s = await soumettreInfos(db, jeton, { nationalite: "Française", dateNaissance: "1996-03-14", lieuNaissance: "Dakar, Sénégal", nir, telephone: "0612345678", adresse: "3 rue des Lilas", codePostal: "78140", ville: "Vélizy", urgenceNom: "Mamadou Diallo", urgenceLien: "Parent", urgenceTelephone: "0611223344", urgenceEmail: "m.diallo@exemple.fr", situationFamiliale: "Célibataire" }, [], "2026-11-20");
   assert.ok(s.ok); assert.ok(s.ok && s.contact && /@/.test(s.contact.email) && s.contact.nom.length > 3);
   l = await lireContrat(db, rh, id);
   const t1 = articlesContrat(l!.c, l!.p, { nom: "Octopus", adresse: "Paris" });

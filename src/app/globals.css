@@ -858,3 +858,97 @@ main > section + section { margin-top: 8px; }
 .connexion-image { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 82%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 82%, transparent 100%); }
 .connexion-texte { padding: 0 48px; }
 @media (max-width: 860px) { .connexion-visuel { min-height: 0; padding: 0; } }
+/* Lot 69 : signature manuscrite */
+.signature-manuscrite { position: relative; display: grid; gap: 6px; }
+.signature-libelle { font-size: .88rem; font-weight: 600; color: var(--texte); }
+.signature-toile { width: 100%; height: 170px; border: 2px dashed color-mix(in srgb, var(--accent) 45%, var(--bord)); border-radius: 14px; background: linear-gradient(180deg, transparent 72%, color-mix(in srgb, var(--accent) 25%, transparent) 72.5%, transparent 73.5%), #fff; touch-action: none; cursor: crosshair; }
+.signature-indice { position: absolute; left: 0; right: 0; top: 50%; text-align: center; color: #94a3b8; font-size: 1.05rem; pointer-events: none; font-style: italic; }
+.signature-actions { display: flex; justify-content: space-between; align-items: center; min-height: 22px; }
+.signature-requise { position: absolute; opacity: 0; width: 1px; height: 1px; bottom: 30px; left: 50%; pointer-events: none; }
+/* Lot 69 : pages publiques (lien d'informations, signature) */
+.page-publique { max-width: 920px; }
+.signature-resume { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 14px 0; }
+.signature-resume div { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 10px 14px; display: grid; gap: 2px; box-shadow: var(--ombre); }
+.signature-resume span { font-size: .75rem; color: var(--discret); } .signature-resume strong { font-size: .95rem; }
+.apercu-pdf-entete { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; } .apercu-pdf-entete h2 { margin: 0; }
+.cadre-pdf { width: 100%; height: 640px; border: 1px solid var(--bord); border-radius: 12px; background: #525659; }
+.contrat-mobile { display: none; max-height: 420px; overflow: auto; }
+@media (max-width: 760px) { .cadre-pdf { display: none; } .contrat-mobile { display: block; } }
+.bloc-signature { display: grid; gap: 14px; } .bloc-signature h2 { margin: 0; }
+.formulaire-embauche { display: grid; gap: 16px; }
+.bloc-embauche { border: 1px solid var(--bord); padding: 18px 20px; margin: 0; }
+.bloc-embauche legend { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.02rem; padding: 0 6px; }
+.pastille-etape { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .85rem; }
+.bloc-embauche .pleine { grid-column: 1 / -1; }
+.depots { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.depot-piece { display: flex; align-items: center; gap: 14px; padding: 14px; border: 2px dashed var(--bord); border-radius: 14px; cursor: pointer; background: var(--surface-2); transition: border-color .15s ease, background .15s ease; }
+.depot-piece:hover, .depot-piece:focus-within { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--carte)); }
+.depot-piece.rempli { border-style: solid; border-color: color-mix(in srgb, var(--ok) 55%, var(--bord)); }
+.depot-apercu { flex: none; width: 76px; height: 76px; border-radius: 12px; display: grid; place-items: center; background: var(--carte); color: var(--accent); overflow: hidden; border: 1px solid var(--bord); }
+.depot-apercu.rond { border-radius: 50%; } .depot-apercu img { width: 100%; height: 100%; object-fit: cover; }
+.depot-pdf { font-weight: 800; color: #b91c1c; font-size: .95rem; }
+.depot-texte { display: grid; gap: 3px; min-width: 0; } .depot-texte small { color: var(--discret); overflow-wrap: anywhere; } .depot-action { font-size: .8rem; color: var(--accent); font-weight: 600; }
+.bouton-transmettre { justify-self: start; padding: 12px 26px; font-size: 1rem; }
+.formulaire-contrat:has(select[name=typeContrat] option[value="CDI"]:checked) .champ-date-fin { display: none; }
+.onglets-etape { margin: 10px 0 16px; flex-wrap: wrap; }
+.onglets-etape a { display: inline-flex; align-items: center; gap: 8px; }
+.onglets-etape .pastille-etape { width: 22px; height: 22px; font-size: .75rem; background: var(--neutre-doux); color: var(--discret); }
+.onglets-etape a[aria-current="page"] .pastille-etape { background: var(--accent); color: #fff; }
+.pieces-recues { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.piece-recue { display: grid; justify-items: center; gap: 6px; width: 130px; padding: 10px; border: 1px solid var(--bord); border-radius: 12px; text-decoration: none; color: var(--texte); background: var(--surface-2); font-size: .82rem; }
+.piece-recue img { width: 100%; height: 86px; object-fit: cover; border-radius: 8px; } .piece-recue .depot-pdf { height: 86px; display: grid; place-items: center; }
+.piece-recue:hover { border-color: var(--accent); }
+/* Lot 69 : création d'un code emploi en fenêtre */
+.appel-creation { display: flex; align-items: center; gap: 16px; padding: 16px 20px; margin-bottom: 18px; background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 9%, var(--carte)), var(--carte)); border-color: color-mix(in srgb, var(--accent) 25%, var(--bord)); }
+.appel-creation > div { flex: 1; } .appel-creation p { margin: 2px 0 0; }
+.appel-icone { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-doux); color: var(--accent); font-size: 1.4rem; font-weight: 700; }
+.bouton-plus.grand { width: 46px; height: 46px; font-size: 1.6rem; }
+dialog.popup-large { width: min(980px, 96vw); padding: 22px 26px; }
+.popup-entete p { margin: 2px 0 0; }
+.creation-emploi { display: grid; gap: 14px; margin-top: 12px; }
+.bloc-emploi { border: 1px solid var(--bord); border-radius: 14px; padding: 14px 16px; background: var(--surface-2); }
+.bloc-emploi h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 1rem; } .bloc-emploi h3 small { color: var(--discret); font-weight: 400; }
+.creation-emploi .fiche-emploi { border: 0; padding: 0; }
+.creation-emploi form { display: grid; gap: 14px; }
+a[href^="/entree/emplois/"], a[href^="/entree/postes/"] { white-space: nowrap; }
+/* Lot 70 : sorties (démarche, délais, checklist par catégorie) */
+.procedure-sortie h4, .checklist-categories h4 { margin: 4px 0 6px; font-size: .9rem; }
+.etapes-demarche { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: .9rem; }
+.delais { margin: 0; display: grid; gap: 8px; } .delais div { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 8px 10px; }
+.delais dt { font-size: .75rem; color: var(--discret); font-weight: 600; } .delais dd { margin: 2px 0 0; font-size: .88rem; }
+.checklist-categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+.groupe-taches { background: var(--carte); border: 1px solid var(--bord); border-left: 4px solid var(--accent); border-radius: 10px; padding: 8px 12px; }
+.groupe-taches ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .groupe-taches li { display: grid; font-size: .86rem; } .groupe-taches small { color: var(--discret); }
+.groupe-taches.cat-legal { border-left-color: #b91c1c; } .groupe-taches.cat-administratif { border-left-color: #6d28d9; } .groupe-taches.cat-paie { border-left-color: #0f766e; }
+.groupe-taches.cat-materiel { border-left-color: #b45309; } .groupe-taches.cat-acces { border-left-color: #1d4ed8; } .groupe-taches.cat-humain { border-left-color: #be185d; }
+/* Lot 71 : calendrier au mois, à la semaine ou au jour */
+.navigation-calendrier { flex-wrap: wrap; align-items: center; gap: 8px; }
+.choix-vue { display: inline-flex; background: var(--neutre-doux); border-radius: 10px; padding: 3px; gap: 2px; margin-right: 6px; }
+.choix-vue a { padding: 5px 12px; border-radius: 8px; text-decoration: none; color: var(--discret); font-weight: 600; font-size: .85rem; }
+.choix-vue a[aria-current="page"] { background: var(--carte); color: var(--accent); box-shadow: var(--ombre); }
+.titre-periode { min-width: 170px; text-align: center; }
+a.jour-num { text-decoration: none; color: inherit; } a.jour-num:hover { color: var(--accent); text-decoration: underline; }
+.vue-semaine { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.colonne-jour { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 8px; min-height: 260px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--ombre); }
+.colonne-jour.aujourdhui { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+.colonne-jour h3 { margin: 0 0 4px; font-size: .82rem; text-transform: capitalize; } .colonne-jour h3 a { color: inherit; text-decoration: none; }
+.colonne-jour .vide { color: var(--discret); margin: 0; }
+.evt-carte { display: grid; gap: 1px; padding: 6px 8px; border-radius: 8px; border-left: 3px solid currentColor; text-decoration: none; font-size: .8rem; line-height: 1.3; }
+.evt-carte.attente { border-left-style: dashed; opacity: .85; }
+.evt-heure { font-weight: 700; font-size: .72rem; opacity: .85; } .evt-texte { overflow-wrap: anywhere; }
+.vue-jour { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.vue-jour .liste-evts { display: grid; gap: 8px; } .vue-jour .evt-carte { font-size: .9rem; padding: 10px 12px; }
+@media (max-width: 900px) { .vue-semaine { grid-template-columns: 1fr; } .colonne-jour { min-height: 0; } .titre-periode { min-width: 0; } }
+/* Lot 71 : recherche dans le menu */
+.recherche-menu { position: relative; margin: 0 4px 10px; }
+.recherche-menu svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #7f93b5; pointer-events: none; }
+.recherche-menu input { width: 100%; margin: 0; padding: 8px 10px 8px 32px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .06); color: #e6eeff; font-size: .85rem; }
+.recherche-menu input::placeholder { color: #7f93b5; } .recherche-menu input:focus { background: rgba(255, 255, 255, .1); border-color: #6fa8ff; outline: none; }
+.resultats-menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.resultats-menu a { display: flex; align-items: flex-start; gap: 10px; }
+.resultats-menu a span { display: grid; } .resultats-menu small { color: #7f93b5; font-size: .72rem; }
+.aucun-resultat { color: #8fa6c9; font-size: .85rem; padding: 6px 10px; }
+.graphique-mobilite h3 { margin: 0 0 12px; font-size: 1rem; }
+.graphique-mobilite .barres li { grid-template-columns: minmax(180px, 38%) 1fr 44px; }
+.graphique-mobilite .barre-lib { white-space: normal; line-height: 1.3; }
+@media (max-width: 620px) { .graphique-mobilite .barres li { grid-template-columns: 1fr 44px; } .graphique-mobilite .barre-piste { grid-column: 1 / -1; grid-row: 2; } }

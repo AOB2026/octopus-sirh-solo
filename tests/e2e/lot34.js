@@ -17,9 +17,12 @@ async function connexion(browser, profil) {
   const [dl] = await Promise.all([s.waitForEvent('download'), s.getByRole('link', { name: 'Télécharger le PDF signé' }).click()]);
   const fs = require('fs'); const chemin = await dl.path(); const buf = fs.readFileSync(chemin);
   check('PDF téléchargé', buf.slice(0, 5).toString() === '%PDF-' && /reglement-interieur/.test(dl.suggestedFilename()), dl.suggestedFilename());
-  await s.getByRole('button', { name: /J'ai pris connaissance/ }).click();
-  await s.locator('p.succes').waitFor();
-  check('Prise de connaissance enregistrée', /pris connaissance de cette version/.test(await s.locator('p.succes').innerText()));
+  // Lot 71 : signature manuscrite (vaut prise de connaissance)
+  const b = await s.locator('canvas.signature-toile').boundingBox();
+  await s.mouse.move(b.x + 30, b.y + 100); await s.mouse.down(); for (const [dx, dy] of [[70, -30], [140, 20], [220, -10]]) await s.mouse.move(b.x + dx, b.y + 100 + dy, { steps: 4 }); await s.mouse.up();
+  await s.check('input[name=lu]'); await s.getByRole('button', { name: 'Signer le règlement intérieur' }).click();
+  await s.locator('.etat-signature').waitFor({ timeout: 15000 });
+  check('Règlement signé (prise de connaissance enregistrée)', /Vous avez signé cette version/.test(await s.locator('.etat-signature').innerText()));
   const r = await connexion(browser, 'RH');
   await r.goto(BASE + '/reglement-interieur');
   check('RH : taux de prise de connaissance', /Prise de connaissance : 1 compte/.test(await r.locator('main').innerText()));

@@ -29,7 +29,8 @@ import { libelleMois } from "@/lib/paie";
 import { CourbeNet } from "@/components/graphiques";
 import { ageEnAnnees, ancienneteEnMois, libelleAnciennete } from "@/lib/gta";
 import { checklistDepart } from "@/lib/offboarding-db";
-import { ChecklistDepart } from "../../sorties/checklist";
+import { ChecklistParCategorie } from "../../sorties/checklist";
+import { CATEGORIES_TACHE } from "@/lib/offboarding";
 import { FormulaireSortie } from "../../pilotage/formulaires";
 import { historiqueFormation, tableauHabilitations } from "@/lib/formation-db";
 import { historiqueEntretiens, listerObjectifs } from "@/lib/performance-db";
@@ -289,7 +290,7 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
       {onglet === "carriere" && depart.length > 0 && (
         <>
           <h2>Checklist de départ</h2>
-          <ChecklistDepart idCollaborateur={c.idCollaborateur} dateRef={ref.date} taches={depart.map((t) => ({ id: t.id, libelle: t.libelle, responsable: t.responsable, echeance: t.echeance, fait: t.fait, editable: s.role === "RH_ADMIN" || t.responsable === "Manager" }))} />
+          <ChecklistParCategorie categories={CATEGORIES_TACHE} idCollaborateur={c.idCollaborateur} dateRef={ref.date} taches={depart.map((t) => ({ id: t.id, libelle: t.libelle, responsable: t.responsable, echeance: t.echeance, fait: t.fait, editable: s.role === "RH_ADMIN" || t.responsable === "Manager", categorie: t.categorie }))} />
         </>
       )}
       {onglet === "perso" && <>

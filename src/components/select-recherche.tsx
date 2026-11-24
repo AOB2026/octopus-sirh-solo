@@ -3,9 +3,10 @@ import { useId, useState } from "react";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 /** Liste déroulante avec saisie pour trouver plus vite une option (le premier résultat est sélectionné). */
-export function SelectRecherche({ nom, libelle, options, defaut = "", vide = "Aucun", requis = false }: { nom: string; libelle: string; options: { valeur: string; libelle: string }[]; defaut?: string; vide?: string; requis?: boolean }) {
+export function SelectRecherche({ nom, libelle, options, defaut = "", vide = "Aucun", requis = false, onChange }: { nom: string; libelle: string; options: { valeur: string; libelle: string }[]; defaut?: string; vide?: string; requis?: boolean; onChange?: (v: string) => void }) {
   const id = useId();
-  const [q, setQ] = useState(""), [val, setVal] = useState(defaut);
+  const [q, setQ] = useState(""), [val, setV] = useState(defaut);
+  const setVal = (v: string) => { setV(v); onChange?.(v); };
   const vis = options.filter((o) => !q || norm(o.libelle).includes(norm(q)));
   return (
     <div className="select-recherche">

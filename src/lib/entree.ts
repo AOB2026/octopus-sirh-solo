@@ -12,6 +12,29 @@ export const TYPES_CONTRAT = ["CDI", "CDD", "Alternance", "Stage"] as const;
 export const STATUTS_POSTE = { ouvert: "Ouvert", pourvu: "Pourvu", ferme: "Fermé" } as const;
 
 /** Code poste suivant pour un service : SERVICE-001, SERVICE-002… */
+/** Lot 69 : codes position distincts des codes emploi (« POS-00042 »). */
+export const FORMAT_POSITION = /^POS-\d{5}$/;
+export function codePositionSuivant(existants: string[]): string {
+  const max = existants.filter((c) => FORMAT_POSITION.test(c)).map((c) => Number(c.slice(4))).reduce((a, b) => Math.max(a, b), 0);
+  return `POS-${String(max + 1).padStart(5, "0")}`;
+}
+/** Référentiel des codes emploi validé par la RH (lot 69) : intitulé et code de la grille de rémunération. */
+export const REFERENTIEL_EMPLOIS: [string, string, number][] = [
+  ["EMP-ACHAT-001", "Responsable sourcing", 7], ["EMP-ACHAT-002", "Acheteur.se", 3], ["EMP-ACHAT-003", "Directeur.trice achats", 9],
+  ["EMP-COMPTA-001", "Contrôleur.se de gestion", 7], ["EMP-COMPTA-002", "Assistant.e comptable", 3], ["EMP-COMPTA-003", "Responsable comptabilité", 7], ["EMP-COMPTA-004", "Trésorier", 6],
+  ["EMP-DIR-001", "PDG", 10], ["EMP-DIR-002", "Assistant.e de direction", 3], ["EMP-DIR-003", "Directeur.trice général", 10],
+  ["EMP-IT-001", "Administrateur.trice systèmes", 3], ["EMP-IT-002", "Directeur.trice des systèmes d'information", 9], ["EMP-IT-003", "Responsable cybersécurité", 8], ["EMP-IT-004", "Data Analyst", 7],
+  ["EMP-IT-005", "Développeur.euse Full-Stack", 7], ["EMP-IT-006", "Support informatique", 4], ["EMP-IT-007", "DevOps Engineer", 7],
+  ["EMP-JUR-001", "Paralégale", 6], ["EMP-JUR-002", "Directeur.trice juridique", 9], ["EMP-JUR-003", "Juriste contrats", 7],
+  ["EMP-LOG-001", "Chef.fe d'entrepôt", 6], ["EMP-LOG-002", "Agent logistique", 2], ["EMP-LOG-003", "Préparateur.trice de commandes", 2], ["EMP-LOG-004", "Coordinateur.trice transport", 2],
+  ["EMP-LOG-005", "Gestionnaire stocks", 2], ["EMP-LOG-006", "Responsable logistique", 7], ["EMP-LOG-007", "Préparateur.trice de commandes", 2],
+  ["EMP-MKT-001", "Directeur.trice marketing", 9], ["EMP-MKT-002", "Chef.fe de produit", 5], ["EMP-MKT-003", "Community Manager", 5], ["EMP-MKT-004", "Responsable digital", 8], ["EMP-MKT-005", "Graphiste", 5],
+  ["EMP-RH-001", "Gestionnaire paie", 3], ["EMP-RH-002", "Responsable formation", 7], ["EMP-RH-003", "Assistant.e RH", 3], ["EMP-RH-004", "Chargé.e de recrutement", 5],
+  ["EMP-RH-005", "Gestionnaire administration du personnel", 2], ["EMP-RH-006", "Chargé.e de mission SIRH", 5], ["EMP-RH-007", "Directeur.trice des Ressources Humaines", 9], ["EMP-RH-008", "Assistant.e RH", 3],
+  ["EMP-VENTES-001", "Chargé.e de comptes", 5], ["EMP-VENTES-002", "Ingénieur.e commerciale", 7], ["EMP-VENTES-003", "Directeur.trice commerciale", 9], ["EMP-VENTES-004", "Responsable commercial", 7],
+  ["EMP-VENTES-005", "Ingénieur.e commercial", 7], ["EMP-VENTES-006", "Directeur.trice commercial", 9], ["EMP-VENTES-007", "Commercial.e terrain", 4], ["EMP-VENTES-008", "Responsable commercial", 7],
+  ["EMP-VENTES-009", "Responsable grands comptes", 8], ["EMP-VENTES-010", "Conseiller.ère de vente", 3],
+];
 export function codeSuivant(service: string, existants: string[]): string {
   const p = `${service.toUpperCase()}-`;
   const max = existants.filter((c) => c.startsWith(p)).map((c) => Number(c.slice(p.length))).filter(Number.isFinite).reduce((a, b) => Math.max(a, b), 0);
@@ -69,8 +92,12 @@ export function periodeEssai(typeContrat: string, cspPoste: string, debut: strin
 export const CHAMPS_INFOS = [
   { cle: "nationalite", libelle: "Nationalité" }, { cle: "dateNaissance", libelle: "Date de naissance" }, { cle: "lieuNaissance", libelle: "Lieu de naissance (ville et pays)" },
   { cle: "nir", libelle: "Numéro de sécurité sociale" }, { cle: "telephone", libelle: "Téléphone" }, { cle: "adresse", libelle: "Adresse (résidence principale)" },
-  { cle: "codePostal", libelle: "Code postal" }, { cle: "ville", libelle: "Ville" }, { cle: "contactUrgence", libelle: "Contact d'urgence (nom, lien, téléphone)" }, { cle: "situationFamiliale", libelle: "Situation familiale" },
+  { cle: "codePostal", libelle: "Code postal" }, { cle: "ville", libelle: "Ville" }, { cle: "situationFamiliale", libelle: "Situation familiale" },
+  { cle: "urgenceNom", libelle: "Contact d'urgence : nom" }, { cle: "urgenceLien", libelle: "Contact d'urgence : lien" }, { cle: "urgenceTelephone", libelle: "Contact d'urgence : téléphone" }, { cle: "urgenceEmail", libelle: "Contact d'urgence : e-mail" },
 ] as const;
+/** Contact d'urgence en une ligne (dossier salarié, reporting) à partir des 4 champs ; ancien format conservé. */
+export const contactUrgenceTexte = (i: Record<string, string>) => i.urgenceNom ? [`${i.urgenceNom}${i.urgenceLien ? ` (${i.urgenceLien})` : ""}`, i.urgenceTelephone, i.urgenceEmail].filter(Boolean).join(" · ") : (i.contactUrgence ?? "");
+export const LIENS_URGENCE = ["Conjoint(e)", "Parent", "Enfant", "Frère / sœur", "Ami(e)", "Autre"];
 export const SITUATIONS_FAMILIALES = ["Célibataire", "Marié(e)", "Pacsé(e)", "En concubinage", "Divorcé(e)", "Veuf(ve)"];
 
 /** Numéro de sécurité sociale : 13 chiffres + clé de contrôle (97 - n mod 97), Corse 2A/2B prise en compte. */
@@ -90,7 +117,10 @@ export function controlerInfos(i: Record<string, string>, ref: string, francais:
   if (!nirValide(i.nir ?? "")) return "Numéro de sécurité sociale invalide (15 caractères, clé comprise).";
   if (!/^[+0-9 ().-]{8,20}$/.test(i.telephone ?? "")) return "Téléphone invalide.";
   if ((i.adresse ?? "").trim().length < 5 || !/^\d{5}$/.test(i.codePostal ?? "") || (i.ville ?? "").trim().length < 2) return "Adresse complète obligatoire (adresse, code postal à 5 chiffres, ville).";
-  if ((i.contactUrgence ?? "").trim().length < 5) return "Indiquez un contact d'urgence.";
+  if ((i.urgenceNom ?? "").trim().length < 2) return "Contact d'urgence : indiquez son nom.";
+  if ((i.urgenceLien ?? "").trim().length < 2) return "Contact d'urgence : indiquez votre lien avec cette personne.";
+  if (!/^[+0-9 ().-]{8,20}$/.test(i.urgenceTelephone ?? "")) return "Contact d'urgence : numéro de téléphone invalide.";
+  if (i.urgenceEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.urgenceEmail)) return "Contact d'urgence : adresse e-mail invalide.";
   if (!SITUATIONS_FAMILIALES.includes(i.situationFamiliale ?? "")) return "Choisissez votre situation familiale.";
   if (!francais && !aPiece) return "Joignez votre passeport ou votre titre de séjour (nationalité autre que française).";
   return null;

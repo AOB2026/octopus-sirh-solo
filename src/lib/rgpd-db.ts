@@ -8,6 +8,7 @@ import type { Acteur, Resultat } from "./gta-db";
 import type { Entreprise } from "./parametres";
 import { getEntreprise } from "./parametres";
 import { getPdg } from "./reglement-interieur-db";
+import { imageSignature, octetsSignature } from "./signature-image";
 import { articlesCharte, ENGAGEMENT, VERSION_CHARTE, DPO } from "./rgpd";
 import { frDate } from "./gta";
 import { notifier, utilisateursDeCollaborateurs } from "./notifications-db";
@@ -19,8 +20,7 @@ const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").re
 export function empreinteCharte(e: Entreprise): string {
   return createHash("sha256").update(JSON.stringify({ e: e.nom, a: e.adresse, v: VERSION_CHARTE, t: articlesCharte(e.nom), g: ENGAGEMENT })).digest("hex");
 }
-
-export type Signataire = { nom: string; fonction: string; signeLe: Date; empreinte: string } | null;
+export type Signataire = { nom: string; fonction: string; signeLe: Date; empreinte: string; image?: string } | null;
 export async function genererChartePdf(e: Entreprise, pdg: { nom: string; fonction: string }, sig: Signataire): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(sûr(`Charte de protection des données personnelles - ${e.nom}`)); pdf.setProducer("Octopus SIRH"); pdf.setAuthor(sûr(e.nom));
@@ -48,18 +48,20 @@ export async function genererChartePdf(e: Entreprise, pdg: { nom: string; foncti
   place(60); page.drawText(sûr("Article 17 - Engagement du collaborateur"), { x: M, y, size: 11.5, font: G, color: bleu }); y -= 17;
   for (const p of ENGAGEMENT) para(p);
   place(170); y -= 6;
-  const bloc = (x: number, titre: string, lignes: string[], signe: boolean, le?: Date, emp?: string) => {
+  const img = sig?.image ? await pdf.embedPng(octetsSignature(sig.image)).catch(() => null) : null;
+  const bloc = (x: number, titre: string, lignes: string[], signe: boolean, le?: Date, emp?: string, trace?: typeof img) => {
     page.drawRectangle({ x, y: y - 125, width: 228, height: 125, borderColor: bleu, borderWidth: 0.8, color: rgb(0.96, 0.97, 1) });
     page.drawText(sûr(titre), { x: x + 10, y: y - 16, size: 9, font: G, color: bleu });
     lignes.forEach((l, i) => page.drawText(sûr(l), { x: x + 10, y: y - 31 - i * 12, size: 9.5, font: i === 0 ? G : N }));
     if (signe) {
-      page.drawSvgPath("M0 0 C 10 -18, 20 14, 30 -3 S 48 -16, 56 2 C 64 14, 74 -12, 90 -2", { x: x + 80, y: y - 72, borderColor: rgb(0.08, 0.15, 0.5), borderWidth: 1.3 });
+      if (trace) { const k = Math.min(110 / trace.width, 30 / trace.height); page.drawImage(trace, { x: x + 110, y: y - 92, width: trace.width * k, height: trace.height * k }); }
+      else page.drawSvgPath("M0 0 C 10 -18, 20 14, 30 -3 S 48 -16, 56 2 C 64 14, 74 -12, 90 -2", { x: x + 80, y: y - 72, borderColor: rgb(0.08, 0.15, 0.5), borderWidth: 1.3 });
       if (le) page.drawText(sûr(`Signé électroniquement le ${le.toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`), { x: x + 10, y: y - 98, size: 7.5, font: N, color: gris });
       if (emp) page.drawText(sûr(`Empreinte : ${emp.slice(0, 24)}...`), { x: x + 10, y: y - 109, size: 7, font: N, color: gris });
     } else page.drawText(sûr("En attente de signature"), { x: x + 10, y: y - 100, size: 8.5, font: I, color: gris });
   };
   bloc(M, "Pour la Société", [pdg.nom, pdg.fonction], true);
-  bloc(M + L - 228, "Le collaborateur", sig ? [sig.nom, `Fonction : ${sig.fonction}`, `Date : ${sig.signeLe.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}`, "Mention : « Lu et approuvé »"] : ["Nom et prénom : ________", "Fonction : ________", "Date : ________"], !!sig, sig?.signeLe, sig?.empreinte);
+  bloc(M + L - 228, "Le collaborateur", sig ? [sig.nom, `Fonction : ${sig.fonction}`, `Date : ${sig.signeLe.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}`, "Mention : « Lu et approuvé »"] : ["Nom et prénom : ________", "Fonction : ________", "Date : ________"], !!sig, sig?.signeLe, sig?.empreinte, img);
   y -= 140;
   pdf.getPages().forEach((p, i, all) => {
     p.drawText(sûr(`${e.nom} - Charte RGPD v${VERSION_CHARTE.numero} - page ${i + 1}/${all.length}`), { x: M, y: 40, size: 8, font: N, color: gris });
@@ -74,17 +76,18 @@ export async function signatureCharte(db: Db, idCollaborateur: number) {
 }
 
 /** Signature électronique : nom et prénom saisis à l'identique + case « lu et approuvé ». Le PDF signé est versé au dossier (catégorie Charte). */
-export async function signerCharte(db: Db, a: Acteur, nomSaisi: string, luEtApprouve: boolean): Promise<Resultat<{ idDocument: number }>> {
+export async function signerCharte(db: Db, a: Acteur, saisie: string | { nom?: string; image?: string }, luEtApprouve: boolean): Promise<Resultat<{ idDocument: number }>> {
+  const nomSaisi = typeof saisie === "string" ? saisie : saisie.nom ?? "", image = typeof saisie === "string" ? undefined : imageSignature(saisie.image);
   if (a.idCollaborateur === null) return { ok: false, erreur: "Compte sans dossier salarié." };
   if (await signatureCharte(db, a.idCollaborateur)) return { ok: false, erreur: "Vous avez déjà signé cette version de la charte." };
   const [c] = await db.select().from(collaborateurs).where(eq(collaborateurs.idCollaborateur, a.idCollaborateur));
   const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-  if (norm(nomSaisi) !== norm(`${c.prenom} ${c.nom}`) && norm(nomSaisi) !== norm(`${c.nom} ${c.prenom}`)) return { ok: false, erreur: "Saisissez vos prénom et nom tels qu'ils figurent dans votre dossier." };
+  if (!image && norm(nomSaisi) !== norm(`${c.prenom} ${c.nom}`) && norm(nomSaisi) !== norm(`${c.nom} ${c.prenom}`)) return { ok: false, erreur: typeof saisie === "string" ? "Saisissez vos prénom et nom tels qu'ils figurent dans votre dossier." : "Signez dans le cadre (souris ou doigt)." };
   if (!luEtApprouve) return { ok: false, erreur: "Cochez « Lu et approuvé » pour signer." };
   const e = await getEntreprise(db), signeLe = new Date(), empreinte = empreinteCharte(e);
-  const pdf = await genererChartePdf(e, await getPdg(db), { nom: `${c.prenom} ${c.nom}`, fonction: c.intitulePoste, signeLe, empreinte });
+  const pdf = await genererChartePdf(e, await getPdg(db), { nom: `${c.prenom} ${c.nom}`, fonction: c.intitulePoste, signeLe, empreinte, image });
   const [doc] = await db.insert(documents).values({ idCollaborateur: c.idCollaborateur, categorie: "Charte", nomFichier: `charte-rgpd-${VERSION_CHARTE.numero}-signee.pdf`, typeMime: "application/pdf", tailleOctets: pdf.length, contenu: Buffer.from(pdf), dateDocument: signeLe.toISOString().slice(0, 10), genere: true, idDeposant: a.idUtilisateur }).returning({ id: documents.id });
-  await db.insert(signaturesDocuments).values({ document: DOC, version: VERSION_CHARTE.numero, idCollaborateur: c.idCollaborateur, idUtilisateur: a.idUtilisateur, nomSaisi: nomSaisi.trim().slice(0, 120), empreinte, idDocument: doc.id, signeLe });
+  await db.insert(signaturesDocuments).values({ document: DOC, version: VERSION_CHARTE.numero, idCollaborateur: c.idCollaborateur, idUtilisateur: a.idUtilisateur, nomSaisi: (nomSaisi.trim() || `${c.prenom} ${c.nom}`).slice(0, 120), empreinte, image: image ?? null, idDocument: doc.id, signeLe });
   await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "charte_rgpd_signee", objet: VERSION_CHARTE.numero, detail: { empreinte: empreinte.slice(0, 16) } });
   return { ok: true, idDocument: doc.id };
 }

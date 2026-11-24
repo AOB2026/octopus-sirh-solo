@@ -1,0 +1,1 @@
+ALTER TABLE "offboarding_taches" ADD COLUMN "categorie" text;

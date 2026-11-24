@@ -27,18 +27,20 @@ export async function genererContratPdf(c: typeof contratsEmbauche.$inferSelect,
   // Signatures
   place(150); y -= 6;
   const rrh = [...c.etapes].reverse().find((x) => x.decision === "signé (RRH)");
-  const bloc = (x: number, titreB: string, nom: string, le: string | undefined, empreinte?: string) => {
+  const imgSal = c.signatureSalarie?.image ? await pdf.embedPng(Buffer.from(c.signatureSalarie.image.split(",")[1], "base64")).catch(() => null) : null;
+  const bloc = (x: number, titreB: string, nom: string, le: string | undefined, empreinte?: string, img?: Awaited<ReturnType<typeof pdf.embedPng>> | null) => {
     page.drawRectangle({ x, y: y - 105, width: 225, height: 105, borderColor: bleu, borderWidth: 0.8, color: rgb(0.96, 0.97, 1) });
     page.drawText(sûr(titreB), { x: x + 10, y: y - 16, size: 9, font: G, color: bleu });
     page.drawText(sûr(nom), { x: x + 10, y: y - 31, size: 10.5, font: G });
     if (le) {
-      page.drawSvgPath("M0 0 C 10 -18, 20 14, 30 -3 S 48 -16, 56 2 C 64 14, 74 -12, 90 -2", { x: x + 70, y: y - 50, borderColor: rgb(0.08, 0.15, 0.5), borderWidth: 1.3 });
+      if (img) { const k = Math.min(150 / img.width, 38 / img.height); page.drawImage(img, { x: x + 10, y: y - 72, width: img.width * k, height: img.height * k }); }
+      else page.drawSvgPath("M0 0 C 10 -18, 20 14, 30 -3 S 48 -16, 56 2 C 64 14, 74 -12, 90 -2", { x: x + 70, y: y - 50, borderColor: rgb(0.08, 0.15, 0.5), borderWidth: 1.3 });
       page.drawText(sûr(`Signé électroniquement le ${new Date(le).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`), { x: x + 10, y: y - 80, size: 7.5, font: N, color: gris });
       if (empreinte) page.drawText(sûr(`Empreinte : ${empreinte.slice(0, 20)}...`), { x: x + 10, y: y - 90, size: 7, font: N, color: gris });
     } else page.drawText(sûr("En attente de signature"), { x: x + 10, y: y - 80, size: 8, font: I, color: gris });
   };
   bloc(M, "Pour l'employeur (RRH)", rrh?.nom ?? "", rrh?.le);
-  bloc(M + L - 225, "Le salarié, « lu et approuvé »", `${c.prenom} ${c.nom}`, c.signatureSalarie?.le, c.signatureSalarie?.empreinte);
+  bloc(M + L - 225, "Le salarié, « lu et approuvé »", `${c.prenom} ${c.nom}`, c.signatureSalarie?.le, c.signatureSalarie?.empreinte, imgSal);
   y -= 125;
   if (apercu) pdf.getPages().forEach((pg) => pg.drawText("PROJET", { x: 150, y: 380, size: 110, font: G, color: rgb(0.85, 0.88, 0.95), rotate: degrees(35), opacity: 0.6 }));
   pdf.getPages().forEach((pg, i, all) => pg.drawText(sûr(`Contrat ${p.code} - ${c.prenom} ${c.nom} - page ${i + 1}/${all.length} - signatures électroniques simulées, sans valeur juridique - entreprise fictive`), { x: M, y: 34, size: 7.5, font: I, color: gris }));

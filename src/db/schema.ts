@@ -511,6 +511,7 @@ export const offboardingTaches = pgTable("offboarding_taches", {
   idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
   libelle: text("libelle").notNull(),
   responsable: text("responsable").notNull(), // RH | Manager | IT | Collaborateur
+  categorie: text("categorie"), // lot 70 : Légal | Administratif | Paie | Matériel | Accès | Humain
   echeance: date("echeance"),
   fait: boolean("fait").notNull().default(false),
   faitLe: date("fait_le"),
@@ -920,7 +921,7 @@ export const contratsEmbauche = pgTable("contrats_embauche", {
   etapes: jsonb("etapes").$type<{ etape: string; decision: string; par: number | null; nom: string; le: string; motif?: string }[]>().notNull().default([]),
   jeton: text("jeton").unique(),
   jetonExpire: timestamp("jeton_expire", { withTimezone: true }),
-  signatureSalarie: jsonb("signature_salarie").$type<{ nom: string; le: string; empreinte: string }>(),
+  signatureSalarie: jsonb("signature_salarie").$type<{ nom: string; le: string; empreinte: string; image?: string }>(),
   idCollaborateurCree: integer("id_collaborateur_cree").references(() => collaborateurs.idCollaborateur),
   idDocument: integer("id_document").references(() => documents.id),
   idCreateur: integer("id_createur").references(() => utilisateurs.id),
@@ -977,6 +978,7 @@ export const signaturesDocuments = pgTable("signatures_documents", {
   idUtilisateur: integer("id_utilisateur").notNull().references(() => utilisateurs.id),
   nomSaisi: text("nom_saisi").notNull(),
   empreinte: text("empreinte").notNull(),
+  image: text("image"), // lot 71 : signature manuscrite (PNG en data URL)
   idDocument: integer("id_document").references(() => documents.id),
   signeLe: timestamp("signe_le", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("signatures_documents_unique").on(t.document, t.version, t.idCollaborateur)]);

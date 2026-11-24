@@ -21,10 +21,13 @@ const fixeEnBas = (p) => p.evaluate(() => { const f = document.querySelector('fo
   check('Page RGPD : charte, droits, registre', ['Charte de protection des données personnelles', 'Mes droits sur mes données', 'Registre des traitements du SIRH'].every((x) => p.url() && true) && /Registre des traitements/.test(await p.locator('main').innerText()));
   const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('link', { name: 'Télécharger la charte (PDF)' }).click()]);
   check('Charte téléchargeable en PDF', require('fs').readFileSync(await dl.path()).subarray(0, 5).toString() === '%PDF-');
-  await p.fill('input[name=nom]', 'Jean Inconnu'); await p.check('input[name=lu]'); await p.getByRole('button', { name: 'Signer électroniquement la charte' }).click(); await p.locator('p.erreur').waitFor();
-  check('Nom incorrect refusé', /prénom et nom/.test(await p.locator('p.erreur').innerText()));
-  const nom = (await p.locator('.profil-court strong').innerText()).trim();
-  await p.fill('input[name=nom]', nom); await p.check('input[name=lu]'); await p.getByRole('button', { name: 'Signer électroniquement la charte' }).click();
+  // Signature manuscrite (lot 71) : sans tracé, le navigateur refuse l'envoi ; avec un tracé, la charte est signée
+  check('Signature manuscrite demandée (cadre à signer)', (await p.locator('canvas.signature-toile').count()) === 1 && (await p.locator('input[name=nom]').count()) === 0);
+  await p.check('input[name=lu]'); await p.getByRole('button', { name: 'Signer électroniquement la charte' }).click(); await p.waitForTimeout(500);
+  check('Sans signature : rien n\'est envoyé', (await p.locator('.etat-signature').count()) === 0);
+  const b = await p.locator('canvas.signature-toile').boundingBox();
+  await p.mouse.move(b.x + 30, b.y + 100); await p.mouse.down(); for (const [dx, dy] of [[70, -30], [140, 20], [220, -10]]) await p.mouse.move(b.x + dx, b.y + 100 + dy, { steps: 4 }); await p.mouse.up();
+  await p.getByRole('button', { name: 'Signer électroniquement la charte' }).click();
   await p.locator('.etat-signature').waitFor({ timeout: 15000 });
   check('Charte signée', /Vous avez signé cette charte/.test(await p.locator('.etat-signature').innerText()));
   await p.goto(BASE + '/collaborateurs/1008?onglet=documents');

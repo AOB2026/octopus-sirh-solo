@@ -1,0 +1,1 @@
+ALTER TABLE "signatures_documents" ADD COLUMN "image" text;

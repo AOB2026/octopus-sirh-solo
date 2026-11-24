@@ -40,8 +40,8 @@ test("sortie : checklist créée, droits de cochage, suivi, annulation", async (
   const [autre] = await db.select().from(schema.collaborateurs).where(eq(schema.collaborateurs.statut, "en_poste")).limit(1);
   assert.equal((await declarerSortie(db, rh, eq1.idCollaborateur, "2026-12-31", "Démission", REF)).ok, true);
   const l = await checklistDepart(db, rh, eq1.idCollaborateur);
-  assert.equal(l.length, 7);
-  assert.equal((await checklistDepart(db, mg, eq1.idCollaborateur)).length, 7); // son manager la voit
+  assert.equal(l.length, 15, "démission : checklist selon le motif");
+  assert.equal((await checklistDepart(db, mg, eq1.idCollaborateur)).length, 15); // son manager la voit
   assert.equal((await checklistDepart(db, co, eq1.idCollaborateur)).length, 0); // pas un collègue
   const tMgr = l.find((t) => t.responsable === "Manager")!, tRh = l.find((t) => t.responsable === "RH")!;
   assert.equal((await cocherTache(db, mg, tMgr.id, true, REF)).ok, true);

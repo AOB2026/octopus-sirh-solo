@@ -6,15 +6,15 @@ import { candidatsEligibles, classifications, listerContrats, listerEmplois, lis
 import { fourchette, GRILLE, niveauGrille, STATUTS_CONTRAT, type StatutContrat } from "@/lib/entree";
 import { ETABLISSEMENTS, SOCIETES } from "@/lib/organisation";
 import { FormulaireContrat } from "./formulaire-contrat";
-import { FormulaireEmploi } from "./formulaire-emploi";
+import { CreationEmploi } from "./creation-emploi";
 import { AjoutPosition } from "./ajout-position";
-import { statutPosteAction } from "./actions";
+import { statutPosteAction, supprimerPositionAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 const annuel = (m: string | null) => (m ? `${Math.round(Number(m) * 12).toLocaleString("fr-FR")} €` : "—");
 const COUL: Record<string, string> = { creation: "bleu", ouvert: "orange", pourvu: "vert", ferme: "gris", attente_rh: "orange", attente_manager: "orange", attente_rrh: "orange", attente_salarie: "bleu", signe: "vert", profil_cree: "vert", refuse: "rouge", annule: "gris" };
 const STATUT_POSITION: Record<string, string> = { ouvert: "À pourvoir", pourvu: "Pourvue", ferme: "Fermée" };
-const VUES = ["emplois", "positions", "pourvoir", "grille", "creer", "contrats"];
+const VUES = ["emplois", "positions", "pourvoir", "grille", "contrats"];
 type F = { vue?: string; statut?: string; service?: string; q?: string; poste?: string; grille?: string; emploi?: string; societe?: string; manager?: string };
 
 /** Module Entrée : codes emploi, codes positions, grille de rémunération et contrats d'embauche (lots 51, 63, 65). */
@@ -22,7 +22,7 @@ export default async function Entree({ searchParams }: { searchParams: Promise<F
   const s = await exigerRole("RH_ADMIN", "MANAGER"), db = await getDb();
   const a = { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role };
   const f = await searchParams, rh = s.role === "RH_ADMIN";
-  const vue = !rh ? "contrats" : f.vue === "postes" ? "emplois" : VUES.includes(f.vue ?? "") ? f.vue! : "emplois";
+  const vue = !rh ? "contrats" : f.vue === "postes" || f.vue === "creer" ? "emplois" : VUES.includes(f.vue ?? "") ? f.vue! : "emplois";
   const tousEmplois = rh ? await listerEmplois(db) : [];
   const tousPostes = await listerPostes(db);
   const contrats = await listerContrats(db, a);
@@ -31,6 +31,7 @@ export default async function Entree({ searchParams }: { searchParams: Promise<F
   const optCollab = collabs.filter((c) => c.statut !== "sorti").map((m) => ({ valeur: String(m.id), libelle: `${m.nom} ${m.prenom} (${m.id})` }));
   const ouverts = tousPostes.filter((x) => x.p.statut === "ouvert");
   const aPourvoir = rh ? await postesAPourvoir(db) : [];
+  const enCours = new Set(contrats.filter((c) => !["refuse", "annule"].includes(c.c.statut)).map((c) => c.c.idPoste));
   const classes = rh ? await classifications(db) : [];
   const nbPositions = tousPostes.filter((x) => x.p.statut !== "ferme").length;
   // Manager proposé pour une nouvelle position : titulaire d'une position de l'emploi du manager
@@ -43,16 +44,16 @@ export default async function Entree({ searchParams }: { searchParams: Promise<F
   return (
     <main className="page-large">
       <h1>Entrées</h1>
-      <p className="sous-titre">Codes emploi et positions, grille de rémunération, contrats d&apos;embauche et leur circuit : création du contrat → validation RH → validation du manager → signature du RRH → signature électronique du salarié → création du profil.</p>
       {rh && <nav className="onglets" aria-label="Entrées">
         <Link href="/entree" aria-current={vue === "emplois" ? "page" : undefined}>Codes Emploi ({tousEmplois.length})</Link>
         <Link href="/entree?vue=positions" aria-current={vue === "positions" ? "page" : undefined}>Codes Positions ({nbPositions})</Link>
         <Link href="/entree?vue=pourvoir" aria-current={vue === "pourvoir" ? "page" : undefined}>Positions à pourvoir ({aPourvoir.length})</Link>
         <Link href="/entree?vue=grille" aria-current={vue === "grille" ? "page" : undefined}>Grille Rémunération</Link>
-        <Link href="/entree?vue=creer" aria-current={vue === "creer" ? "page" : undefined}>Créer un Emploi</Link>
         <Link href="/entree?vue=contrats" aria-current={vue === "contrats" ? "page" : undefined}>Contrats ({contrats.length})</Link>
       </nav>}
       {vue === "emplois" && rh && <>
+        <CreationEmploi services={services} classes={classes} ouvrir={f.vue === "creer"} emplois={tousEmplois.map((x) => ({ id: x.e.id, code: x.e.code, intitule: x.e.intitule, service: x.e.codeService, classification: x.e.niveauClassification, typeContrat: x.e.typeContrat, grille: x.e.codeGrille, idManager: x.e.idEmploiManager,
+          fiche: x.e.fiche ?? { mission: "", activites: "", competences: "", conditions: "" } }))} />
         <form className="filtres" method="get">
           <input type="search" name="q" defaultValue={f.q} placeholder="Code ou intitulé" aria-label="Rechercher un emploi" />
           <select name="service" defaultValue={f.service ?? ""} aria-label="Service"><option value="">Tous les services</option>{services.map((x) => <option key={x}>{x}</option>)}</select>
@@ -95,24 +96,20 @@ export default async function Entree({ searchParams }: { searchParams: Promise<F
       {vue === "pourvoir" && rh && <>
         <p className="sous-titre">Positions ouvertes sans salarié rattaché (jamais pourvues, créées sans salarié, ou dont le titulaire est sorti).</p>
         {aPourvoir.length === 0 ? <p className="vide">Aucune position à pourvoir.</p> : <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Positions à pourvoir"><table className="large">
-          <thead><tr><th>Code position</th><th>Code emploi</th><th>Intitulé</th><th>Service</th><th>Établissement</th><th>Classification</th><th>Salaire (annuel brut)</th><th>Manager</th><th></th></tr></thead>
+          <thead><tr><th>Code position</th><th>Code emploi</th><th>Intitulé</th><th>Service</th><th>Établissement</th><th>Classification</th><th>Salaire (annuel brut)</th><th>Manager</th><th></th><th>Supprimer</th></tr></thead>
           <tbody>{aPourvoir.map((x) => <tr key={x.p.id}><td><Link href={`/entree/postes/${x.p.id}`}><strong>{x.p.code}</strong></Link></td><td>{x.eId ? <Link href={`/entree/emplois/${x.eId}`}>{x.eCode}</Link> : "—"}</td><td>{x.p.intitule}</td><td>{x.p.codeService}</td><td>{x.p.etablissement}</td><td>{x.p.niveauClassification}</td><td>{annuel(x.p.salaireReference)}</td><td>{x.mPrenom ? `${x.mPrenom} ${x.mNom}` : "—"}</td>
-            <td><Link className="btn secondaire petit" href={`/entree?vue=contrats&poste=${x.p.id}#nouveau-contrat`}>Préparer un contrat</Link></td></tr>)}</tbody>
+            <td><Link className="btn secondaire petit" href={`/entree?vue=contrats&poste=${x.p.id}#nouveau-contrat`}>Préparer un contrat</Link></td>
+            <td className="centre">{enCours.has(x.p.id) ? <span className="discret" title="Un contrat est en cours sur cette position">—</span> : <form action={supprimerPositionAction}><input type="hidden" name="id" value={x.p.id} /><button type="submit" className="bouton-corbeille" aria-label={`Supprimer la position ${x.p.code}`} title="Supprimer la position">🗑</button></form>}</td></tr>)}</tbody>
         </table></div>}
       </>}
       {vue === "grille" && rh && <>
-        <p className="sous-titre">Grille interne de rémunération (salaire annuel brut, base temps plein) : 10 niveaux, le code 10 correspondant au management et à la direction. Sous chaque niveau, les codes emploi rattachés.</p>
+        <p className="sous-titre">Grille interne de rémunération (salaire annuel brut, base temps plein)</p>
         <div className="carte">{GRILLE.map((g) => { const l = tousEmplois.filter((x) => x.e.codeGrille === g.code); return (
           <section key={g.code} id={`grille-${g.code}`} className="grille-niveau" aria-label={`Code grille ${g.code}`}>
             <span className={`grille-code${g.code === 10 ? " direction" : ""}`}>{g.code}</span>
             <div><strong>{g.libelle}</strong> · {fourchette(g)} · <small>{g.repere}</small>
               {l.length === 0 ? <p className="vide">Aucun code emploi.</p> : <ul className="liste-virgules">{l.map((x) => <li key={x.e.id}><Link href={`/entree/emplois/${x.e.id}`}>{x.e.code}</Link> {x.e.intitule} <small>({x.positions})</small></li>)}</ul>}</div>
           </section>); })}</div>
-      </>}
-      {vue === "creer" && rh && <>
-        <h2>Créer un Emploi</h2>
-        <FormulaireEmploi services={services} classes={classes} emplois={tousEmplois.map((x) => ({ id: x.e.id, code: x.e.code, intitule: x.e.intitule, service: x.e.codeService, classification: x.e.niveauClassification, typeContrat: x.e.typeContrat, grille: x.e.codeGrille, idManager: x.e.idEmploiManager,
-          fiche: x.e.fiche ?? { mission: "", activites: "", competences: "", conditions: "" } }))} />
       </>}
       {vue === "contrats" && <>
         {contrats.length === 0 ? <p className="vide">Aucun contrat.</p> : (

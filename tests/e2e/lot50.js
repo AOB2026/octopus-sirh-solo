@@ -12,7 +12,7 @@ const FR = /\b(les|des|du|aucun|aucune|votre|vos|avec|pour|dans|sur la|à valide
   const page = async (u) => { await p.goto(BASE + u); await p.waitForFunction(() => document.documentElement.lang === 'en'); await p.waitForTimeout(500); return p.locator('main').innerText(); };
   const attendus = {
     '/reporting/nouveau': ['Create a new report', 'Report columns', 'Preview', 'Export to Excel'],
-    '/entree?vue=creer': ['Create a job', 'Pay grid code', 'Job description', 'Main purpose'],
+    '/entree?vue=creer': ['Do you want to create a new job code?', 'Pay grid code', 'Main purpose'],
     '/equipe': ['Sent on', 'Supporting document', 'Sort by'],
     '/rgpd': ['Personal data protection'],
     '/cycles': ['All employees\' schedules', 'Change the schedule of the selected people'],

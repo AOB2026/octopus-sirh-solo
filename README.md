@@ -726,3 +726,66 @@ Migration 0033. Tests : `tests/entree-lot63.test.ts`, `tests/entree.test.ts` (mi
   - chaque carte montre la photo ou les initiales, le nom, la fonction entre parenthèses, le service, et l'e-mail et le téléphone au survol ;
   - l'organigramme s'ouvre centré sur la direction.
 - **Tests** : e2e `tests/e2e/lot53.js` (10 contrôles), lots 31 et 40 adaptés ; outil de captures `tests/e2e/zz-captures.js` (hors campagne).
+
+## Lot 69 : Entrée, contrats, lien du futur salarié, signature
+
+- **Module Entrée**
+  - Plus de description sous le titre.
+  - La description de la grille est raccourcie : « Grille interne de rémunération (salaire annuel brut, base temps plein) ».
+  - L'onglet « Créer un Emploi » disparaît. Les Codes Emploi s'ouvrent sur « Souhaitez-vous créer un nouveau code emploi ? » avec un bouton **+**. Le bouton ouvre la création dans une fenêtre repensée en 4 blocs : partir d'un emploi existant, identification, rémunération et contrat, fiche. L'ancienne adresse `?vue=creer` ouvre directement cette fenêtre.
+  - **Codes position** au format `POS-00001`, distincts des codes emploi. Les codes existants sont renumérotés une seule fois (journal « positions_recodees »), et un code position ne peut pas commencer par `EMP-`.
+  - **Positions à pourvoir** : colonne corbeille. La position est effacée si aucun contrat ne s'y rattache, sinon fermée. La corbeille est remplacée par « — » si un contrat est en cours.
+  - **Référentiel des codes emploi** fourni par la RH (50 emplois, intitulés et codes grille, `REFERENTIEL_EMPLOIS`). Il est appliqué une seule fois, positions comprises (journal « referentiel_emplois »). Les modifications ultérieures de la RH ne sont pas écrasées.
+- **Contrats**
+  - **Jamais de date de fin en CDI** : le champ est absent du formulaire et masqué par CSS même avant le chargement du script, la date de fin est ignorée côté serveur et non affichée.
+  - Salaire vide par défaut (le salaire de référence de la position est rappelé en aide).
+  - Plus de date de naissance à saisir : le futur salarié la fournit.
+- **Étape « 1. Création du contrat » en onglets** : Compléter les informations, Récupérer les informations du salarié, Rédiger le contrat (avec la co-rédaction), Prévisualiser le contrat (avec les commentaires).
+- **Lien du futur salarié**
+  - Page repensée en 4 blocs numérotés : identité, coordonnées, contact d'urgence, pièces.
+  - Pièces déposées dans des zones cliquables avec aperçu (photo ronde, image ou PDF).
+  - **Contact d'urgence en 4 champs** : nom, lien, téléphone, e-mail facultatif. Une ligne de synthèse alimente le dossier salarié.
+  - **Envoi réparé** :
+    - le formulaire n'est plus vidé en cas d'erreur (saisies et fichiers conservés) ;
+    - les photos du téléphone (lourdes ou en HEIC) sont converties en JPEG de 1 800 px au plus avant l'envoi.
+  - Après « Transmettre », les informations et les vignettes des pièces apparaissent dans l'onglet « Récupérer les informations du salarié », et le contrat est mis à jour.
+- **Signature par le salarié**
+  - Le lien affiche le contrat en PDF (cadre sur ordinateur, texte lisible sur téléphone) avec un bouton « Ouvrir le PDF » (`/api/signature/[jeton]/pdf`).
+  - Il recueille une **signature manuscrite** à la souris ou au doigt (composant `SignatureManuscrite`, réutilisable).
+  - « Signer électroniquement » transmet la signature à Octopus : statut « signé », alerte à la RH, image insérée dans le PDF du contrat.
+  - `X-Frame-Options` passe à `SAMEORIGIN` pour permettre l'aperçu du PDF dans la page.
+- **Tests** : `tests/entree-lot69.test.ts`, e2e lots 38, 49 et 51 adaptés (signature dessinée, onglets, corbeille, codes POS-, référentiel).
+
+## Lot 70 : Sorties (motifs, démarche, délais, checklist d'offboarding)
+
+- **Ajouter une sortie** depuis le module Sorties (bouton +, fenêtre en 3 blocs) :
+  - on choisit le collaborateur, le motif et la date de notification ;
+  - la démarche, les délais à respecter et la checklist s'affichent aussitôt, avant l'enregistrement ;
+  - la date de sortie est conseillée : notification + préavis, ou délais de la rupture conventionnelle, ou terme du CDD.
+- **10 motifs**, dont le nouveau « Licenciement économique ». Pour chaque motif, la démarche est décrite étape par étape et les délais sont précisés :
+  - préavis selon la convention collective IDCC 2216 et la catégorie : démission 1, 2 ou 3 mois ; licenciement 1 ou 2 mois pour un employé selon l'ancienneté, 2 mois pour un agent de maîtrise, 3 mois pour un cadre ; retraite jusqu'à 6 mois pour un cadre ;
+  - rupture conventionnelle : rétractation de 15 jours calendaires, homologation de 15 jours ouvrables ;
+  - licenciement : délais de convocation et de notification ; licenciement économique : CSP, information de la DREETS, priorité de réembauche ;
+  - délais de prévenance de la période d'essai, indemnité de fin de CDD.
+  - Fonctions pures : `procedureSortie`, `preavisMois`, `sortieConseillee` (`src/lib/offboarding.ts`). Le contenu est indicatif, à faire valider par un juriste.
+- **Checklist d'offboarding selon le motif**, en 6 catégories : légal, administratif, paie, matériel, accès, humain. Elle couvre notamment le certificat de travail, l'attestation France Travail, le solde de tout compte, la DSN de fin de contrat (dans les 5 jours), la portabilité mutuelle et prévoyance, la restitution du matériel et du badge, la coupure des accès, l'entretien de départ et la passation. Chaque tâche a son responsable et son échéance, calculée à partir de la date de sortie (colonne `offboarding_taches.categorie`, migration 0036).
+- **Page d'une sortie** (`/sorties/[id]`) : motif, date, catégorie, avancement, démarche et délais, checklist par catégorie à cocher. La liste des départs y renvoie par « Démarche et checklist », et le dossier salarié affiche aussi la checklist par catégorie.
+- **Tests** : `tests/offboarding-lot70.test.ts`, e2e `tests/e2e/lot54.js` (9 contrôles), lot 18 adapté.
+
+## Lot 71 : mobile, calendrier, recherche dans le menu, signature manuscrite, organigramme PDF
+
+- **Mobile** : le menu latéral se referme automatiquement dès qu'une page est choisie (clic sur un lien ou changement de page).
+- **Recherche dans le menu**, au-dessus des favoris : elle trouve fonctionnalités et sous-pages sans tenir compte des accents ni des majuscules, et affiche le chemin dans l'arborescence (ex. « Paie › Dossiers de paie »). Entrée ouvre le premier résultat, Échap efface.
+- **Calendrier au mois, à la semaine ou au jour**, sur ordinateur comme sur téléphone (`?vue=mois|semaine|jour&date=`) :
+  - navigation précédent / suivant adaptée à la vue, bouton « Aujourd'hui » ;
+  - un clic sur un numéro de jour ouvre la vue du jour ;
+  - la semaine s'affiche en 7 colonnes de cartes (une colonne par ligne sur téléphone) ;
+  - le jour sépare « Toute la journée » et « Horaires ».
+- **Signature manuscrite** à la souris ou au doigt (composant `SignatureManuscrite`), insérée dans l'encart prévu du PDF :
+  - **charte RGPD** : elle remplace la saisie du nom ;
+  - **règlement intérieur** : on ne fait plus seulement « J'ai pris connaissance », on signe ; l'exemplaire signé est classé dans le dossier et la signature vaut prise de connaissance ;
+  - **contrat de travail** (lot 69).
+  - Image contrôlée côté serveur (`src/lib/signature-image.ts`), colonne `signatures_documents.image` (migration 0037).
+- **Organigramme téléchargeable en PDF** (`/api/organigramme`, mêmes filtres que la page) : A3 paysage. Une vue d'ensemble montre la direction et ses rattachés reliés par une barre, puis chaque branche a sa page avec les équipes empilées, au format cartes (initiales colorées, nom, fonction, service).
+- **Prime mobilité, valorisation RSE** : le graphique passe en barres horizontales triées, avec les libellés lisibles en entier (plus de chevauchement sur l'axe des abscisses).
+- **Tests** : `tests/lot71.test.ts`, e2e `tests/e2e/lot55.js` (12 contrôles), lot 42 adapté (charte signée à la main).

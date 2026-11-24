@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/connect";
 import { candidats, collaborateurs, contratsEmbauche, contratsPieces, documents, emplois, infosPersonnelles, journalAudit, offres, postes, utilisateurs } from "@/db/schema";
 import type { Acteur, Resultat } from "./gta-db";
-import { articlesGeneres, CIRCUIT, codeGrilleDepuisSalaire, type TexteModifie, codeSuivant, ficheEmploiDefaut, ficheEnTexte, GRILLE, type FicheEmploi, controlerContrat, controlerInfos, emailPro, etapeSuivante, periodeEssai, STATUTS_CONTRAT, type SaisieContrat, type StatutContrat } from "./entree";
+import { articlesGeneres, codePositionSuivant, contactUrgenceTexte, FORMAT_POSITION, REFERENTIEL_EMPLOIS, CIRCUIT, codeGrilleDepuisSalaire, type TexteModifie, codeSuivant, ficheEmploiDefaut, ficheEnTexte, GRILLE, type FicheEmploi, controlerContrat, controlerInfos, emailPro, etapeSuivante, periodeEssai, STATUTS_CONTRAT, type SaisieContrat, type StatutContrat } from "./entree";
 import { TAILLE_MAX_OCTETS, typeReel } from "./adp-db";
 import { bu, csp, etablissement, societe } from "./organisation";
 import { PARAM_REG_DEFAUT } from "./paie-reglementaire";
@@ -32,14 +32,14 @@ export async function assurerPostesDepuisCollaborateurs(db: Db): Promise<number>
   const l = await db.select().from(collaborateurs).where(eq(collaborateurs.statut, "en_poste")).orderBy(asc(collaborateurs.idCollaborateur));
   const codes: string[] = [];
   for (const c of l) {
-    const code = codeSuivant(c.codeService, codes); codes.push(code);
+    const code = codePositionSuivant(codes); codes.push(code);
     await db.insert(postes).values({ code, intitule: c.intitulePoste, codeService: c.codeService, bu: bu(c.codeService), etablissement: etablissement(c.codeService, c.idCollaborateur), csp: csp(c.niveauClassification),
       niveauClassification: c.niveauClassification, typeContrat: c.typeContrat, salaireReference: c.salaireBrutMensuel, idManagerPoste: c.idManager, statut: "pourvu", idTitulaire: c.idCollaborateur });
   }
   // Trois postes ouverts (fictifs) pour la démonstration
   const mgr = (s: string) => l.find((c) => c.codeService === s && l.some((x) => x.idManager === c.idCollaborateur))?.idCollaborateur ?? null;
   for (const [s, i, cl, e] of [["VENTES", "Conseiller de vente", "Employé N2", "Magasin de Montreuil"], ["LOG", "Préparateur de commandes", "Employé N1", "Entrepôt de Gonesse"], ["RH", "Chargé de recrutement", "TAM N2", "Siège (Paris 8e)"]] as const) {
-    const code = codeSuivant(s, codes); codes.push(code);
+    const code = codePositionSuivant(codes); codes.push(code);
     await db.insert(postes).values({ code, intitule: i, codeService: s, bu: bu(s), etablissement: e, csp: csp(cl), niveauClassification: cl, typeContrat: "CDI", salaireReference: cl.startsWith("TAM") ? "2350" : "1950", idManagerPoste: mgr(s), statut: "ouvert" });
   }
   return l.length + 3;
@@ -53,8 +53,9 @@ export async function creerPoste(db: Db, a: Acteur, d: SaisiePoste, idOrigine: n
   if (d.niveauClassification.trim().length < 3) return { ok: false, erreur: "Classification obligatoire." };
   if (d.idManagerPoste) { const [m] = await db.select().from(collaborateurs).where(eq(collaborateurs.idCollaborateur, d.idManagerPoste)); if (!m) return { ok: false, erreur: "Manager du poste introuvable." }; }
   const existants = (await db.select({ c: postes.code }).from(postes)).map((x) => x.c);
-  const code = d.code?.trim().toUpperCase() || codeSuivant(d.codeService, existants);
-  if (!/^[A-Z0-9-]{3,20}$/.test(code)) return { ok: false, erreur: "Code poste : lettres, chiffres et tirets (3 à 20)." };
+  const code = d.code?.trim().toUpperCase() || codePositionSuivant(existants);
+  if (!/^[A-Z0-9-]{3,20}$/.test(code)) return { ok: false, erreur: "Code position : lettres, chiffres et tirets (3 à 20)." };
+  if (code.startsWith("EMP-")) return { ok: false, erreur: "Un code position ne commence pas par « EMP- » (réservé aux codes emploi)." };
   if (existants.includes(code)) return { ok: false, erreur: `Le code ${code} existe déjà.` };
   const [r] = await db.insert(postes).values({ code, intitule: d.intitule.trim().slice(0, 100), codeService: d.codeService, bu: bu(d.codeService), etablissement: d.etablissement, csp: csp(d.niveauClassification),
     niveauClassification: d.niveauClassification.trim(), typeContrat: d.typeContrat, salaireReference: d.salaireReference ? String(d.salaireReference) : null, idManagerPoste: d.idManagerPoste, statut: "ouvert", idOrigine, idEmploi: d.idEmploi ?? null }).returning({ id: postes.id });
@@ -82,7 +83,33 @@ export async function listerPostes(db: Db, f: { statut?: string; service?: strin
 
 /* ───────────── Lot 65 : codes emploi, positions, grille ───────────── */
 /** Rattache chaque position (poste) sans emploi à un code emploi (même intitulé et même service), en le créant au besoin ; puis renseigne l'emploi du manager. Idempotent, n'écrase rien. */
+/** Lot 69 : codes position au format « POS-00001 », distincts des codes emploi (une seule fois, dans l'ordre de création). */
+export async function recoderPositions(db: Db): Promise<number> {
+  const l = await db.select({ id: postes.id, code: postes.code }).from(postes).orderBy(asc(postes.id));
+  const aRecoder = l.filter((p) => !FORMAT_POSITION.test(p.code));
+  if (!aRecoder.length) return 0;
+  const codes = l.map((p) => p.code);
+  for (const p of aRecoder) {
+    const code = codePositionSuivant(codes); codes.push(code);
+    await db.update(postes).set({ code }).where(eq(postes.id, p.id));
+  }
+  await journal(db, null, "positions_recodees", String(aRecoder.length), { exemple: `${aRecoder[0].code} → POS-…` });
+  return aRecoder.length;
+}
+/** Lot 69 : applique une fois le référentiel des codes emploi validé par la RH (intitulés et codes grille), positions comprises. */
+export async function appliquerReferentielEmplois(db: Db): Promise<number> {
+  const [deja] = await db.select({ id: journalAudit.id }).from(journalAudit).where(eq(journalAudit.action, "referentiel_emplois")).limit(1);
+  if (deja) return 0;
+  let n = 0;
+  for (const [code, intitule, grille] of REFERENTIEL_EMPLOIS) {
+    const r = await db.update(emplois).set({ intitule, codeGrille: grille }).where(eq(emplois.code, code)).returning({ id: emplois.id });
+    if (r.length) { n++; await db.update(postes).set({ intitule }).where(eq(postes.idEmploi, r[0].id)); }
+  }
+  if (n) await journal(db, null, "referentiel_emplois", String(n), { version: 1 });
+  return n;
+}
 export async function assurerEmplois(db: Db): Promise<number> {
+  await recoderPositions(db);
   const sans = await db.select().from(postes).where(sql`${postes.idEmploi} is null`).orderBy(asc(postes.id));
   if (!sans.length) return 0;
   const existants = await db.select().from(emplois);
@@ -118,6 +145,7 @@ export async function assurerEmplois(db: Db): Promise<number> {
 
 export async function listerEmplois(db: Db, f: { q?: string; service?: string; grille?: string } = {}) {
   await assurerEmplois(db);
+  await appliquerReferentielEmplois(db);
   const l = await db.select().from(emplois).orderBy(asc(emplois.code));
   const pos = await db.select({ idEmploi: postes.idEmploi, statut: postes.statut, idTitulaire: postes.idTitulaire }).from(postes);
   const parId = new Map(l.map((e) => [e.id, e]));
@@ -204,6 +232,21 @@ export async function creerPosition(db: Db, a: Acteur, idEmploi: number, d: Sais
   return { ok: true, id: r.id, code: r.code, liberee: ancienne?.code };
 }
 
+/** Suppression d'une position à pourvoir (corbeille) : effacée si aucun contrat ne s'y rattache, sinon fermée (historique conservé). */
+export async function supprimerPosition(db: Db, a: Acteur, id: number): Promise<Resultat<{ supprimee: boolean }>> {
+  if (a.role !== "RH_ADMIN") return { ok: false, erreur: "Réservé à la RH." };
+  const [p] = await db.select().from(postes).where(eq(postes.id, id));
+  if (!p) return { ok: false, erreur: "Position introuvable." };
+  if (p.statut === "pourvu" || p.idTitulaire) return { ok: false, erreur: "Une position occupée ne peut pas être supprimée." };
+  const lies = await db.select({ id: contratsEmbauche.id, statut: contratsEmbauche.statut }).from(contratsEmbauche).where(eq(contratsEmbauche.idPoste, id));
+  if (lies.some((c) => !["refuse", "annule"].includes(c.statut))) return { ok: false, erreur: "Un contrat en cours porte sur cette position." };
+  const [orig] = await db.select({ id: postes.id }).from(postes).where(eq(postes.idOrigine, id)).limit(1);
+  if (lies.length || orig) await db.update(postes).set({ statut: "ferme" }).where(eq(postes.id, id));
+  else await db.delete(postes).where(eq(postes.id, id));
+  await journal(db, a, "position_supprimee", p.code, { fermee: !!(lies.length || orig) });
+  return { ok: true, supprimee: !(lies.length || orig) };
+}
+
 /** Données des exports Excel (codes emploi, positions). */
 export async function feuilleEmplois(db: Db) {
   const l = await listerEmplois(db);
@@ -287,14 +330,17 @@ export const empreinteContrat = (c: typeof contratsEmbauche.$inferSelect, p: typ
   createHash("sha256").update(JSON.stringify({ id: c.id, prenom: c.prenom, nom: c.nom, type: c.typeContrat, debut: c.dateDebut, fin: c.dateFin, salaire: c.salaireBrut, temps: c.tauxTemps, poste: p.code, classification: p.niveauClassification })).digest("hex");
 
 /** Signature électronique (simulée) par le salarié, depuis le lien reçu par e-mail : nom saisi identique, case d'acceptation, lien non expiré. */
-export async function signerContrat(db: Db, jeton: string, nomSaisi: string, accepte: boolean, maintenant = new Date()): Promise<Resultat> {
+/** Signature du futur salarié : signature manuscrite (souris ou doigt, image PNG) et/ou nom saisi, plus la mention « lu et approuvé ». */
+export async function signerContrat(db: Db, jeton: string, saisie: string | { nom?: string; image?: string }, accepte: boolean, maintenant = new Date()): Promise<Resultat> {
   const x = await contratParJeton(db, jeton);
   if (!x || x.c.statut !== "attente_salarie") return { ok: false, erreur: "Lien invalide ou contrat déjà signé." };
   if (!x.c.jetonExpire || x.c.jetonExpire < maintenant) return { ok: false, erreur: "Ce lien a expiré : contactez le service RH." };
-  const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-  if (norm(nomSaisi) !== norm(`${x.c.prenom} ${x.c.nom}`)) return { ok: false, erreur: "Saisissez vos prénom et nom tels qu'ils figurent sur le contrat." };
+  const s = typeof saisie === "string" ? { nom: saisie } : saisie;
+  const image = s.image && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s.image) && s.image.length < 400_000 ? s.image : undefined;
+  const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  if (!image && norm(s.nom ?? "") !== norm(`${x.c.prenom} ${x.c.nom}`)) return { ok: false, erreur: s.image ? "Signature illisible : signez à nouveau dans le cadre." : "Signez dans le cadre (souris ou doigt)." };
   if (!accepte) return { ok: false, erreur: "Cochez la case pour confirmer que vous avez lu et acceptez le contrat." };
-  const signature = { nom: `${x.c.prenom} ${x.c.nom}`, le: maintenant.toISOString(), empreinte: empreinteContrat(x.c, x.p) };
+  const signature = { nom: `${x.c.prenom} ${x.c.nom}`, le: maintenant.toISOString(), empreinte: empreinteContrat(x.c, x.p), ...(image ? { image } : {}) };
   await db.update(contratsEmbauche).set({ statut: "signe", signatureSalarie: signature, jeton: null, etapes: [...x.c.etapes, { etape: "attente_salarie", decision: "signé (salarié)", par: null, nom: signature.nom, le: signature.le }] }).where(eq(contratsEmbauche.id, x.c.id));
   await journal(db, null, "contrat_signe_salarie", String(x.c.id), { empreinte: signature.empreinte.slice(0, 16) });
   await notifier(db, await utilisateursRH(db), { titre: "Contrat signé par le salarié", message: `${x.c.prenom} ${x.c.nom} : créez son profil`, lien: `/entree/contrats/${x.c.id}` });
@@ -390,7 +436,7 @@ export async function lireContrat(db: Db, a: Acteur, id: number) {
   const estManager = a.idCollaborateur !== null && p.p.idManagerPoste === a.idCollaborateur;
   const redacteur = c.redacteurs.includes(a.idUtilisateur);
   if (a.role !== "RH_ADMIN" && !estManager && !redacteur) return null;
-  const pieces = await db.select({ id: contratsPieces.id, nature: contratsPieces.nature, nomFichier: contratsPieces.nomFichier }).from(contratsPieces).where(eq(contratsPieces.idContrat, id));
+  const pieces = await db.select({ id: contratsPieces.id, nature: contratsPieces.nature, nomFichier: contratsPieces.nomFichier, typeMime: contratsPieces.typeMime }).from(contratsPieces).where(eq(contratsPieces.idContrat, id));
   return { c, p: { ...p.p, managerNom: p.mP ? `${p.mP} ${p.mN}` : undefined }, estManager, redacteur, peutModifier: c.statut === "creation" && (a.role === "RH_ADMIN" || redacteur), peutCommenter: !["profil_cree", "annule", "refuse"].includes(c.statut), pieces };
 }
 
@@ -484,6 +530,7 @@ export async function soumettreInfos(db: Db, jeton: string, infos: Record<string
   }
   if (lignes.length) { await db.delete(contratsPieces).where(and(eq(contratsPieces.idContrat, x.c.id), inArray(contratsPieces.nature, [...new Set(lignes.map((l) => l.nature))]))); await db.insert(contratsPieces).values(lignes); }
   i.nir = i.nir.replace(/\s/g, "").toUpperCase();
+  i.contactUrgence = contactUrgenceTexte(i);
   // Les informations mettent le contrat à jour : le préambule (identité) est régénéré même s'il avait été rédigé à la main
   const texteModifie = x.c.texteModifie ? { ...x.c.texteModifie, preambule: undefined } : null;
   await db.update(contratsEmbauche).set({ infosSalarie: i, dateNaissance: i.dateNaissance, infosSoumisesLe: maintenant, texteModifie }).where(eq(contratsEmbauche.id, x.c.id));

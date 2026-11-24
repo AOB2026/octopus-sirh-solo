@@ -2,16 +2,21 @@ import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import type { Db } from "@/db/connect";
 import { collaborateurs, journalAudit, offboardingTaches } from "@/db/schema";
 import type { Acteur } from "./gta-db";
-import { avancement, tachesDepart } from "./offboarding";
+import { avancement, procedureSortie, tachesDepart, tachesProcedure } from "./offboarding";
+import { ancienneteEnMois } from "./gta";
+import { csp } from "./organisation";
 
 type Res<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
 const echec = (erreur: string): { ok: false; erreur: string } => ({ ok: false, erreur });
 
 /** Crée la checklist de départ (une seule fois par collaborateur). */
-export async function creerChecklistDepart(db: Db, idCollaborateur: number, dateSortie: string): Promise<number> {
+/** Lot 70 : la checklist dépend du motif (tâches légales, administratives, paie, matériel, accès, humaines). */
+export async function creerChecklistDepart(db: Db, idCollaborateur: number, dateSortie: string, motif?: string): Promise<number> {
   const deja = await db.select({ id: offboardingTaches.id }).from(offboardingTaches).where(eq(offboardingTaches.idCollaborateur, idCollaborateur)).limit(1);
   if (deja.length) return 0;
-  const l = tachesDepart(dateSortie);
+  const [c] = motif ? await db.select().from(collaborateurs).where(eq(collaborateurs.idCollaborateur, idCollaborateur)) : [];
+  const l: { libelle: string; responsable: string; echeance: string; categorie?: string }[] = c && motif
+    ? tachesProcedure(procedureSortie(motif, csp(c.niveauClassification), ancienneteEnMois(c.dateEmbauche, dateSortie)), dateSortie) : tachesDepart(dateSortie);
   await db.insert(offboardingTaches).values(l.map((t) => ({ idCollaborateur, ...t })));
   return l.length;
 }

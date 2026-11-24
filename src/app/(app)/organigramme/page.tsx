@@ -102,6 +102,7 @@ export default async function Organigramme({ searchParams }: { searchParams: Pro
           </select>
         </label>
         <button type="submit" className="secondaire">Filtrer</button>
+        <a className="btn" href={`/api/organigramme?${new URLSearchParams({ ...(choisi && { service: choisi }), ...(societe && { societe }) })}`} download>Télécharger en PDF</a>
       </form>
       {nq.length >= 2 && (
         <section className="carte" aria-labelledby="t-resultats">

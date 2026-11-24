@@ -33,7 +33,7 @@ export async function declarerSortie(db: Db, a: Acteur, id: number, dateSortie: 
   if (dateSortie < c.dateEmbauche) return echec("La date de sortie ne peut pas précéder la date d'embauche.");
   if (dateSortie > ajouterJours(ref, 730)) return echec("Date de sortie trop lointaine (2 ans maximum).");
   await db.update(collaborateurs).set({ dateSortie, motifSortie: motif, statut: dateSortie <= ref ? "sorti" : c.statut, modifieLe: new Date() }).where(eq(collaborateurs.idCollaborateur, id));
-  await creerChecklistDepart(db, id, dateSortie);
+  await creerChecklistDepart(db, id, dateSortie, motif);
   await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "sortie_declaree", objet: String(id), detail: { dateSortie, motif } });
   return { ok: true };
 }

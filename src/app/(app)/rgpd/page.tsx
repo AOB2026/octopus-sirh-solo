@@ -8,6 +8,7 @@ import { DPO } from "@/lib/rgpd";
 import { FormulaireAction } from "@/components/formulaire-action";
 import { EnteteCharte, LiensReglementation, Registre, TexteCharte } from "@/components/charte-texte";
 import { exercerDroitAction, relancerAction, signerCharteAction } from "./actions";
+import { SignatureManuscrite } from "@/components/signature-manuscrite";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export default async function Rgpd() {
         ) : s.idCollaborateur !== null && (
           <FormulaireAction action={signerCharteAction} bouton="Signer électroniquement la charte" className="carte formulaire">
             <p>Après lecture, signez la charte : un exemplaire PDF signé sera classé dans votre dossier (Documents) et dans votre coffre-fort numérique.</p>
-            <label>Saisissez vos prénom et nom<input name="nom" required autoComplete="name" /></label>
+            <SignatureManuscrite libelle="Votre signature (souris ou doigt)" />
             <label className="case"><input type="checkbox" name="lu" required /> Lu et approuvé</label>
           </FormulaireAction>
         )}

@@ -1,7 +1,7 @@
 import { ajouterJours, ageEnAnnees, ancienneteEnMois, compterJoursOuvres, joursOuvresDansBornes } from "./gta";
 
 /** Calculs du tableau de bord direction : fonctions pures, testables sans base de données. */
-export const MOTIFS_SORTIE = ["Démission", "Fin de CDD", "Fin de stage ou d'alternance", "Fin de période d'essai", "Rupture conventionnelle", "Licenciement", "Retraite", "Mutation", "Autre"] as const;
+export const MOTIFS_SORTIE = ["Démission", "Fin de CDD", "Fin de stage ou d'alternance", "Fin de période d'essai", "Rupture conventionnelle", "Licenciement", "Licenciement économique", "Retraite", "Mutation", "Autre"] as const;
 export const TYPES_A_ECHEANCE = ["CDD", "Stage", "Alternance", "Freelance"];
 /** Types d'absence comptés dans l'absentéisme : les congés payés et RTT sont des absences prévues, hors absentéisme. */
 export const TYPES_ABSENTEISME = ["Maladie", "Absence non rémunérée", "Autre"];

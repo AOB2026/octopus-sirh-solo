@@ -4,6 +4,10 @@ import { exigerRole } from "@/lib/session";
 import { getDateReference } from "@/lib/parametres";
 import { suiviSorties } from "@/lib/offboarding-db";
 import { frDate } from "@/lib/gta";
+import { collaborateurs } from "@/db/schema";
+import { and, eq, isNull } from "drizzle-orm";
+import { csp } from "@/lib/organisation";
+import { NouvelleSortie } from "./nouvelle-sortie";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +24,7 @@ function Tableau({ l }: { l: L[] }) {
         <tr key={x.id}>
           <td>{x.prenom} {x.nom}<br /><small style={{ color: "var(--discret)" }}>{x.poste}</small></td><td>{x.service}</td><td>{x.contrat}{x.dateFinContrat ? <><br /><small>fin prévue {frDate(x.dateFinContrat)}</small></> : null}</td><td>{frDate(x.dateSortie)}</td><td>{x.motif || "—"}</td>
           <td>{x.total === 0 ? "—" : <>{x.faites}/{x.total} <span className={`badge ${x.pct === 100 ? "vert" : x.enRetard ? "rouge" : "orange"}`}>{x.pct} %</span>{x.enRetard > 0 && <small> · {x.enRetard} en retard</small>}</>}</td>
-          <td><Link className="btn secondaire petit" href={`/collaborateurs/${x.id}`}>Ouvrir le dossier</Link> <Link className="btn secondaire petit" href={`/paie/solde/${x.id}`}>Solde de tout compte</Link></td>
+          <td><Link className="btn petit" href={`/sorties/${x.id}`}>Démarche et checklist</Link> <Link className="btn secondaire petit" href={`/collaborateurs/${x.id}`}>Ouvrir le dossier</Link> <Link className="btn secondaire petit" href={`/paie/solde/${x.id}`}>Solde de tout compte</Link></td>
         </tr>))}</tbody>
     </table></div>
   );
@@ -33,6 +37,7 @@ export default async function Sorties({ searchParams }: { searchParams: SP }) {
   const ref = await getDateReference(db);
   const r = (await suiviSorties(db, { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role }, ref.date))!;
   const tous = [...r.aVenir, ...r.effectues];
+  const partants = await db.select().from(collaborateurs).where(and(eq(collaborateurs.statut, "en_poste"), isNull(collaborateurs.dateSortie)));
   const services = [...new Set(tous.map((x) => x.service))].sort(), contrats = [...new Set(tous.map((x) => x.contrat))].sort();
   const q = norm(sp.q ?? "").trim(), du = sp.du ?? "", au = sp.au ?? "", tri = (sp.tri ?? "sortie") in TRIS ? sp.tri ?? "sortie" : "sortie", sens = sp.sens === "asc" ? 1 : -1;
   const garde = (x: L) => (!q || norm(`${x.prenom} ${x.nom} ${x.id} ${x.poste} ${x.motif}`).includes(q)) && (!sp.service || x.service === sp.service) && (!sp.contrat || x.contrat === sp.contrat) && (!du || x.dateSortie >= du) && (!au || x.dateSortie <= au);
@@ -45,7 +50,9 @@ export default async function Sorties({ searchParams }: { searchParams: SP }) {
   return (
     <main>
       <h1>Sorties et départs</h1>
-      <p className="sous-titre">Suivi de la checklist de départ de chaque collaborateur qui quitte l'entreprise. La sortie se déclare depuis le dossier du collaborateur.</p>
+      <p className="sous-titre">Démarche, délais et checklist de départ de chaque collaborateur qui quitte l&apos;entreprise.</p>
+      <NouvelleSortie dateRef={ref.date} partants={partants.map((c) => ({ id: c.idCollaborateur, nom: `${c.nom} ${c.prenom} (${c.idCollaborateur})`, csp: csp(c.niveauClassification), embauche: c.dateEmbauche, contrat: c.typeContrat, finContrat: c.dateFinContrat, service: c.codeService }))
+        .sort((x, y) => x.nom.localeCompare(y.nom, "fr"))} />
       {r.contratsEchus.length > 0 && (
         <section className="carte" aria-label="Contrats échus à régulariser">
           <h2>Contrats arrivés à échéance ({r.contratsEchus.length})</h2>

@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icone } from "./icones";
 import { basculerFavoriAction, basculerGroupeAction } from "@/app/(app)/preferences-actions";
@@ -14,7 +14,11 @@ export type GroupeMenu = { id: string; titre: string; icone?: string; entrees: E
 type Props = { groupes: GroupeMenu[]; favoris: string[]; replies: string[]; libelles: { favoris: string; ajouter: string; retirer: string; replier: string; deplier: string } };
 
 export function MenuLateral({ groupes, favoris, replies, libelles }: Props) {
-  const chemin = usePathname();
+  const chemin = usePathname(), router = useRouter();
+  // Lot 71 : sur téléphone, le menu se referme dès qu'une page est choisie
+  const fermerMobile = () => { const b = document.getElementById("bascule-menu") as HTMLInputElement | null; if (b) b.checked = false; };
+  useEffect(fermerMobile, [chemin]);
+  const [q, setQ] = useState("");
   // État local (et non optimiste) : le menu reflète immédiatement le choix et le garde, même si la mise en page n'est pas rechargée.
   const [favs, majFavs] = useState(favoris);
   const [rep, majRep] = useState(replies);
@@ -33,13 +37,13 @@ export function MenuLateral({ groupes, favoris, replies, libelles }: Props) {
     const idSous = `sous-${prefixe}${e.href.replace(/[^a-z0-9]/gi, "-")}`;
     return (
       <div key={prefixe + e.href} className={`menu-ligne${sous ? " a-sous" : ""}${dedans(e) ? " dans" : ""}`}>
-        <Link href={e.href} aria-current={actif && !e.sous?.some((x) => chem(x.href) !== chem(e.href) && chemin.startsWith(chem(x.href))) ? "page" : undefined}>
+        <Link href={e.href} onClick={fermerMobile} aria-current={actif && !e.sous?.some((x) => chem(x.href) !== chem(e.href) && chemin.startsWith(chem(x.href))) ? "page" : undefined}>
           <Icone nom={e.icone} /><span>{e.libelle}</span>
           {e.badge && e.badge.n > 0 && <span className={e.badge.classe} aria-label={e.badge.label}>{e.badge.n}</span>}
         </Link>
         {sous && <button type="button" className={`deplier-sous${ouvert ? " ouvert" : ""}`} aria-expanded={!!ouvert} aria-controls={idSous} aria-label={`${ouvert ? libelles.replier : libelles.deplier} : ${e.libelle}`} onClick={() => majOuverts((o) => ({ ...o, [e.href]: !ouvert }))}><Icone nom="chevron" taille={14} /></button>}
         <button type="button" className={`etoile${fav ? " active" : ""}`} aria-pressed={fav} aria-label={`${fav ? libelles.retirer : libelles.ajouter} : ${e.libelle}`} title={fav ? libelles.retirer : libelles.ajouter} onClick={() => basculerFav(e.href)}>{fav ? "★" : "☆"}</button>
-        {sous && <ul className="sous-menu" id={idSous} hidden={!ouvert}>{e.sous!.map((x) => <li key={x.href}><Link href={x.href} aria-current={!x.href.includes("?") && chemin === x.href ? "page" : undefined}>{x.libelle}</Link></li>)}</ul>}
+        {sous && <ul className="sous-menu" id={idSous} hidden={!ouvert}>{e.sous!.map((x) => <li key={x.href}><Link href={x.href} onClick={fermerMobile} aria-current={!x.href.includes("?") && chemin === x.href ? "page" : undefined}>{x.libelle}</Link></li>)}</ul>}
       </div>
     );
   };
@@ -54,10 +58,29 @@ export function MenuLateral({ groupes, favoris, replies, libelles }: Props) {
       </div>
     );
   };
+  // Recherche dans le menu : fonctionnalités et sous-pages, sans tenir compte des accents ni des majuscules
+  const n = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const cible = n(q.trim());
+  const resultats = !cible ? [] : groupes.flatMap((g) => g.entrees.flatMap((e) => [
+    { href: e.href, libelle: e.libelle, icone: e.icone, chemin: g.titre, cle: `${e.libelle} ${g.titre}` },
+    ...(e.sous ?? []).map((x) => ({ href: x.href, libelle: x.libelle, icone: e.icone, chemin: `${g.titre} › ${e.libelle}`, cle: `${x.libelle} ${e.libelle}` })),
+  ])).filter((r) => n(r.cle).includes(cible)).sort((a, b) => Number(!n(a.libelle).startsWith(cible)) - Number(!n(b.libelle).startsWith(cible))).slice(0, 12);
   return (
     <nav aria-label="Navigation principale">
-      {lesFavoris.length > 0 && groupe("favoris", libelles.favoris, lesFavoris, "f", "etoile")}
-      {groupes.map((g) => groupe(g.id, g.titre, g.entrees, "", g.icone))}
+      <div className="recherche-menu" role="search">
+        <Icone nom="loupe" taille={15} />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Trouver une fonctionnalité…" aria-label="Trouver une fonctionnalité dans le menu"
+          onKeyDown={(e) => { if (e.key === "Enter" && resultats[0]) { e.preventDefault(); setQ(""); fermerMobile(); router.push(resultats[0].href); } if (e.key === "Escape") setQ(""); }} />
+      </div>
+      {q.trim() ? (
+        <div className="resultats-menu" aria-live="polite">
+          {resultats.length === 0 ? <p className="aucun-resultat">Aucune fonctionnalité trouvée.</p> : <ul>{resultats.map((r) => (
+            <li key={r.href + r.libelle}><Link href={r.href} onClick={() => { setQ(""); fermerMobile(); }}><Icone nom={r.icone} /><span><strong>{r.libelle}</strong><small>{r.chemin}</small></span></Link></li>))}</ul>}
+        </div>
+      ) : <>
+        {lesFavoris.length > 0 && groupe("favoris", libelles.favoris, lesFavoris, "f", "etoile")}
+        {groupes.map((g) => groupe(g.id, g.titre, g.entrees, "", g.icone))}
+      </>}
     </nav>
   );
 }

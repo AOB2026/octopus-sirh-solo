@@ -22,19 +22,19 @@ async function connecter(browser, email) {
   await rh.page.selectOption('select[name=motif]', 'Démission');
   await rh.page.getByRole('button', { name: 'Déclarer la sortie' }).click();
   await rh.page.getByRole('heading', { name: 'Checklist de départ' }).waitFor({ timeout: 15000 });
-  check('Checklist de départ créée (7 tâches)', (await rh.page.locator('ul.checklist li').count()) === 7);
-  await rh.page.getByRole('button', { name: /Marquer comme fait : Entretien de départ/ }).click();
-  await rh.page.getByRole('button', { name: /Marquer à faire : Entretien de départ/ }).waitFor({ timeout: 10000 });
+  check('Checklist de départ créée selon le motif (démission : 15 tâches)', (await rh.page.locator('ul.checklist li').count()) === 15);
+  await rh.page.getByRole('button', { name: /Marquer comme fait : Mener l'entretien de départ/ }).click();
+  await rh.page.getByRole('button', { name: /Marquer à faire : Mener l'entretien de départ/ }).waitFor({ timeout: 10000 });
   check('Tâche cochée par les RH', true);
 
   await rh.page.goto(BASE + '/sorties');
   const ligne = rh.page.locator('tbody tr', { hasText: 'Démission' }).first();
-  check('Suivi des sorties : départ à venir et avancement 1/7', (await ligne.count()) === 1 && /1\/7/.test(await ligne.innerText()));
+  check('Suivi des sorties : départ à venir et avancement 1/15', (await ligne.count()) === 1 && /1\/15/.test(await ligne.innerText()));
   check('Contrats échus à régulariser', (await rh.page.getByText('Contrats arrivés à échéance').count()) === 1);
 
   await mg.page.goto(fiche);
-  check('Manager : voit la checklist de départ de son équipier', (await mg.page.locator('ul.checklist li').count()) === 7);
-  check('Manager : ne peut cocher que ses tâches', (await mg.page.locator('ul.checklist button:not([disabled])').count()) === 1 && (await mg.page.locator('ul.checklist button[disabled]').count()) === 6);
+  check('Manager : voit la checklist de départ de son équipier', (await mg.page.locator('ul.checklist li').count()) === 15);
+  check('Manager : ne peut cocher que ses tâches', (await mg.page.locator('ul.checklist button:not([disabled])').count()) === 2 && (await mg.page.locator('ul.checklist button[disabled]').count()) === 13);
   check('Manager : pas de formulaire de sortie', (await mg.page.getByRole('button', { name: 'Déclarer la sortie' }).count()) === 0 && (await mg.page.getByRole('button', { name: 'Annuler la sortie' }).count()) === 0);
   await mg.page.goto(BASE + '/sorties');
   check('Manager : page Sorties refusée', mg.page.url().includes('acces=refuse') || !/Sorties et départs/.test(await mg.page.locator('h1').innerText().catch(() => '')));

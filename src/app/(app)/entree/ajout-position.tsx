@@ -25,7 +25,7 @@ export function AjoutPosition({ emploi, etablissements, managers, salaries, mana
             <label>Établissement<select name="etablissement">{etablissements.map((x) => <option key={x}>{x}</option>)}</select></label>
             <label>Type de contrat<select name="typeContrat" defaultValue={emploi.typeContrat}>{TYPES_CONTRAT.map((t) => <option key={t}>{t}</option>)}</select></label>
             <label>Salaire de référence (€, annuel brut)<input name="salaireReference" inputMode="decimal" defaultValue={emploi.salaireDefaut} /></label>
-            <label>Code position (vide = automatique)<input name="code" placeholder={`ex. ${emploi.service}-120`} /></label>
+            <label>Code position (vide = automatique)<input name="code" placeholder="ex. POS-00120" /></label>
             <SelectRecherche nom="idManagerPoste" libelle="Manager de la position" options={managers} defaut={managerDefaut ?? ""} />
             <SelectRecherche nom="idTitulaire" libelle="Salarié (vide = position à pourvoir)" options={salaries} vide="Aucun : position à pourvoir" />
           </div>
