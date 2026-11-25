@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { Arbre } from "./organigramme";
 
-const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
+const sûr = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[•●]/g, "*").replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
 const ini = (p: string, n: string) => `${p[0] ?? ""}${n[0] ?? ""}`.toUpperCase();
 const teinte = (id: number) => { const h = ((id * 47) % 360) / 360, s = 0.55, l = 0.38; const f = (n: number) => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return rgb(f(0), f(8), f(4)); };
 const compter = (n: Arbre): number => 1 + n.enfants.reduce((s, e) => s + compter(e), 0);

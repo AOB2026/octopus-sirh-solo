@@ -44,7 +44,7 @@ export const ARTICLES: Article[] = [
     "Il est affiché dans chaque établissement et consultable à tout moment sur le portail RH. Toute modification suit la même procédure." ] },
 ];
 
-const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
+const sûr = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[•●]/g, "*").replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
 
 export function empreinteRi(e: Entreprise): string {
   return createHash("sha256").update(JSON.stringify({ e: e.nom, a: e.adresse, v: VERSION_RI, t: ARTICLES })).digest("hex");

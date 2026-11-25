@@ -15,7 +15,7 @@ import { notifier, utilisateursDeCollaborateurs } from "./notifications-db";
 
 /** RGPD (lot 56) : signature électronique (simulée) de la charte, PDF versé au dossier, export des données (portabilité), suivi RH. */
 const DOC = "charte_rgpd";
-const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
+const sûr = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[•●]/g, "*").replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
 
 export function empreinteCharte(e: Entreprise): string {
   return createHash("sha256").update(JSON.stringify({ e: e.nom, a: e.adresse, v: VERSION_CHARTE, t: articlesCharte(e.nom), g: ENGAGEMENT })).digest("hex");

@@ -4,7 +4,7 @@ import type { Entreprise } from "./parametres";
 import { frDate } from "./gta";
 
 type Stats = ReturnType<typeof statistiquesEffectifs>;
-const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
+const sûr = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[•●]/g, "*").replace(/[’‘]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
 const n1 = (x: number) => String(x).replace(".", ",");
 
 export async function genererPdfEffectifs(s: Stats, e: Entreprise, ref: string): Promise<Uint8Array> {

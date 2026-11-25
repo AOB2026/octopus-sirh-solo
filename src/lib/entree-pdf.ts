@@ -3,7 +3,7 @@ import type { contratsEmbauche, postes } from "@/db/schema";
 import type { Entreprise } from "./parametres";
 import { articlesContrat } from "./entree";
 
-const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
+const sûr = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[•●]/g, "*").replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
 
 /** Contrat de travail (modèle simplifié, entreprise fictive) avec le circuit de signature : RRH puis salarié (signatures électroniques simulées). */
 /** `apercu` : filigrane « projet » tant que le contrat n'est pas signé. */

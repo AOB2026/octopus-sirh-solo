@@ -4,7 +4,7 @@ import type { Entreprise } from "./parametres";
 import { frDate } from "./gta";
 
 type Bilan = NonNullable<Awaited<ReturnType<typeof bilanFormation>>>;
-const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
+const sûr = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[•●]/g, "*").replace(/[’‘]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
 const n1 = (x: number) => x.toLocaleString("fr-FR", { maximumFractionDigits: 1 }).replace(/[  ]/g, " ");
 const eur = (x: number) => `${Math.round(x).toLocaleString("fr-FR").replace(/[  ]/g, " ")} EUR`;
 

@@ -35,7 +35,7 @@ const fixeEnBas = (p) => p.evaluate(() => { const f = document.querySelector('fo
   await p.goto(BASE + '/rgpd');
   const [dj] = await Promise.all([p.waitForEvent('download'), p.getByRole('link', { name: 'Télécharger mes données (JSON)' }).click()]);
   const json = JSON.parse(require('fs').readFileSync(await dj.path(), 'utf8'));
-  check('Export de mes données (portabilité)', !!json.dossier && !!json.signatures && json.signatures.length === 1);
+  check('Export de mes données (portabilité)', !!json.dossier && !!json.signatures && json.signatures.length >= 1);
   await p.selectOption('select[name=droit]', 'rectification'); await p.fill('textarea[name=detail]', 'Mon adresse est erronée');
   await p.getByRole('button', { name: 'Envoyer ma demande au DPO' }).click(); await p.locator('#droits p.succes').waitFor();
   await p.goto(BASE + '/demandes');

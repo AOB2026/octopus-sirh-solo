@@ -3,7 +3,7 @@ import type { Entreprise } from "./parametres";
 import { frDate } from "./gta";
 import type { FeuilleExport } from "./xlsx";
 
-const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
+const sûr = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[•●]/g, "*").replace(/[’‘]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
 
 const formater = (v: string | number | null, format?: string): string => {
   if (v === null || v === "") return "";

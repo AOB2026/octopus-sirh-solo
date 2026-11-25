@@ -13,7 +13,7 @@ async function connexion(browser, profil) {
   await r.goto(BASE + '/collaborateurs/1004');
   const onglets = await r.locator('nav.onglets a').allInnerTexts();
   check('RH : 8 onglets du dossier', onglets.length === 8 && /Synthèse/.test(onglets[0]) && onglets.some((o) => /Performance/.test(o)), onglets.join('|'));
-  check('Synthèse : établissement, société, CSP', /Établissement/.test(await r.locator('main').innerText()) && /Octopus/.test(await r.locator('main').innerText()));
+  check('Synthèse : établissement, société, CSP', /Établissement/.test(await r.locator('main').innerText()) && /Nereis/.test(await r.locator('main').innerText()));
   await r.locator('nav.onglets a', { hasText: 'Historique carrière' }).click(); await r.waitForURL(/onglet=carriere/);
   check('Onglet carrière : frise avec l\'embauche', /Embauche/.test(await r.locator('ol.frise').innerText()) && (await r.locator('nav.onglets a[aria-current=page]').innerText()) === 'Historique carrière');
   await r.goto(BASE + '/collaborateurs/1004?onglet=remuneration');

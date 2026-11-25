@@ -24,7 +24,7 @@ export async function genererWord(e: Entete, f: Record<string, string>, mentions
   return Packer.toBuffer(doc);
 }
 
-const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
+const sûr = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[•●]/g, "*").replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
 export async function genererPdfEntretien(e: Entete, f: Record<string, string>, mentions: string[]): Promise<Uint8Array> {
   const pdf = await PDFDocument.create(); pdf.setTitle(sûr(`Compte-rendu d'entretien - ${e.titre}`)); pdf.setProducer("Octopus SIRH");
   const N = await pdf.embedFont(StandardFonts.Helvetica), G = await pdf.embedFont(StandardFonts.HelveticaBold), I = await pdf.embedFont(StandardFonts.HelveticaOblique);

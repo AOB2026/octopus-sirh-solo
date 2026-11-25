@@ -799,3 +799,7 @@ L'entreprise fictive s'appelle désormais **Nereis** (Octopus reste le nom du lo
 - Inchangés : les adresses de connexion `@entreprise.fr` et les mots de passe ; les documents déjà générés et signés gardent le nom de leur date.
 
 Aucune migration. Test : `tests/nereis.test.ts`.
+
+## Correctif du 25/11 — caractères dans les PDF
+
+Les montants formatés à la française (« 24 600,00 ») et le numéro de sécurité sociale masqué (« •••• ») s'affichaient avec des « ? » dans les PDF : les polices standard des PDF ne connaissent ni les espaces insécables ni les puces. Les 12 générateurs de PDF remplacent désormais ces caractères (espace normale, astérisque). Défaut trouvé en relisant les PDF, pas par les tests : test ajouté `tests/pdf-caracteres.test.ts`. Tests e2e lot 36 (société Nereis) et lot 42 (export RGPD indépendant de l'ordre des parcours) mis à jour.

@@ -3,7 +3,7 @@ import type { Entreprise } from "./parametres";
 import { frDate } from "./gta";
 import { LIBELLE_TYPE, SECTIONS, libelleNote, type TypeEntretien } from "./performance";
 
-const sûr = (s: string) => s.replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[–—]/g, "-").replace(/[“”]/g, '"').replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€\n]/g, "?");
+const sûr = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[•●]/g, "*").replace(/[’‘]/g, "'").replace(/[–—]/g, "-").replace(/[“”]/g, '"').replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€\n]/g, "?");
 
 export type FicheEntretien = {
   collaborateur: string; poste: string; service: string; manager: string; campagne: string; type: string;
