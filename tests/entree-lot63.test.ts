@@ -43,7 +43,7 @@ test("création du contrat, co-rédaction, lien du futur salarié, commentaires,
   const jeton = lien.ok ? lien.lien.split("/").pop()! : "";
   assert.ok(await contratParJetonInfos(db, jeton, new Date("2026-11-21T10:00:00Z")));
   const infos = { nationalite: "Sénégalaise", dateNaissance: "1996-03-14", lieuNaissance: "Dakar, Sénégal", nir: "296039935212345", telephone: "06 12 34 56 78", adresse: "3 rue des Lilas", codePostal: "78140", ville: "Vélizy", urgenceNom: "Mamadou Diallo", urgenceLien: "Parent", urgenceTelephone: "0611223344", urgenceEmail: "m.diallo@exemple.fr", situationFamiliale: "Célibataire" };
-  assert.equal((await soumettreInfos(db, jeton, { ...infos, nir: "123" }, [], "2026-11-20")).ok, false, "NIR invalide");
+  // Lot 72 : un NIR incohérent ne bloque plus (signalé à la RH) ; le contrôle suivant porte sur le titre de séjour
   const nir = (() => { const corps = "2960399352123"; const cle = 97 - Number(BigInt(corps) % 97n); return corps + String(cle).padStart(2, "0"); })();
   assert.equal((await soumettreInfos(db, jeton, { ...infos, nir }, [], "2026-11-20")).ok, false, "titre de séjour obligatoire hors nationalité française");
   assert.ok((await soumettreInfos(db, jeton, { ...infos, nir }, [{ nature: "titre_sejour", nom: "ts.pdf", contenu: Buffer.from("%PDF-1.4\n") }], "2026-11-20")).ok);
@@ -68,4 +68,12 @@ test("création du contrat, co-rédaction, lien du futur salarié, commentaires,
   const docs = await db.select().from(schema.documents).where(eq(schema.documents.idCollaborateur, pr.ok ? pr.idCollaborateur : 0));
   assert.ok(docs.some((d) => d.categorie === "Pièce d'identité"));
   const d = await detailPoste(db, ouvert.p.id); assert.equal(d!.salaries.length, 1); assert.ok(d!.fiche.length > 50);
+  // Lot 72 : le compte de connexion est créé avec le profil et figure dans le module Comptes
+  assert.ok(pr.ok && pr.compte && /@/.test(pr.compte.email) && pr.compte.motDePasse.length >= 10);
+  const [u] = await db.select().from(schema.utilisateurs).where(eq(schema.utilisateurs.idCollaborateur, pr.ok ? pr.idCollaborateur : 0));
+  assert.ok(u && u.mdpAChanger && u.role === "COLLABORATEUR", "compte créé, mot de passe provisoire à changer");
+  const { listerComptes, collaborateursSansCompte, creerCompteCollaborateur } = await import("../src/lib/compte-db");
+  assert.ok((await listerComptes(db, { q: "Diallo" })).some((x) => x.id === u.id), "visible dans Comptes");
+  assert.ok(!(await collaborateursSansCompte(db)).some((x) => x.id === (pr.ok ? pr.idCollaborateur : 0)));
+  assert.equal((await creerCompteCollaborateur(db, rh, pr.ok ? pr.idCollaborateur : 0)).ok, false, "pas de second compte");
 });

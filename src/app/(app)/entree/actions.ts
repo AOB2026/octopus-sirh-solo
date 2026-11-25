@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { exigerSession } from "@/lib/session";
 import { getDateReference } from "@/lib/parametres";
-import { supprimerPosition, redigerContrat, retablirTexteContrat, changerStatutPoste, commenterContrat, creerContrat, creerEmploi, creerPosition, creerPoste, majFicheEmploi, creerProfil, deciderContrat, dupliquerPoste, envoyerEnValidation, genererLienInfos, inviterRedacteurs, majFichePoste, modifierContrat, resoudreCommentaire } from "@/lib/entree-db";
+import { supprimerPosition, redigerContrat, retablirTexteContrat, annulerRetablissement, changerStatutPoste, commenterContrat, creerContrat, creerEmploi, creerPosition, creerPoste, majFicheEmploi, creerProfil, deciderContrat, dupliquerPoste, envoyerEnValidation, genererLienInfos, inviterRedacteurs, majFichePoste, modifierContrat, resoudreCommentaire } from "@/lib/entree-db";
 import type { SaisieContrat } from "@/lib/entree";
 import type { Etat } from "../gta-actions";
 
@@ -78,7 +78,9 @@ export async function creerProfilAction(_: Etat, f: FormData): Promise<Etat> {
   const s = await exigerSession(), db = await getDb();
   const r = await creerProfil(db, acteur(s), Number(f.get("id")));
   if (!r.ok) return { erreur: r.erreur };
-  redirect(`/collaborateurs/${r.idCollaborateur}?onglet=carriere`);
+  const id = Number(f.get("id"));
+  await apres(s, id); revalidatePath("/comptes");
+  return { ok: r.compte ? `Profil créé. Compte de connexion : ${r.compte.email}, mot de passe provisoire ${r.compte.motDePasse} (affiché une seule fois, à changer à la première connexion).` : "Profil créé. Le compte de connexion n'a pas pu être créé : voir le module Comptes." };
 }
 
 const apres = async (s: Awaited<ReturnType<typeof exigerSession>>, id: number) => { revalidatePath(`/entree/contrats/${id}`); revalidatePath("/entree"); await solderNotifications(await getDb(), s.idUtilisateur, [`/entree/contrats/${id}`]); };
@@ -106,13 +108,19 @@ export async function redigerAction(_: Etat, f: FormData): Promise<Etat> {
   const s = await exigerSession(), id = Number(f.get("id"));
   const articles: Record<string, string> = {};
   for (const [k, v] of f.entries()) if (k.startsWith("article:")) articles[k.slice(8)] = String(v);
-  const r = await redigerContrat(await getDb(), acteur(s), id, { preambule: txt(f, "preambule"), articles, clauses: txt(f, "clauses") });
+  const titres = f.getAll("clauseTitre").map(String), textes = f.getAll("clauseTexte").map(String);
+  const clausesSup = titres.map((t, i) => ({ titre: t, texte: textes[i] ?? "" }));
+  const r = await redigerContrat(await getDb(), acteur(s), id, { preambule: txt(f, "preambule"), articles, clauses: txt(f, "clauses"), clausesSup });
   if (!r.ok) return { erreur: r.erreur };
   await apres(s, id); return { ok: r.n ? `Contrat enregistré : ${r.n} passage(s) rédigé(s) à la main.` : "Contrat enregistré : texte automatique." };
 }
 export async function retablirAction(f: FormData) {
   const s = await exigerSession(), id = Number(f.get("id"));
   await retablirTexteContrat(await getDb(), acteur(s), id); await apres(s, id);
+}
+export async function annulerRetablissementAction(f: FormData) {
+  const s = await exigerSession(), id = Number(f.get("id"));
+  await annulerRetablissement(await getDb(), acteur(s), id); await apres(s, id);
 }
 export async function envoyerValidationAction(_: Etat, f: FormData): Promise<Etat> {
   const s = await exigerSession(), id = Number(f.get("id"));

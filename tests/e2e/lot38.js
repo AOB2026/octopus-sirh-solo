@@ -66,8 +66,10 @@ async function connexion(browser, profil) {
   await r.fill('input[name=salaireAnnuel]', '24600');
   await r.getByRole('button', { name: /Créer le contrat/ }).click(); await r.waitForURL(/\/entree\/contrats\/\d+/);
   const url = r.url().split('?')[0];
-  await remplirInfos(browser, r, url); await r.goto(url);
-  await r.getByRole('button', { name: 'Envoyer en validation RH' }).click(); await r.waitForFunction(() => /Validation RH/.test(document.querySelector('.circuit li.courant')?.textContent || '')); await r.reload();
+  await remplirInfos(browser, r, url); await r.goto(url + '?onglet=rediger');
+  check('Lot 72 : pas d\'envoi en validation hors de l\'aperçu', (await r.getByRole('button', { name: 'Prévisualiser et envoyer le contrat' }).count()) === 0);
+  await r.goto(url + '?onglet=apercu');
+  await r.getByRole('button', { name: 'Prévisualiser et envoyer le contrat' }).click(); await r.waitForFunction(() => /Validation RH/.test(document.querySelector('.circuit li.courant')?.textContent || '')); await r.reload();
   check('Contrat créé : étape « Validation RH »', /Validation RH/.test(await r.locator('.circuit li.courant').innerText()));
   await r.getByRole('button', { name: 'Valider' }).click(); await r.waitForFunction(() => /manager/.test(document.querySelector('.circuit li.courant')?.textContent || '')); await r.reload();
   check('Étape suivante : validation du manager', /Validation du manager/.test(await r.locator('.circuit li.courant').innerText()) && (await r.getByRole('button', { name: 'Valider' }).count()) === 0);
@@ -94,7 +96,12 @@ async function connexion(browser, profil) {
   await anon.reload();
   check('Lien à usage unique', /plus valide/.test(await anon.locator('main').innerText()));
   await r.reload();
-  await r.getByRole('button', { name: 'Créer le profil salarié' }).click(); await r.waitForURL(/\/collaborateurs\/\d+\?onglet=carriere/);
+  await r.getByRole('button', { name: 'Créer le profil salarié' }).click(); await r.locator('main p.succes', { hasText: 'mot de passe provisoire' }).waitFor();
+  const mdp = (await r.locator('main p.succes', { hasText: 'mot de passe provisoire' }).innerText()).match(/provisoire (\S+)/)?.[1];
+  check('Lot 72 : compte de connexion créé avec un mot de passe provisoire', !!mdp && mdp.length >= 10, mdp);
+  await r.goto(BASE + '/comptes?q=Lambert');
+  check('Lot 72 : le nouveau salarié figure dans Comptes', /Inès LAMBERT|Inès Lambert/i.test(await r.locator('main table').innerText()));
+  await r.goBack(); await r.locator('a', { hasText: 'ouvrir le dossier' }).click(); await r.waitForURL(/\/collaborateurs\/\d+\?onglet=carriere/);
   const t = await r.locator('main').innerText();
   check('Profil créé : dossier ouvert, contrat archivé', /Inès LAMBERT/i.test(t) && /Embauche/.test(t));
   await r.goto(r.url().replace('carriere', 'documents'));

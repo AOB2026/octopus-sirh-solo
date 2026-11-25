@@ -1,13 +1,14 @@
 import { getDb } from "@/db";
 import { exigerRole } from "@/lib/session";
-import { listerComptes, journalDeSecurite } from "@/lib/compte-db";
+import { listerComptes, journalDeSecurite, collaborateursSansCompte } from "@/lib/compte-db";
+import { CreerCompte } from "./creer-compte";
 import { ActionsCompte } from "./actions-compte";
 
 export const dynamic = "force-dynamic";
 
 const LIBELLE_ACTION: Record<string, string> = {
   connexion: "Connexion", connexion_echec: "Échec de connexion", mdp_change: "Mot de passe changé", mdp_reinitialise: "Mot de passe réinitialisé",
-  compte_debloque: "Compte débloqué", compte_desactive: "Compte désactivé", compte_reactive: "Compte réactivé", role_modifie: "Rôle modifié",
+  compte_debloque: "Compte débloqué", compte_cree: "Compte créé", compte_desactive: "Compte désactivé", compte_reactive: "Compte réactivé", role_modifie: "Rôle modifié",
 };
 const LIBELLE_ROLE = { RH_ADMIN: "Administrateur RH", MANAGER: "Manager", COLLABORATEUR: "Collaborateur" } as Record<string, string>;
 
@@ -21,6 +22,7 @@ export default async function Comptes({ searchParams }: { searchParams: Promise<
   const journal = await journalDeSecurite(db, 15);
   const lien = (n: number) => `/comptes?${new URLSearchParams({ ...(q && { q }), ...(role && { role }), ...(etat && { etat }), page: String(n) })}`;
   const nbVerrous = tous.filter((c) => c.verrouille).length;
+  const sansCompte = await collaborateursSansCompte(db);
   return (
     <main>
       <div className="page-entete"><h1>Comptes utilisateurs</h1></div>
@@ -31,6 +33,13 @@ export default async function Comptes({ searchParams }: { searchParams: Promise<
         <div className="kpi erreur"><div className="kpi-valeur">{nbVerrous}</div><div className="kpi-libelle">compte{nbVerrous > 1 ? "s" : ""} verrouillé{nbVerrous > 1 ? "s" : ""}</div></div>
         <div className="kpi"><div className="kpi-valeur">{tous.filter((c) => !c.actif).length}</div><div className="kpi-libelle">désactivé{tous.filter((c) => !c.actif).length > 1 ? "s" : ""}</div></div>
       </div>
+      {sansCompte.length > 0 && (
+        <section className="carte alerte-douce" aria-labelledby="t-sans-compte">
+          <h2 id="t-sans-compte">{`Nouveaux salariés sans compte (${sansCompte.length})`}</h2>
+          <p className="discret">Profils créés depuis un contrat signé (module Entrée) ou ajoutés sans compte. Créez leur compte : un mot de passe provisoire s&apos;affiche une seule fois, à changer à la première connexion.</p>
+          <ul className="liste-sans-compte">{sansCompte.map((c) => <li key={c.id}><span><strong>{c.prenom} {c.nom}</strong><br /><small>{c.email} · {c.service}</small></span><CreerCompte id={c.id} nom={`${c.prenom} ${c.nom}`} /></li>)}</ul>
+        </section>
+      )}
       <form className="filtres" method="get">
         <input name="q" defaultValue={q} placeholder="Nom, prénom ou e-mail" aria-label="Recherche" />
         <select name="role" defaultValue={role} aria-label="Rôle"><option value="">Tous les rôles</option>{Object.entries(LIBELLE_ROLE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>

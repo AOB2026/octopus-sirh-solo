@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/connect";
 import { candidats, collaborateurs, contratsEmbauche, contratsPieces, documents, emplois, infosPersonnelles, journalAudit, offres, postes, utilisateurs } from "@/db/schema";
 import type { Acteur, Resultat } from "./gta-db";
-import { articlesGeneres, codePositionSuivant, contactUrgenceTexte, FORMAT_POSITION, REFERENTIEL_EMPLOIS, CIRCUIT, codeGrilleDepuisSalaire, type TexteModifie, codeSuivant, ficheEmploiDefaut, ficheEnTexte, GRILLE, type FicheEmploi, controlerContrat, controlerInfos, emailPro, etapeSuivante, periodeEssai, STATUTS_CONTRAT, type SaisieContrat, type StatutContrat } from "./entree";
+import { nirValide, articlesGeneres, codePositionSuivant, contactUrgenceTexte, FORMAT_POSITION, REFERENTIEL_EMPLOIS, CIRCUIT, codeGrilleDepuisSalaire, type TexteModifie, codeSuivant, ficheEmploiDefaut, ficheEnTexte, GRILLE, type FicheEmploi, controlerContrat, controlerInfos, emailPro, etapeSuivante, periodeEssai, STATUTS_CONTRAT, type SaisieContrat, type StatutContrat } from "./entree";
 import { TAILLE_MAX_OCTETS, typeReel } from "./adp-db";
 import { bu, csp, etablissement, societe } from "./organisation";
 import { PARAM_REG_DEFAUT } from "./paie-reglementaire";
@@ -348,7 +348,7 @@ export async function signerContrat(db: Db, jeton: string, saisie: string | { no
 }
 
 /** Création du profil salarié à partir du contrat signé (et du candidat) : dossier, infos personnelles, contrat PDF, poste pourvu. */
-export async function creerProfil(db: Db, a: Acteur, id: number): Promise<Resultat<{ idCollaborateur: number }>> {
+export async function creerProfil(db: Db, a: Acteur, id: number): Promise<Resultat<{ idCollaborateur: number; compte: { email: string; motDePasse: string } | null }>> {
   if (a.role !== "RH_ADMIN") return { ok: false, erreur: "Réservé à la RH." };
   const [c] = await db.select().from(contratsEmbauche).where(eq(contratsEmbauche.id, id));
   if (!c || c.statut !== "signe") return { ok: false, erreur: "Le contrat doit être signé par le salarié." };
@@ -373,8 +373,11 @@ export async function creerProfil(db: Db, a: Acteur, id: number): Promise<Result
   await db.update(contratsEmbauche).set({ statut: "profil_cree", idCollaborateurCree: idc, idDocument: doc.id, etapes: [...c.etapes, { etape: "signe", decision: "profil créé", par: a.idUtilisateur, nom: await nomActeur(db, a), le: new Date().toISOString() }] }).where(eq(contratsEmbauche.id, id));
   try { const { assurerAffectationsInitiales } = await import("./cycles-db"); await assurerAffectationsInitiales(db); } catch { /* cycle à affecter manuellement */ }
   await journal(db, a, "profil_cree_depuis_contrat", String(idc), { contrat: id, poste: p.code });
+  // Lot 72 : compte de connexion créé avec le profil (retrouvable dans « Comptes », mot de passe provisoire à changer)
+  const { creerCompteCollaborateur } = await import("./compte-db");
+  const cpt = await creerCompteCollaborateur(db, { idUtilisateur: a.idUtilisateur, role: "RH_ADMIN" }, idc);
   if (p.idManagerPoste) await notifier(db, await utilisateursDeCollaborateurs(db, [p.idManagerPoste]), { titre: "Nouvel arrivant dans votre équipe", message: `${c.prenom} ${c.nom}, à partir du ${c.dateDebut.split("-").reverse().join("/")}`, lien: `/collaborateurs/${idc}` });
-  return { ok: true, idCollaborateur: idc };
+  return { ok: true, idCollaborateur: idc, compte: cpt.ok ? { email: cpt.email, motDePasse: cpt.motDePasse } : null };
 }
 
 export async function listerContrats(db: Db, a: Acteur) {
@@ -483,7 +486,7 @@ export async function genererLienInfos(db: Db, a: Acteur, id: number, envoyer: b
   return { ok: true, lien };
 }
 /** Lot 66 : rédaction directe du contrat à l'étape « Création » ; seuls les passages différents du texte généré sont conservés. */
-export async function redigerContrat(db: Db, a: Acteur, id: number, saisie: { preambule: string; articles: Record<string, string>; clauses: string }): Promise<Resultat<{ n: number }>> {
+export async function redigerContrat(db: Db, a: Acteur, id: number, saisie: { preambule: string; articles: Record<string, string>; clauses: string; clausesSup?: { titre: string; texte: string }[] }): Promise<Resultat<{ n: number }>> {
   const l = await lireContrat(db, a, id);
   if (!l?.peutModifier) return { ok: false, erreur: "Le contrat n'est rédigeable qu'à l'étape « Création du contrat », par la RH ou les rédacteurs invités." };
   const g = articlesGeneres(l.c, l.p, await getEntreprise(db));
@@ -492,8 +495,11 @@ export async function redigerContrat(db: Db, a: Acteur, id: number, saisie: { pr
   for (const x of g.articles) { const t = net(saisie.articles[x.titre] ?? ""); if (t && t !== x.texte) articles[x.titre] = t; }
   const preambule = net(saisie.preambule), clauses = net(saisie.clauses);
   if (g.articles.some((x) => !net(saisie.articles[x.titre] ?? ""))) return { ok: false, erreur: "Un article ne peut pas être vide (utilisez « Rétablir le texte automatique » pour revenir au modèle)." };
-  const t: TexteModifie = { ...(preambule && preambule !== g.preambule ? { preambule } : {}), ...(Object.keys(articles).length ? { articles } : {}), ...(clauses ? { clauses } : {}) };
-  const n = Object.keys(articles).length + (t.preambule ? 1 : 0) + (clauses ? 1 : 0);
+  const sup = (saisie.clausesSup ?? []).map((k) => ({ titre: net(k.titre).slice(0, 120), texte: net(k.texte) })).filter((k) => k.titre || k.texte);
+  if (sup.some((k) => !k.titre || !k.texte)) return { ok: false, erreur: "Chaque clause supplémentaire doit avoir un titre et un texte." };
+  if (sup.length > 12) return { ok: false, erreur: "12 clauses supplémentaires au maximum." };
+  const t: TexteModifie = { ...(preambule && preambule !== g.preambule ? { preambule } : {}), ...(Object.keys(articles).length ? { articles } : {}), ...(clauses ? { clauses } : {}), ...(sup.length ? { clausesSup: sup } : {}) };
+  const n = Object.keys(articles).length + (t.preambule ? 1 : 0) + (clauses ? 1 : 0) + sup.length;
   await db.update(contratsEmbauche).set({ texteModifie: n ? t : null }).where(eq(contratsEmbauche.id, id));
   await journal(db, a, "contrat_redige", String(id), { passages: n });
   return { ok: true, n };
@@ -501,8 +507,24 @@ export async function redigerContrat(db: Db, a: Acteur, id: number, saisie: { pr
 export async function retablirTexteContrat(db: Db, a: Acteur, id: number): Promise<Resultat> {
   const l = await lireContrat(db, a, id);
   if (!l?.peutModifier) return { ok: false, erreur: "Contrat non modifiable." };
-  await db.update(contratsEmbauche).set({ texteModifie: null }).where(eq(contratsEmbauche.id, id));
+  // Lot 72 : seuls le préambule et les articles reviennent au texte automatique ; les clauses ajoutées sont conservées,
+  // et la version rédigée est gardée pour pouvoir annuler le rétablissement.
+  const m = l.c.texteModifie;
+  if (!m) return { ok: true };
+  const { precedent: _p, ...version } = m; void _p;
+  const garde: TexteModifie = { ...(m.clauses ? { clauses: m.clauses } : {}), ...(m.clausesSup?.length ? { clausesSup: m.clausesSup } : {}), precedent: version };
+  await db.update(contratsEmbauche).set({ texteModifie: garde }).where(eq(contratsEmbauche.id, id));
   await journal(db, a, "contrat_redige", String(id), { passages: 0, retabli: true });
+  return { ok: true };
+}
+/** Annule le dernier rétablissement : la version rédigée à la main revient. */
+export async function annulerRetablissement(db: Db, a: Acteur, id: number): Promise<Resultat> {
+  const l = await lireContrat(db, a, id);
+  if (!l?.peutModifier) return { ok: false, erreur: "Contrat non modifiable." };
+  const prec = l.c.texteModifie?.precedent;
+  if (!prec) return { ok: false, erreur: "Aucune version à restaurer." };
+  await db.update(contratsEmbauche).set({ texteModifie: prec }).where(eq(contratsEmbauche.id, id));
+  await journal(db, a, "contrat_redige", String(id), { restaure: true });
   return { ok: true };
 }
 export async function contratParJetonInfos(db: Db, jeton: string, maintenant = new Date()) {
@@ -529,7 +551,9 @@ export async function soumettreInfos(db: Db, jeton: string, infos: Record<string
     lignes.push({ idContrat: x.c.id, nature: p.nature, nomFichier: `${p.nature}.${t.ext}`, typeMime: t.mime, tailleOctets: p.contenu.length, contenu: p.contenu });
   }
   if (lignes.length) { await db.delete(contratsPieces).where(and(eq(contratsPieces.idContrat, x.c.id), inArray(contratsPieces.nature, [...new Set(lignes.map((l) => l.nature))]))); await db.insert(contratsPieces).values(lignes); }
-  i.nir = i.nir.replace(/\s/g, "").toUpperCase();
+  if (!(i.nir ?? "").trim() && x.c.infosSalarie?.nir) i.nir = x.c.infosSalarie.nir; // laissé vide : le numéro déjà transmis est conservé
+  i.nir = (i.nir ?? "").replace(/\s/g, "").toUpperCase();
+  i.nirAVerifier = nirValide(i.nir) ? "" : "1";
   i.contactUrgence = contactUrgenceTexte(i);
   // Les informations mettent le contrat à jour : le préambule (identité) est régénéré même s'il avait été rédigé à la main
   const texteModifie = x.c.texteModifie ? { ...x.c.texteModifie, preambule: undefined } : null;

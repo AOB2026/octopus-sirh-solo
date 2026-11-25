@@ -13,7 +13,7 @@ export default async function Embauche({ params }: { params: Promise<{ jeton: st
   const db = await getDb();
   const x = await contratParJetonInfos(db, jeton);
   const e = await getEntreprise(db);
-  const deja = { ...(x?.c.infosSalarie ?? {}) }; delete deja.nir;
+  const deja: Record<string, string> = { ...(x?.c.infosSalarie ?? {}) }; if (deja.nir) deja.nirDeja = "1"; delete deja.nir; delete deja.nirAVerifier;
   return (
     <>
       <main className="signature-page page-publique">

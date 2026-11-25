@@ -94,10 +94,10 @@ async function connexion(browser, profil) {
   await anon.fill('input[name=telephone]', '06 12 34 56 78'); await anon.fill('input[name=adresse]', '3 rue des Lilas'); await anon.fill('input[name=codePostal]', '78140'); await anon.fill('input[name=ville]', 'Vélizy');
   check('Contact d\'urgence en 4 champs', (await anon.locator('input[name=urgenceNom], select[name=urgenceLien], input[name=urgenceTelephone], input[name=urgenceEmail]').count()) === 4);
   await anon.fill('input[name=urgenceNom]', 'Mamadou Diallo'); await anon.selectOption('select[name=urgenceLien]', 'Parent'); await anon.fill('input[name=urgenceTelephone]', '06 00 00 00 00'); await anon.fill('input[name=urgenceEmail]', 'm.diallo@exemple.fr');
-  await anon.fill('input[name=nir]', '123456789012345'); await anon.selectOption('select[name=situationFamiliale]', 'Célibataire');
+  await anon.fill('input[name=dateNaissance]', '2015-01-01'); await anon.selectOption('select[name=situationFamiliale]', 'Célibataire');
   await anon.getByRole('button', { name: 'Transmettre mes informations' }).click(); await anon.locator('p.erreur').first().waitFor();
   check('Erreur : la saisie et le fichier sont conservés', (await anon.inputValue('input[name=urgenceNom]')) === 'Mamadou Diallo' && (await anon.locator('.depot-piece.rempli').count()) === 1);
-  await anon.fill('input[name=nir]', nir());
+  await anon.fill('input[name=dateNaissance]', '1996-03-14');
   await anon.getByRole('button', { name: 'Transmettre mes informations' }).click(); await anon.locator('.merci').waitFor();
   const merci = await anon.locator('.merci').innerText();
   check('Futur salarié : page de remerciement avec la RH en charge et son e-mail', /Merci pour ces informations ! Vous recevrez votre contrat prochainement/.test(merci) && /DURAND/i.test(merci) && /@entreprise\.fr/.test(merci), merci);
@@ -115,7 +115,7 @@ async function connexion(browser, profil) {
   const m = await connexion(browser, 'Manager');
   await m.goto(BASE + '/notifications');
   check('Manager : alerte d\'invitation', /Invitation à rédiger le contrat/.test(await m.locator('main').innerText()));
-  await r.getByRole('button', { name: 'Envoyer en validation RH' }).click(); await r.waitForFunction(() => /Validation RH/.test(document.querySelector('.circuit li.courant')?.textContent || '')); await r.reload();
+  await r.getByRole('button', { name: 'Prévisualiser et envoyer le contrat' }).click(); await r.waitForFunction(() => /Validation RH/.test(document.querySelector('.circuit li.courant')?.textContent || '')); await r.reload();
   check('En validation : lecture seule (plus de formulaire de modification)', (await r.getByRole('button', { name: 'Enregistrer les modifications' }).count()) === 0);
   await r.getByRole('button', { name: 'Valider' }).click(); await r.waitForFunction(() => /manager/.test(document.querySelector('.circuit li.courant')?.textContent || ''));
   await m.goto(url);

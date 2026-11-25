@@ -803,3 +803,20 @@ Aucune migration. Test : `tests/nereis.test.ts`.
 ## Correctif du 25/11 — caractères dans les PDF
 
 Les montants formatés à la française (« 24 600,00 ») et le numéro de sécurité sociale masqué (« •••• ») s'affichaient avec des « ? » dans les PDF : les polices standard des PDF ne connaissent ni les espaces insécables ni les puces. Les 12 générateurs de PDF remplacent désormais ces caractères (espace normale, astérisque). Défaut trouvé en relisant les PDF, pas par les tests : test ajouté `tests/pdf-caracteres.test.ts`. Tests e2e lot 36 (société Nereis) et lot 42 (export RGPD indépendant de l'ordre des parcours) mis à jour.
+
+## Lot 72 — Contrat, compte du nouveau salarié, signatures PDF, espacements
+
+**Module Entrée, création du contrat**
+- **Numéro de sécurité sociale non bloquant** : le futur salarié peut transmettre ses informations sans NIR ou avec un NIR incohérent ; la RH voit « non communiqué » ou « (à vérifier) ». Laissé vide lors d'une correction, le numéro déjà transmis est conservé.
+- **Formulaire du futur salarié aéré** : libellés au-dessus des champs, blocs et colonnes espacés, champs de 44 px de haut (confort sur téléphone).
+- **« Prévisualiser et envoyer le contrat »** (ancien « Envoyer en validation RH ») : bouton présent uniquement dans l'onglet « Prévisualiser le contrat ».
+- **Clauses supplémentaires** dans « Rédiger le contrat » : ajout libre ou à partir de 8 modèles (mobilité, confidentialité, exclusivité, non-concurrence, télétravail, dédit-formation, véhicule de fonction, rémunération variable) ; chaque clause devient un article numéroté. Modèles indicatifs, à faire valider.
+- **Rétablir le texte automatique** : confirmation dans une fenêtre ; seuls le préambule et les articles reviennent au texte généré, les clauses ajoutées sont conservées ; « Annuler le rétablissement » restaure la version rédigée. Chaque article modifié a aussi son bouton « Revenir au texte automatique ».
+- **« Récupérer les informations du salarié »** : sous la carte du lien et du courriel, une carte « Informations complétées par le futur salarié » (en attente, puis réponses et pièces dès la transmission).
+- **Compte de connexion créé avec le profil** : la création du profil salarié crée aussi le compte (rôle collaborateur, mot de passe provisoire affiché une seule fois, à changer à la première connexion). Le salarié apparaît dans **Comptes**, qui propose aussi « Créer le compte » pour tout salarié encore sans compte.
+
+**Signatures des documents PDF** : les deux encarts (salarié et direction) ont la même largeur et sont séparés de 20 points (`encartsSignature`) ; l'encart de la direction n'est plus coupé quand le salarié a signé le règlement intérieur. Charte RGPD et contrat vérifiés.
+
+**Espacements** : les blocs empilés d'une page (cartes, sections, tableaux, formulaires, détails) sont séparés de 18 px, sans toucher l'alignement des blocs côte à côte ; une tuile d'indicateur « en alerte » n'est plus décalée de 8 px. Outil de contrôle : `tests/e2e/zz-espaces.js` parcourt les pages du menu (RH, manager, collaborateur, mobile) et signale les blocs qui se touchent, se chevauchent ou sont décalés.
+
+Aucune migration. Tests : `tests/entree-lot72.test.ts`, `tests/e2e/lot56.js` (15 contrôles), lot 38 et lot 49 mis à jour.

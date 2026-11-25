@@ -63,7 +63,7 @@ export function FormulaireInfos({ jeton, deja }: { jeton: string; deja: Record<s
           <label>Situation familiale<select name="situationFamiliale" required defaultValue={t("situationFamiliale")}><option value="" disabled>Choisir…</option>{SITUATIONS_FAMILIALES.map((x) => <option key={x}>{x}</option>)}</select></label>
           <label>Date de naissance<input type="date" name="dateNaissance" required defaultValue={t("dateNaissance")} /></label>
           <label>Lieu de naissance (ville, pays)<input name="lieuNaissance" required defaultValue={t("lieuNaissance")} /></label>
-          <label className="pleine">Numéro de sécurité sociale (15 caractères, clé comprise)<input name="nir" required inputMode="numeric" pattern="[0-9ABab ]{15,21}" placeholder={t("nir") ? "déjà transmis : ressaisissez-le pour le modifier" : "1 85 05 78 006 084 36"} /></label>
+          <label className="pleine">Numéro de sécurité sociale <span className="facultatif">(si vous l'avez ; 15 caractères, clé comprise)</span><input name="nir" inputMode="numeric" placeholder={t("nirDeja") ? "déjà transmis : laissez vide pour le conserver" : "1 85 05 78 006 084 36"} /></label>
         </div>
       </fieldset>
       <fieldset className="carte bloc-embauche"><legend><span className="pastille-etape">2</span>Coordonnées</legend>

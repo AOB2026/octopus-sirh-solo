@@ -114,7 +114,7 @@ export function controlerInfos(i: Record<string, string>, ref: string, francais:
   if (!i.nationalite?.trim()) return "Indiquez votre nationalité.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(i.dateNaissance ?? "") || mois(i.dateNaissance, ref) < 16 * 12) return "Date de naissance invalide.";
   if ((i.lieuNaissance ?? "").trim().length < 2) return "Indiquez votre lieu de naissance.";
-  if (!nirValide(i.nir ?? "")) return "Numéro de sécurité sociale invalide (15 caractères, clé comprise).";
+  // Lot 72 : le numéro de sécurité sociale ne bloque pas la transmission ; un numéro absent ou incohérent est signalé à la RH.
   if (!/^[+0-9 ().-]{8,20}$/.test(i.telephone ?? "")) return "Téléphone invalide.";
   if ((i.adresse ?? "").trim().length < 5 || !/^\d{5}$/.test(i.codePostal ?? "") || (i.ville ?? "").trim().length < 2) return "Adresse complète obligatoire (adresse, code postal à 5 chiffres, ville).";
   if ((i.urgenceNom ?? "").trim().length < 2) return "Contact d'urgence : indiquez son nom.";
@@ -127,7 +127,19 @@ export function controlerInfos(i: Record<string, string>, ref: string, francais:
 }
 
 type C = { prenom: string; nom: string; typeContrat: string; dateDebut: string; dateFin: string | null; dateNaissance: string | null; salaireBrut: string; tauxTemps: string; periodeEssai: string | null; infosSalarie: Record<string, string> | null; texteModifie?: TexteModifie | null };
-export type TexteModifie = { preambule?: string; articles?: Record<string, string>; clauses?: string };
+export type Clause = { titre: string; texte: string };
+export type TexteModifie = { preambule?: string; articles?: Record<string, string>; clauses?: string; clausesSup?: Clause[]; precedent?: TexteModifie | null };
+/** Lot 72 : modèles de clauses supplémentaires (indicatifs, à faire valider par un juriste). */
+export const MODELES_CLAUSES: Clause[] = [
+  { titre: "Clause de mobilité", texte: "Compte tenu de la nature de ses fonctions, le salarié accepte d'exercer son activité dans tout établissement de l'entreprise situé en Île-de-France. Toute mutation lui sera notifiée par écrit en respectant un délai de prévenance d'un mois." },
+  { titre: "Clause de confidentialité", texte: "Le salarié s'engage à ne divulguer aucune information confidentielle relative à l'entreprise, à ses clients, fournisseurs et salariés, pendant toute la durée du contrat et après sa rupture." },
+  { titre: "Clause d'exclusivité", texte: "Pendant la durée du contrat, le salarié s'engage à ne pas exercer d'autre activité professionnelle concurrente sans l'accord écrit préalable de l'employeur. Cette clause ne s'applique pas en cas de temps partiel." },
+  { titre: "Clause de non-concurrence", texte: "Pendant les 12 mois suivant la rupture du contrat, le salarié s'interdit d'exercer une activité concurrente dans le commerce alimentaire en Île-de-France. En contrepartie, il percevra une indemnité mensuelle égale à 30 % de sa rémunération mensuelle moyenne. L'employeur peut renoncer à cette clause au plus tard à la date de rupture." },
+  { titre: "Télétravail", texte: "Après la période d'essai, le salarié pourra télétravailler jusqu'à deux jours par semaine, selon les modalités de l'accord ou de la charte de télétravail en vigueur et l'organisation du service." },
+  { titre: "Dédit-formation", texte: "En cas de formation financée par l'employeur au-delà des obligations légales et conventionnelles, le salarié qui démissionne dans les 24 mois suivant la fin de la formation remboursera une partie des frais engagés, au prorata du temps restant, selon un avenant signé avant la formation." },
+  { titre: "Véhicule de fonction", texte: "Un véhicule de fonction est mis à la disposition du salarié pour ses déplacements professionnels et personnels. Cet avantage en nature est soumis aux cotisations sociales et doit être restitué à la fin du contrat." },
+  { titre: "Rémunération variable", texte: "En complément de sa rémunération fixe, le salarié pourra percevoir une prime annuelle sur objectifs, dont les objectifs et les modalités de calcul seront fixés chaque année par écrit lors de l'entretien annuel." },
+];
 type P = { code: string; intitule: string; codeService: string; etablissement: string; niveauClassification: string; csp: string; managerNom?: string };
 const fr = (d: string | null | undefined) => (d ? d.split("-").reverse().join("/") : "…");
 const euros = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -139,6 +151,7 @@ export function articlesContrat(c: C, p: P, e: { nom: string; adresse: string })
   const g = articlesGeneres(c, p, e), m = c.texteModifie ?? {};
   const articles: TexteContrat["articles"] = g.articles.map((a) => (m.articles?.[a.titre] ? { titre: a.titre, texte: m.articles[a.titre], modifie: true } : a));
   if (m.clauses?.trim()) articles.push({ titre: `Article ${articles.length + 1} - Clauses particulières`, texte: m.clauses.trim(), modifie: true });
+  for (const k of m.clausesSup ?? []) if (k.titre.trim() && k.texte.trim()) articles.push({ titre: `Article ${articles.length + 1} - ${k.titre.trim()}`, texte: k.texte.trim(), modifie: true });
   return { titre: g.titre, preambule: m.preambule ?? g.preambule, preambuleModifie: !!m.preambule, articles };
 }
 /** Texte généré automatiquement à partir des données du contrat, du poste et du futur salarié. */

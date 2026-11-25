@@ -57,5 +57,5 @@ test("rédaction directe, lien complet dans le courriel, une personne par étape
   l = await lireContrat(db, rh, id);
   const t1 = articlesContrat(l!.c, l!.p, { nom: "Octopus", adresse: "Paris" });
   assert.match(t1.preambule, /Dakar/); assert.equal(t1.articles[5].texte, "Lieu : Vélizy."); assert.match(t1.articles.at(-1)!.texte, /Télétravail/);
-  assert.ok((await retablirTexteContrat(db, rh, id)).ok); l = await lireContrat(db, rh, id); assert.equal(l!.c.texteModifie, null);
+  assert.ok((await retablirTexteContrat(db, rh, id)).ok); l = await lireContrat(db, rh, id); assert.equal(l!.c.texteModifie?.articles, undefined); assert.match(l!.c.texteModifie?.clauses ?? "", /Télétravail/, "lot 72 : clauses conservées");
 });

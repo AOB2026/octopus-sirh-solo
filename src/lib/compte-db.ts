@@ -140,3 +140,28 @@ export async function journalDeSecurite(db: Db, limite = 40) {
     .from(journalAudit).where(inArray(journalAudit.action, ["connexion", "connexion_echec", "mdp_change", "mdp_reinitialise", "compte_debloque", "compte_desactive", "compte_reactive", "role_modifie"]))
     .orderBy(desc(journalAudit.creeLe), desc(journalAudit.id)).limit(limite);
 }
+
+/* ---------------- Lot 72 : compte de connexion d'un nouveau salarié ---------------- */
+
+/** Collaborateurs actifs sans compte de connexion (ex. profil créé depuis un contrat signé). */
+export async function collaborateursSansCompte(db: Db) {
+  const avec = new Set((await db.select({ c: utilisateurs.idCollaborateur }).from(utilisateurs)).map((x) => x.c));
+  return (await db.select({ id: collaborateurs.idCollaborateur, prenom: collaborateurs.prenom, nom: collaborateurs.nom, email: collaborateurs.email, service: collaborateurs.codeService, role: collaborateurs.profilAcces })
+    .from(collaborateurs).orderBy(asc(collaborateurs.nom))).filter((c) => !avec.has(c.id));
+}
+
+/** Crée le compte de connexion d'un collaborateur, avec un mot de passe provisoire à changer à la première connexion (affiché une seule fois). */
+export async function creerCompteCollaborateur(db: Db, a: ActeurCompte, idCollaborateur: number): Promise<Res<{ motDePasse: string; email: string; idUtilisateur: number }>> {
+  if (a.role !== "RH_ADMIN") return { ok: false, erreur: "Réservé aux administrateurs RH." };
+  const [c] = await db.select().from(collaborateurs).where(eq(collaborateurs.idCollaborateur, idCollaborateur));
+  if (!c) return { ok: false, erreur: "Collaborateur introuvable." };
+  const [existe] = await db.select({ id: utilisateurs.id }).from(utilisateurs).where(eq(utilisateurs.idCollaborateur, idCollaborateur));
+  if (existe) return { ok: false, erreur: "Ce collaborateur a déjà un compte." };
+  const [pris] = await db.select({ id: utilisateurs.id }).from(utilisateurs).where(sql`lower(${utilisateurs.email}) = ${c.email.toLowerCase()}`);
+  if (pris) return { ok: false, erreur: `L'adresse ${c.email} est déjà utilisée par un autre compte.` };
+  const motDePasse = genererMotDePasseProvisoire();
+  const role = (["RH_ADMIN", "MANAGER", "COLLABORATEUR"].includes(c.profilAcces) ? c.profilAcces : "COLLABORATEUR") as ActeurCompte["role"];
+  const [u] = await db.insert(utilisateurs).values({ idCollaborateur, email: c.email, motDePasseHash: await hasherMotDePasse(motDePasse), role, mdpAChanger: true }).returning({ id: utilisateurs.id });
+  await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "compte_cree", objet: String(u.id), detail: { email: c.email, idCollaborateur } });
+  return { ok: true, motDePasse, email: c.email, idUtilisateur: u.id };
+}

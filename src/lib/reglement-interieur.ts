@@ -1,3 +1,4 @@
+import { encartsSignature } from "./signature-image";
 import { createHash } from "node:crypto";
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import type { Entreprise } from "./parametres";
@@ -74,7 +75,7 @@ export async function genererReglementPdf(e: Entreprise, pdg: { nom: string; fon
   }
   // Bloc de signature électronique simulée
   place(150); y -= 10;
-  const bx = M + L - 260, bw = 260, bh = 120, by = y - bh;
+  const enc = encartsSignature(M, L), bw = enc.droite.w, bx = enc.droite.x, bh = 120, by = y - bh; // deux encarts de même largeur, séparés
   page.drawRectangle({ x: bx, y: by, width: bw, height: bh, borderColor: bleu, borderWidth: 0.8, color: rgb(0.96, 0.97, 1) });
   page.drawText(sûr(`Fait à Paris, le ${frDate(VERSION_RI.entreeEnVigueur)}`), { x: bx + 10, y: by + bh - 16, size: 9, font: N, color: gris });
   page.drawText(sûr(pdg.nom), { x: bx + 10, y: by + bh - 30, size: 10.5, font: G });
@@ -86,7 +87,7 @@ export async function genererReglementPdf(e: Entreprise, pdg: { nom: string; fon
   page.drawText(sûr(`Empreinte SHA-256 : ${emp.slice(0, 16)}...${emp.slice(-8)}`), { x: bx + 10, y: by + 15, size: 7.5, font: N, color: gris });
   page.drawText(sûr("Sans valeur juridique - projet pédagogique"), { x: bx + 10, y: by + 5, size: 7.5, font: I, color: gris });
   if (salarie) {
-    const sx = M, sw = 240;
+    const sx = enc.gauche.x, sw = enc.gauche.w;
     page.drawRectangle({ x: sx, y: by, width: sw, height: bh, borderColor: bleu, borderWidth: 0.8, color: rgb(0.96, 0.97, 1) });
     page.drawText(sûr("Le salarié, « lu et pris connaissance »"), { x: sx + 10, y: by + bh - 16, size: 9, font: G, color: bleu });
     page.drawText(sûr(salarie.nom), { x: sx + 10, y: by + bh - 30, size: 10.5, font: G });
