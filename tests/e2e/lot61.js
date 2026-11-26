@@ -1,0 +1,36 @@
+// Lot 79 : cahiers de recette (campagne, étapes OK / KO, KO commenté, procès-verbal PDF, Excel, clôture).
+const { chromium } = require('playwright');
+const BASE = 'http://localhost:3100';
+const res = [];
+const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : 'ÉCHEC ') + nom + (d ? ' — ' + d : '')); };
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
+  await p.goto(BASE + '/login'); await p.locator('.raccourcis-demo button', { hasText: 'RH' }).click(); await p.waitForURL('**/accueil');
+  await p.locator('.lateral a[href="/cahiers-recette"]').first().click({ force: true }).catch(async () => { await p.goto(BASE + '/cahiers-recette'); });
+  await p.waitForURL('**/cahiers-recette');
+  check('Menu : cahiers de recette', /12 cas de test/.test(await p.locator('main').innerText()));
+  await p.fill('input[name=nom]', 'Recette e2e'); await p.getByRole('button', { name: 'Démarrer une campagne de recette' }).click();
+  await p.waitForURL(/\/cahiers-recette\/\d+$/);
+  const cas = p.locator('section#GTA-01');
+  await cas.locator('input[name=s1][value=OK]').check(); await cas.locator('input[name=s2][value=KO]').check();
+  await cas.getByRole('button', { name: 'Enregistrer GTA-01' }).click(); await cas.locator('p.erreur').waitFor();
+  check('KO sans commentaire refusé', /décrivez l'anomalie/.test(await cas.locator('p.erreur').innerText()));
+  await cas.locator('input[name=c2]').fill('Le bouton reste sur « Badger mon entrée »');
+  await cas.getByRole('button', { name: 'Enregistrer GTA-01' }).click(); await cas.locator('p.succes').waitFor();
+  check('Étapes notées OK et KO', /1 OK, 1 KO/.test(await cas.locator('p.succes').innerText()));
+  await p.reload();
+  check('Synthèse : verdict KO du cas et compteurs', /GTA-01[\s\S]*KO/.test(await p.locator('table').first().innerText()) && (await p.locator('section#GTA-01 input[name=s2][value=KO]').isChecked()));
+  const pdf = await p.request.get(BASE + await p.getByRole('link', { name: 'Procès-verbal PDF' }).getAttribute('href'));
+  check('Procès-verbal PDF', pdf.status() === 200 && (await pdf.body()).subarray(0, 4).toString() === '%PDF');
+  const xl = await p.request.get(BASE + await p.getByRole('link', { name: 'Excel', exact: true }).getAttribute('href'));
+  check('Export Excel', xl.status() === 200 && /spreadsheetml/.test(xl.headers()['content-type']));
+  await p.getByRole('button', { name: /Clore la campagne/ }).click(); await p.getByRole('button', { name: /Clore la campagne/ }).waitFor({ state: 'detached' });
+  await p.reload();
+  check('Campagne close : saisie figée', (await p.getByRole('button', { name: 'Enregistrer GTA-01' }).count()) === 0 && (await p.locator('section#GTA-01 input[name=s1]').first().isDisabled()));
+  const c = await browser.newContext(); const s = await c.newPage();
+  await s.goto(BASE + '/login'); await s.locator('.raccourcis-demo button', { hasText: 'Salarié' }).click(); await s.waitForURL('**/accueil');
+  check('Salarié : export refusé', (await s.request.get(BASE + '/api/cahiers-recette/1?format=pdf')).status() === 403);
+  await browser.close();
+  const ok = res.filter(Boolean).length; console.log(`${ok}/${res.length} vérifications réussies`); process.exit(ok === res.length ? 0 : 1);
+})().catch((e) => { console.error(e); process.exit(1); });

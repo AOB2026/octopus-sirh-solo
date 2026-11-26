@@ -267,6 +267,20 @@
       "when": 1795552988302,
       "tag": "0037_gifted_the_spike",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795726734045,
+      "tag": "0038_clammy_penance",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795728639937,
+      "tag": "0039_chunky_nitro",
+      "breakpoints": true
     }
   ]
 }

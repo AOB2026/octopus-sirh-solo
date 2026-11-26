@@ -8,7 +8,7 @@ import { hm, NIVEAUX, ORDRE_NIVEAU, varGta, type Niveau } from "@/lib/gta-temps"
 import { libelleMois } from "@/lib/paie";
 import { FormulaireAction } from "@/components/formulaire-action";
 import { GtaNav } from "@/components/gta-nav";
-import { cloturerAction, rouvrirAction, validationCollectiveAction } from "../../gta-temps-actions";
+import { cloturerAction, rouvrirAction, validationCollectiveAction, validerGtaPaieAction } from "../../gta-temps-actions";
 
 export const dynamic = "force-dynamic";
 const COUL: Record<Niveau, string> = { information: "bleu", avertissement: "orange", anomalie: "orange", majeure: "rouge", bloquante: "rouge" };
@@ -75,6 +75,11 @@ export default async function Periodes({ searchParams }: { searchParams: Promise
 
       {s.role === "RH_ADMIN" && <>
         <h2>Clôture de la période</h2>
+        {!e.periode?.exporteLe && <FormulaireAction action={validerGtaPaieAction} bouton={`Valider la GTA de ${libelleMois(an, mo)} et l'envoyer en paie`} className="carte formulaire compact gta-vers-paie">
+          <input type="hidden" name="annee" value={an} /><input type="hidden" name="mois" value={mo} />
+          <p className="sous-titre">En un clic : validation des journées sans anomalie bloquante, clôture de la période, ouverture de la paie du mois si besoin et import des variables (heures supplémentaires, complémentaires, absences). S&apos;il reste une anomalie bloquante, rien n&apos;est envoyé et la liste des corrections s&apos;affiche.</p>
+        </FormulaireAction>}
+        {e.periode?.exporteLe && e.periode.idPeriodePaie && <p className="succes">{`Variables envoyées en paie le ${frH(e.periode.exporteLe)}.`} <Link href={`/paie/${e.periode.idPeriodePaie}`}>Voir la période de paie</Link></p>}
         {!cloturee ? <FormulaireAction action={cloturerAction} bouton={`Clôturer ${libelleMois(an, mo)}`} className="carte formulaire compact">
           <input type="hidden" name="annee" value={an} /><input type="hidden" name="mois" value={mo} />
           <p className="sous-titre">Possible une fois le mois terminé, sans anomalie bloquante et avec toutes les journées validées. Les variables de paie sont alors figées ; leur import dans la paie se fait manuellement depuis la période de paie.</p>

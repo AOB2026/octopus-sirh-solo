@@ -9,10 +9,10 @@ function Message({ e }: { e: Etat }) {
   return <>{e.erreur && <p className="erreur" role="alert">{e.erreur}</p>}{e.ok && <p className="succes" role="status">{e.ok}</p>}</>;
 }
 
-export type OffreInitiale = { id?: number; intitule: string; codeService: string; idManager: string; typeContrat: string; nbPostes: string; description: string; competences: string };
+export type OffreInitiale = { id?: number; intitule: string; codeService: string; idManager: string; typeContrat: string; nbPostes: string; description: string; competences: string; idPoste?: string };
 export type Option = { valeur: string; libelle: string };
 
-export function FormulaireOffre({ initial, services, managers }: { initial?: OffreInitiale; services: Option[]; managers: Option[] }) {
+export function FormulaireOffre({ initial, services, managers, positions = [] }: { initial?: OffreInitiale; services: Option[]; managers: Option[]; positions?: Option[] }) {
   const [e, action, enCours] = useActionState<Etat, FormData>(initial?.id ? majOffre : ajouterOffre, vide);
   const { ref, surEnvoi } = useSoumission(action, e, false);
   return (
@@ -24,6 +24,7 @@ export function FormulaireOffre({ initial, services, managers }: { initial?: Off
         <label>Manager responsable<select name="idManager" defaultValue={initial?.idManager ?? ""}><option value="">— à définir —</option>{managers.map((m) => <option key={m.valeur} value={m.valeur}>{m.libelle}</option>)}</select></label>
         <label>Contrat<select name="typeContrat" defaultValue={initial?.typeContrat ?? "CDI"}>{TYPES_CONTRAT.map((t) => <option key={t}>{t}</option>)}</select></label>
       </div>
+      <label>Position à pourvoir (module Entrée)<select name="idPoste" defaultValue={initial?.idPoste ?? ""}><option value="">{initial?.id ? "— inchangée —" : "— relier automatiquement (ou créer la position) —"}</option>{positions.map((p) => <option key={p.valeur} value={p.valeur}>{p.libelle}</option>)}</select></label>
       <label>Nombre de postes<input name="nbPostes" type="number" min={1} max={50} defaultValue={initial?.nbPostes ?? "1"} required style={{ maxWidth: 140 }} /></label>
       <label>Description du poste<textarea name="description" rows={4} defaultValue={initial?.description} /></label>
       <label>Compétences attendues (séparées par « | »)<input name="competences" defaultValue={initial?.competences} placeholder="Gestion de la paie | Excel | Relation client" /></label>

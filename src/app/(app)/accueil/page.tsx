@@ -1,3 +1,4 @@
+import { BadgeuseVirtuelle } from "@/components/badgeuse-virtuelle";
 import Link from "next/link";
 import { and, asc, eq, gte } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -58,6 +59,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
         </div>
       </div>
       {acces === "refuse" && <p className="erreur" role="alert">Vous n'avez pas accès à cette page.</p>}
+      {s.idCollaborateur !== null && <BadgeuseVirtuelle />}
 
       <h2 style={{ marginTop: 18 }}>{rh ? "Vue d'ensemble de l'entreprise" : manager ? "Mon équipe" : "Mon espace"}</h2>
       <div className="grille">

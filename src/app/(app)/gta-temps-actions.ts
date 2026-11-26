@@ -100,3 +100,13 @@ export async function importerGtaPaieAction(_: Etat, form: FormData): Promise<Et
   revalidatePath(`/paie/${id}`); revalidatePath(`/paie/${id}/gta`);
   return { ok: `${r.importes} salarié(s) mis à jour avec les variables GTA${r.rejetes.length ? ` ; ${r.rejetes.length} rejet(s) : ${r.rejetes.slice(0, 5).map((x) => `${x.nom} (${x.motif})`).join(", ")}` : ""}.` };
 }
+
+/** Lot 76 : valider la GTA du mois et l'envoyer en paie en un clic. */
+export async function validerGtaPaieAction(_: Etat, form: FormData): Promise<Etat> {
+  const s = await exigerSession(), db = await getDb();
+  const { validerGtaVersPaie } = await import("@/lib/gta-vers-paie-db");
+  const r = await validerGtaVersPaie(db, acteur(s), n(form.get("annee")), n(form.get("mois")), (await getDateReference(db)).date);
+  if (!r.ok) return { erreur: r.erreur };
+  revalidatePath("/gta/periodes"); revalidatePath("/paie");
+  return { ok: `GTA validée et envoyée en paie : ${r.journeesValidees} journée(s) validée(s), période clôturée, ${r.importes} salarié(s) mis à jour dans la paie${r.periodeOuverte ? " (période de paie ouverte automatiquement)" : ""}${r.rejetes.length ? `, ${r.rejetes.length} rejet(s) à traiter dans la paie` : ""}.` };
+}

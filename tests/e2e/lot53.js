@@ -18,7 +18,7 @@ const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : '�
   const bt = paie.locator('button.deplier-sous');
   check('Arbre : sous-fonctionnalités de la Paie repliées par défaut', (await bt.getAttribute('aria-expanded')) === 'false' && await paie.locator('.sous-menu').isHidden());
   await bt.click();
-  check('Arbre : déploiement (dossiers, anomalies, simulateur…)', await paie.locator('.sous-menu a[href="/paie/dossiers"]').isVisible() && (await paie.locator(".sous-menu a").count()) >= 9);
+  check('Arbre : déploiement (variables, écarts, DataLab, dossiers…)', await paie.locator('.sous-menu a[href="/paie/dossiers"]').isVisible() && (await paie.locator(".sous-menu a").count()) >= 5);
   await paie.locator('.sous-menu a[href="/paie/dossiers"]').click(); await p.waitForURL('**/paie/dossiers');
   check('Arbre : sous-page active mise en évidence', (await p.locator('.sous-menu a[href="/paie/dossiers"]').getAttribute('aria-current')) === 'page' && await p.locator('.sous-menu a[href="/paie/dossiers"]').isVisible());
   // Largeur identique sur toutes les pages

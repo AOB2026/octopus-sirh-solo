@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
-import { collaborateurs } from "@/db/schema";
+import { collaborateurs, postes } from "@/db/schema";
 import { exigerSession } from "@/lib/session";
 import { candidatsPipeline, getOffre, type Acteur } from "@/lib/recrutement-db";
 import { COULEUR_ETAPE, LIBELLE_ETAPE, decouper, type Etape } from "@/lib/recrutement";
@@ -28,10 +28,15 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
     managers = (await db.select({ id: collaborateurs.idCollaborateur, prenom: collaborateurs.prenom, nom: collaborateurs.nom }).from(collaborateurs).where(and(eq(collaborateurs.profilAcces, "MANAGER"), ne(collaborateurs.statut, "sorti"))).orderBy(asc(collaborateurs.nom))).map((m) => ({ valeur: String(m.id), libelle: `${m.nom} ${m.prenom}` }));
   }
   const clos = o.statut === "Annulée" || o.statut === "Pourvue";
+  const { positionsPourOffre } = await import("@/lib/donnees-lot77-db");
+  const positions = rh ? await positionsPourOffre(db, o.id) : [];
+  const [position] = o.idPoste ? await db.select().from(postes).where(eq(postes.id, o.idPoste)) : [];
   return (
     <main>
       <p className="fil"><Link href="/recrutement/offres">← Offres</Link></p>
       <div className="page-entete"><h1>{o.intitule}</h1><span className={`badge ${COULEUR[o.statut]}`}>{o.statut}</span></div>
+      {rh && <p className="boutons"><Link className="bouton" href={`/recrutement/offres/${o.id}/talents`}>IA Talents : profils internes, formations, diffusion</Link></p>}
+      {position && <p className="boutons"><Link href={`/entree/postes/${position.id}`} className="badge bleu">{`Position ${position.code} · ${position.intitule} · ${position.statut === "ouvert" ? "à pourvoir" : position.statut === "pourvu" ? "pourvue" : "fermée"}`}</Link></p>}
       <p className="sous-titre">{o.codeService} · {o.typeContrat} · {o.nbPostes} poste{o.nbPostes > 1 ? "s" : ""} · Manager : {manager ? `${manager.prenom} ${manager.nom}` : "à définir"}{o.publieeLe ? ` · publiée le ${frDate(o.publieeLe)}` : ""}</p>
       {rh && !clos && (
         <div className="boutons" style={{ marginBottom: 16 }}>
@@ -62,7 +67,7 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
       {rh && o.statut === "Publiée" && (<><h2>Ajouter un candidat</h2><FormulaireCandidat idOffre={o.id} /></>)}
       {rh && !clos && (<>
         <h2>Modifier l'offre</h2>
-        <FormulaireOffre services={services} managers={managers} initial={{ id: o.id, intitule: o.intitule, codeService: o.codeService, idManager: o.idManager ? String(o.idManager) : "", typeContrat: o.typeContrat, nbPostes: String(o.nbPostes), description: o.description ?? "", competences: o.competences ?? "" }} />
+        <FormulaireOffre services={services} managers={managers} positions={positions} initial={{ idPoste: o.idPoste ? String(o.idPoste) : "", id: o.id, intitule: o.intitule, codeService: o.codeService, idManager: o.idManager ? String(o.idManager) : "", typeContrat: o.typeContrat, nbPostes: String(o.nbPostes), description: o.description ?? "", competences: o.competences ?? "" }} />
       </>)}
     </main>
   );

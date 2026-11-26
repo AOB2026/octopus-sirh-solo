@@ -848,3 +848,80 @@ Aucune migration ; mots de passe et comptes inchangés. Test : `tests/logo-lot73
 - **profils de démonstration** (RH, manager, salariés) : coffre ouvert et alimenté au démarrage, une seule fois, tracé au journal (« Coffres-forts des profils de démonstration ouverts »). Aucun mot de passe créé ni modifié.
 
 Aucune migration. Tests : `tests/bulletin-lot74.test.ts`, `tests/e2e/lot57.js` (13 contrôles, après `lot23`), lot 39 mis à jour.
+
+## Lot 75 — Paie : onglets simplifiés, saisie des variables, écarts M / M-1, DataLab en tableur
+
+- **Navigation de la paie en 4 onglets** (`src/app/(app)/paie/onglets-paie.tsx`) : *Mois en cours* (tableau de bord, saisie des variables), *Contrôles* (écarts M / M-1, anomalies, minima), *Analyses* (DataLab, masse salariale, simulateur), *Paramétrage* (dossiers, retenues, règles, paie complète, paie simplifiée). Le menu latéral passe de 11 à 6 entrées ; les deux rangées de liens de la page Paie disparaissent.
+- **Saisie des variables** (`/paie/variables`) : prime, remboursement de frais, retenue sur le brut, avantage en nature, heures supplémentaires à 25 % et 50 %, absence non rémunérée, acompte ; pour **un salarié** ou **en masse** (filtre par service, recherche, « cocher les affichés »). Un même libellé remplace la saisie précédente (pas de doublon) ; les bornes du moteur de paie s'appliquent ; l'acompte crée une retenue prélevée sur le net du mois. Récapitulatif des variables du mois avec lien vers chaque bulletin à revérifier. Saisie tracée au journal.
+- **Écarts M / M-1** (`/paie/ecarts`) : chaque bulletin comparé au mois précédent (calcul provisoire si le mois est en cours). Surlignage orange à partir de 5 % ou 100 € d'écart sur le net, rouge à partir de 20 % et 100 € ; entrées et sorties signalées ; **explication automatique** par les rubriques qui ont le plus bougé (nouvelle prime, heures, rubrique disparue, taux de prélèvement) ; **commentaire** du gestionnaire enregistré par salarié et tracé ; indicateurs du mois (masse brute, net, coût, effectif) comparés au mois précédent ; filtre « à examiner » par défaut.
+- **DataLab simplifié** : le DataLab s'ouvre sur un **tableur** (une ligne par salarié, une colonne par rubrique, comme dans Excel) : familles de colonnes (totaux, rémunération, cotisations salariales, patronales, net), **filtre par rubrique**, recherche, service, tri par clic sur l'en-tête, ligne de total, export Excel avec les mêmes filtres (journalisé). Le constructeur de requêtes reste disponible en « mode avancé ».
+- Période validée : lien « Expliqué » à côté de chaque bulletin PDF et accès aux écarts.
+
+Aucune migration (commentaires des écarts stockés dans les paramètres). Tests : `tests/paie-lot75.test.ts`, `tests/e2e/lot58.js` (18 contrôles, après `lot23`).
+
+## Lot 76 — GTA : badgeages de l'année, badgeuse virtuelle, validation envoyée en paie
+
+- **Badgeages 2026 pour tous les salariés** (`genererBadgeagesAnnee`, `src/lib/gta-demo.ts`), à la demande de l'équipe projet : du 1er janvier à la veille de la date de référence, d'après le planning de chacun (cycles, jours fériés et absences validées respectés). Chaque salarié a un **profil** qui varie ses variables : ponctuel, heures supplémentaires fréquentes, retards, arrivée matinale, pauses courtes, badgeage sur mobile ; plus quelques dépassements et départs anticipés pour tous. Les anomalies bloquantes (oubli de sortie, journée sans badgeage) ne sont générées que pour le mois en cours. Exécution unique au démarrage (production et recette), tracée au journal avec la répartition des profils ; les journées qui avaient déjà des badgeages ne sont pas touchées.
+- **« Valider la GTA et l'envoyer en paie »** (page Anomalies et clôture de la GTA, `src/lib/gta-vers-paie-db.ts`). Le bouton enchaîne, en un clic :
+  1. validation des journées sans anomalie bloquante ;
+  2. clôture de la période ;
+  3. ouverture de la paie complète du mois si besoin ;
+  4. import des variables sans doublon.
+
+  S'il reste une anomalie bloquante, rien n'est envoyé et le message liste les salariés à corriger. Le bouton est refusé pour un mois non terminé ou une paie déjà validée.
+- **Badgeuse virtuelle** (accueil et « Ma journée », `src/components/badgeuse-virtuelle.tsx`) :
+  - horloge à la seconde ;
+  - état « présent depuis… » ;
+  - temps badgé qui défile ;
+  - bouton « Badger mon entrée / ma sortie » ;
+  - liste des badgeages du jour.
+
+  L'état est rafraîchi toutes les 20 secondes et au retour sur l'onglet, ce qui le synchronise entre le téléphone et l'ordinateur. L'heure vient du serveur (Paris) et n'est jamais saisie. Le sens alterne automatiquement. Un double clic dans la même minute est refusé, comme le badgeage sur une période clôturée. Le badge est visible dans la GTA (origine « virtuel ») et tracé au journal.
+
+Aucune migration. Tests : `tests/gta-lot76.test.ts`, `tests/e2e/lot59.js`.
+
+## Lot 77 — Données : CDD prolongés, visites médicales, offres reliées aux positions
+
+Données demandées par l'équipe projet, appliquées **une seule fois** au démarrage (production, recette et base de démonstration), chacune tracée au journal (`src/lib/donnees-lot77-db.ts`) :
+- **CDD échus prolongés au 31/12/2028** : les 19 CDD du fichier `data/collaborateurs.csv` avaient tous une date de fin dépassée ; le fichier et la base sont mis à jour (le journal garde l'ancienne date de chaque salarié). Les CDD redeviennent payables et suivis normalement.
+- **Visites médicales réalisées** pour la plupart des salariés (environ 85 %, sans freelances) : visite d'embauche dans le mois suivant l'entrée, puis visite périodique au cours des trois dernières années ; jamais de date future ; les salariés qui avaient déjà une visite ne sont pas touchés.
+- **Chaque offre de recrutement est reliée à une position à pourvoir du module Entrée** (nouvelle colonne `recrutement_offres.id_poste`, migration `0038`) :
+  - au démarrage, chaque offre est reliée à la position libre la plus proche (même service, mots de l'intitulé, contrat) ; à défaut, la position est créée à partir de l'offre, avec sa description comme fiche de poste ;
+  - le formulaire d'offre propose la position (« relier automatiquement » par défaut) ; une position pourvue ou déjà prise par une autre offre est refusée ;
+  - la fiche de l'offre affiche sa position (lien) et la fiche de la position affiche son offre.
+
+Tests : `tests/donnees-lot77.test.ts`.
+
+## Lot 78 — IA Talents : profils internes, formations, diffusion sur les sites d'emploi
+
+Depuis chaque offre de recrutement (bouton « IA Talents »), l'écran `/recrutement/offres/[id]/talents` :
+- **lit la fiche de poste** de la position reliée à l'offre (lot 77), ou celle de son emploi, et en extrait les compétences recherchées, avec celles de l'offre ;
+- **recherche les profils internes** grâce à un moteur de correspondance *explicable*, sur 100 points :
+
+  | Critère | Points |
+  |---|---|
+  | Compétences détenues | 50 |
+  | Dernière note d'entretien du manager | 20 |
+  | Potentiel (9-box) | 10 |
+  | Souhaits d'évolution exprimés en entretien | 10 |
+  | Proximité métier | 10 |
+
+  Chaque ligne dit pourquoi : compétences détenues et à acquérir, note et année d'entretien, potentiel, souhaits. Les critères disponibles sont la recherche libre, le service, le contrat, le score minimum et « entretien positif seulement ». Le tableau s'exporte en **PDF** (avec le logo) et en **Excel**.
+- **propose des formations** quand aucun salarié n'atteint 60/100 : pour les trois profils les plus proches, chaque compétence manquante est rapprochée du catalogue de formation (intitulé, objectifs, domaine), avec la durée et le coût, ou signalée « à créer ou à acheter » ;
+- **diffuse l'offre sur Indeed et LinkedIn**. La connexion aux API est *simulée*, faute de clé d'API dans le projet pédagogique : l'annonce est mise au format de chaque site (type de contrat, lieu, fourchette de salaire, référence) et l'aperçu est affiché. La diffusion est tracée au journal, sans envoi réel. Elle n'est possible qu'une fois l'offre publiée dans le SIRH.
+
+Aucun service d'IA externe n'est utilisé et aucune décision n'est automatisée : l'outil classe et explique, la RH décide (RGPD, article 22). Recherches, exports et diffusions sont journalisés. Tests : `tests/ia-talents-lot78.test.ts`, `tests/e2e/lot60.js`.
+
+## Lot 79 — Recette en rouge et cahiers de recette
+
+- **Environnement de recette reconnaissable au premier coup d'œil** : sur `octopus-sirh-recette.onrender.com`, le menu latéral, les boutons, la page de connexion et le bandeau passent du **bleu au rouge**, avec la mention RECETTE et le titre d'onglet « [RECETTE] ». La production reste bleue. La recette garde sa propre base : elle est chargée au déploiement avec le même jeu de données que la production (CSV, données de démonstration, données des lots), sans jamais toucher la base de production.
+- **Cahiers de recette** (Administration > Cahiers de recette, RH) :
+  - **12 cas de test** et 42 étapes, sur l'administration du personnel, l'Entrée, la GTA, la paie, le coffre-fort, le recrutement et IA Talents, la sécurité et les environnements ;
+  - chaque cas indique le profil, les prérequis et le parcours automatisé équivalent ; chaque étape donne l'action et le résultat attendu ;
+  - une **campagne** de recette note chaque étape **OK**, **KO** (commentaire obligatoire, qui décrit l'anomalie) ou non testée, avec le testeur et la date ; une nouvelle note remplace la précédente ;
+  - la synthèse par cas donne les OK, KO, non testées et le verdict, ainsi que l'avancement et le taux de réussite ;
+  - le **procès-verbal PDF** reprend la synthèse, les anomalies et les encarts de signature MOA, MOE et sponsor ; l'**export Excel** détaille chaque étape ;
+  - une fois la campagne close, les résultats sont figés ; toutes les actions sont tracées au journal.
+- Migration `0039` : tables `recette_campagnes` et `recette_resultats`.
+
+Tests : `tests/recette-lot79.test.ts`, `tests/e2e/lot61.js`.

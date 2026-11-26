@@ -17,7 +17,7 @@ const rafraichir = () => { revalidatePath("/recrutement", "layout"); revalidateP
 
 function saisieOffre(f: FormData): SaisieOffre {
   const m = Number(texte(f, "idManager"));
-  return { intitule: texte(f, "intitule"), codeService: texte(f, "codeService"), idManager: Number.isFinite(m) && m > 0 ? m : null, typeContrat: texte(f, "typeContrat"), nbPostes: Math.trunc(Number(texte(f, "nbPostes") || "1")), description: texte(f, "description"), competences: texte(f, "competences") };
+  return { intitule: texte(f, "intitule"), codeService: texte(f, "codeService"), idManager: Number.isFinite(m) && m > 0 ? m : null, typeContrat: texte(f, "typeContrat"), nbPostes: Math.trunc(Number(texte(f, "nbPostes") || "1")), description: texte(f, "description"), competences: texte(f, "competences"), idPoste: Number(texte(f, "idPoste")) || null };
 }
 
 export async function ajouterOffre(_: Etat, f: FormData): Promise<Etat> {

@@ -43,8 +43,10 @@ const pages = async (buf) => (await PDFDocument.load(buf)).getPageCount();
   const hrefC = await m.locator('main li', { hasText: 'Bulletin expliqué' }).first().locator('a').getAttribute('href');
   const repC = await m.request.get(BASE + hrefC);
   check('Bulletin expliqué téléchargé depuis le coffre', repC.status() === 200 && (await pages(await repC.body())) >= 2);
+  const n1 = await m.locator('main li', { hasText: 'Bulletin expliqué' }).count();
   await m.goto(BASE + '/coffre/acces-direct'); await m.waitForURL('**/coffre');
-  check('Second accès : pas de doublon', (await m.locator('main li', { hasText: 'Bulletin expliqué' }).count()) === 1);
+  const n2 = await m.locator('main li', { hasText: 'Bulletin expliqué' }).count();
+  check('Second accès : pas de doublon', n1 >= 1 && n2 === n1, `${n1} puis ${n2}`);
 
   const r = await connexion(browser, 'RH');
   await r.goto(BASE + '/coffre-fort');

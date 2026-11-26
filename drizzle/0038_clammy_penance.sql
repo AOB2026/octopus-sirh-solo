@@ -1,0 +1,1 @@
+ALTER TABLE "recrutement_offres" ADD COLUMN "id_poste" integer;

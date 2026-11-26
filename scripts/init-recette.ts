@@ -1,3 +1,4 @@
+import { appliquerDonneesLot77 } from "../src/lib/donnees-lot77-db";
 import { preparerCoffresDemo } from "../src/lib/coffre-db";
 import { mettreAJourDocumentsNereis } from "../src/lib/documents-nereis-db";
 // Démarrage de l'environnement de RECETTE (lot 54) : base séparée de la production, jamais DATABASE_URL.
@@ -13,7 +14,7 @@ import { importerCollaborateurs } from "../src/lib/import-db";
 import { assurerModelesDefaut } from "../src/lib/courriers-db";
 import { assurerAffectationsInitiales, assurerCyclesDefaut } from "../src/lib/cycles-db";
 import { assurerReglesDefaut, assurerReglesGta } from "../src/lib/regles-paie-db";
-import { genererBadgeagesDemo } from "../src/lib/gta-demo";
+import { genererBadgeagesAnnee, genererBadgeagesDemo } from "../src/lib/gta-demo";
 import { assurerActualitesDemo, assurerEcheancesDemo } from "../src/lib/volet-db";
 import { assurerPostesDepuisCollaborateurs } from "../src/lib/entree-db";
 import { chargerDemoAbsences } from "../src/lib/demo/absences";
@@ -39,8 +40,8 @@ async function main() {
   if (Number(nAbs) === 0) await chargerDemoAbsences(db, ref);
   await chargerDemoFormation(db, ref); await chargerDemoRecrutement(db, ref); await chargerDemoPerformance(db, ref);
   await assurerModelesDefaut(db); await assurerCyclesDefaut(db); await assurerAffectationsInitiales(db);
-  await assurerReglesDefaut(db); await assurerReglesGta(db); await genererBadgeagesDemo(db, ref);
-  await assurerActualitesDemo(db, ref); await assurerEcheancesDemo(db, ref, true); await assurerPostesDepuisCollaborateurs(db); await renommerEntrepriseNereis(db); await mettreAJourDocumentsNereis(db); await preparerCoffresDemo(db);
+  await assurerReglesDefaut(db); await assurerReglesGta(db); await genererBadgeagesDemo(db, ref); await genererBadgeagesAnnee(db, ref);
+  await assurerActualitesDemo(db, ref); await assurerEcheancesDemo(db, ref, true); await assurerPostesDepuisCollaborateurs(db); await renommerEntrepriseNereis(db); await mettreAJourDocumentsNereis(db); await appliquerDonneesLot77(db, ref); await preparerCoffresDemo(db);
   await appliquerMotsDePasseDemo(db); // mêmes mots de passe de démonstration qu'en production (empreintes uniquement)
   console.log("Recette prête.");
   process.exit(0);

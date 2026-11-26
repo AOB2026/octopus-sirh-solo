@@ -61,9 +61,8 @@ function menu(role: Role): Groupe[] {
         : [{ href: "/gta", libelle: "Tableau de bord GTA" }, { href: "/gta/journee", libelle: "Journée salarié" }, { href: "/gta/saisie-masse", libelle: "Saisie en masse" }, { href: "/gta/periodes", libelle: "Anomalies et clôture" }, { href: "/gta/compteurs", libelle: "Compteurs de temps" }] },
     ] },
     { id: "paie", titre: "Paie", icone: "paie", entrees: [
-      { href: "/paie", libelle: "Paie", icone: "paie", roles: R, sous: [{ href: "/paie", libelle: "Tableau de bord" }, { href: "/paie/dossiers", libelle: "Dossiers de paie" }, { href: "/paie/anomalies", libelle: "Anomalies" }, { href: "/paie/retenues", libelle: "Retenues sur salaire" },
-        { href: "/paie/simulateur", libelle: "Simulateur brut / net" }, { href: "/paie/masse", libelle: "Masse salariale" }, { href: "/paie/datalab", libelle: "DataLab Paie" }, { href: "/paie/regles", libelle: "Règles de paie" }, { href: "/paie/minima", libelle: "Minima conventionnels" },
-        { href: "/paie/reglementaire", libelle: "Paie complète" }, { href: "/paie/parametres", libelle: "Paramètres" }] },
+      { href: "/paie", libelle: "Paie", icone: "paie", roles: R, sous: [{ href: "/paie", libelle: "Tableau de bord" }, { href: "/paie/variables", libelle: "Saisie des variables" }, { href: "/paie/ecarts", libelle: "Écarts M / M-1" }, { href: "/paie/anomalies", libelle: "Contrôles" },
+        { href: "/paie/datalab", libelle: "DataLab Paie" }, { href: "/paie/dossiers", libelle: "Dossiers de paie" }] },
     ] },
     { id: "talents", titre: "Talents", icone: "etoile", entrees: [
       { href: "/recrutement", libelle: "Recrutement", icone: "recrutement", roles: RM, compteur: "recrutement", sous: [{ href: "/recrutement/offres", libelle: "Offres" }, { href: "/recrutement/entretiens", libelle: "Entretiens de recrutement" }, { href: "/recrutement/statistiques", libelle: "Statistiques" }] },
@@ -92,6 +91,7 @@ function menu(role: Role): Groupe[] {
       { href: "/comptes", libelle: "Comptes", icone: "comptes", roles: R },
       { href: "/journal", libelle: "Journal d'activité", icone: "comptes", roles: R },
       { href: "/reglages", libelle: "Réglages", icone: "reglages", roles: R },
+      { href: "/cahiers-recette", libelle: "Cahiers de recette", icone: "import", roles: R },
     ] },
   ];
   return g.map((x) => ({ ...x, entrees: x.entrees.filter((e) => !e.roles || e.roles.includes(role)).map((e) => ({ ...e, sous: e.sous?.filter((z) => z.href !== e.href && (!z.roles || z.roles.includes(role))) })) })).filter((x) => x.entrees.length > 0);

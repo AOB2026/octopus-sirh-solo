@@ -16,7 +16,7 @@ export default async function Nouvelle() {
     <main>
       <p className="fil"><Link href="/recrutement/offres">← Offres</Link></p>
       <div className="page-entete"><h1>Nouvelle offre</h1></div>
-      <FormulaireOffre services={services} managers={managers} />
+      <FormulaireOffre services={services} managers={managers} positions={await (await import("@/lib/donnees-lot77-db")).positionsPourOffre(await getDb())} />
     </main>
   );
 }

@@ -8,6 +8,7 @@ import { AGREGATS, FONCTIONS, LIMITE_MAX, OPERATEURS, REQUETES_TYPES, VUES, defi
 import { executerRequete, historiqueExecutions, lireRequete, listerRequetes } from "@/lib/datalab-db";
 import { FormulaireAction } from "@/components/formulaire-action";
 import { enregistrerRequeteAction, supprimerRequeteAction } from "../../paie-pilotage-actions";
+import { TableurPaie } from "./tableur";
 
 export const dynamic = "force-dynamic";
 type SP = Record<string, string | string[] | undefined>;
@@ -22,6 +23,19 @@ export default async function DataLab({ searchParams }: { searchParams: Promise<
   const [ra, rm] = (await getDateReference(db)).date.split("-").map(Number);
   const defaut = (periodes.find((p) => p.annee === ra && p.mois === rm) ?? periodes[0])?.id ?? null;
   const enregistrees = await listerRequetes(db, a);
+  const avance = u.get("mode") === "avance" || u.has("requete") || u.has("type") || u.has("run");
+  if (!avance) return (
+    <main className="page-large">
+      <h1>DataLab Paie</h1>
+      <p className="sous-titre">Le tableau de paie comme dans Excel : une ligne par salarié, une colonne par rubrique. Choisissez les familles ou les rubriques à afficher, cliquez sur un titre de colonne pour trier, exportez le résultat. Lecture seule, aucune donnée bancaire.</p>
+      <nav className="sous-onglets" aria-label="Modes du DataLab"><Link href="/paie/datalab" aria-current="page">Tableur</Link><Link href="/paie/datalab?mode=avance">Mode avancé (requêtes, formules, regroupements)</Link></nav>
+      <TableurPaie db={db} a={a} periodes={periodes} u={u} />
+      {enregistrees.length > 0 && <>
+        <h2>Requêtes enregistrées</h2>
+        <ul className="liste-simple">{enregistrees.map((q) => <li key={q.id}><Link href={`/paie/datalab?requete=${q.id}`}>{q.nom}</Link>{q.partagee && <> <span className="badge bleu">Partagée</span></>} <span className="sous-titre">{q.moi ? "Moi" : q.proprietaire}</span></li>)}</ul>
+      </>}
+    </main>
+  );
   const idReq = Number(u.get("requete")) || null, req = idReq ? await lireRequete(db, a, idReq) : null;
   const type = REQUETES_TYPES.find((r) => r.id === u.get("type"));
   let d: Definition = req ? { ...(req.definition as Definition) } : type ? { ...type.def, periodes: [] } : definitionDepuisParams(u, defaut);
@@ -43,8 +57,8 @@ export default async function DataLab({ searchParams }: { searchParams: Promise<
   })() : null;
   return (
     <main>
-      <p><Link href="/paie">← Paie</Link> · <Link href="/paie/anomalies">Centre d'anomalies</Link> · <Link href="/paie/regles">Référentiel des règles</Link></p>
       <h1>DataLab Paie</h1>
+      <nav className="sous-onglets" aria-label="Modes du DataLab"><Link href="/paie/datalab">Tableur</Link><Link href="/paie/datalab?mode=avance" aria-current="page">Mode avancé (requêtes, formules, regroupements)</Link></nav>
       <p className="sous-titre">Tableur de contrôle en lecture seule : vues autorisées uniquement (aucun accès direct à la base, aucun SQL), {LIMITE_MAX.toLocaleString("fr-FR")} lignes au plus, calcul limité à 3 secondes, coordonnées bancaires et numéro de Sécurité sociale jamais exposés. Chaque exécution et chaque export sont journalisés.</p>
 
       <h2>Requêtes de contrôle prêtes à l'emploi</h2>

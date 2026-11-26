@@ -17,6 +17,8 @@ export default async function Poste({ params }: { params: Promise<{ id: string }
   const d = Number.isInteger(id) ? await detailPoste(await getDb(), id) : null;
   if (!d) notFound();
   const p = d.poste;
+  const { eq } = await import("drizzle-orm"), { offres } = await import("@/db/schema");
+  const liees = await (await getDb()).select({ id: offres.id, intitule: offres.intitule, statut: offres.statut }).from(offres).where(eq(offres.idPoste, p.id));
   return (
     <main>
       <p><Link href="/entree?vue=positions">← Codes Positions</Link></p>
@@ -24,6 +26,7 @@ export default async function Poste({ params }: { params: Promise<{ id: string }
       <p className="sous-titre"><span className="badge">{STATUTS_POSTE[p.statut as keyof typeof STATUTS_POSTE]}</span> · Position · {p.codeService} · {p.bu} · {p.etablissement}</p>
       <dl className="carte fiche">
         <div className="champ"><dt>Code emploi</dt><dd>{d.emploi ? <Link href={`/entree/emplois/${d.emploi.id}`}>{d.emploi.code} · {d.emploi.intitule}</Link> : "—"}</dd></div>
+        <div className="champ"><dt>Offre de recrutement</dt><dd>{liees.length ? liees.map((o, i) => <span key={o.id}>{i ? " · " : ""}<Link href={`/recrutement/offres/${o.id}`}>{o.intitule}</Link> ({o.statut})</span>) : "—"}</dd></div>
         <div className="champ"><dt>Classification</dt><dd>{p.niveauClassification} ({p.csp})</dd></div>
         <div className="champ"><dt>Type de contrat</dt><dd>{p.typeContrat}</dd></div>
         <div className="champ"><dt>Salaire de référence</dt><dd>{p.salaireReference ? `${Math.round(Number(p.salaireReference) * 12).toLocaleString("fr-FR")} € annuel brut` : "—"}</dd></div>

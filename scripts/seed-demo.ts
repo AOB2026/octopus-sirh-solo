@@ -1,3 +1,4 @@
+import { appliquerDonneesLot77 } from "../src/lib/donnees-lot77-db";
 import { preparerCoffresDemo } from "../src/lib/coffre-db";
 // Charge des données fictives pour que les tableaux de bord soient parlants en démonstration :
 // absences, puis formation (catalogue, sessions, inscriptions, habilitations). Relatif à la date de référence (ou à aujourd'hui).
@@ -34,6 +35,7 @@ async function main() {
   console.log(`Actualités : ${await assurerActualitesDemo(db, ref)} actualités fictives.`);
   await assurerEcheancesDemo(db, ref, true);
   console.log(`Postes : ${await assurerPostesDepuisCollaborateurs(db)} postes.`);
+  { const r = await appliquerDonneesLot77(db, ref); console.log(`Données lot 77 : ${r.cdd} CDD, ${r.visites} visites, ${r.offres.liees} offres reliées.`); }
   console.log(`Coffres-forts des profils de démonstration : ${await preparerCoffresDemo(db)}.`);
   process.exit(0);
 }

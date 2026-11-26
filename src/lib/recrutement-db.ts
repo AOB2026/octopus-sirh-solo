@@ -22,7 +22,7 @@ export const peutAccederRecrutement = (a: Acteur) => a.role !== "COLLABORATEUR";
 
 /* ============================== Offres ============================== */
 
-export type SaisieOffre = { intitule: string; codeService: string; idManager: number | null; typeContrat: string; nbPostes: number; description?: string; competences?: string };
+export type SaisieOffre = { intitule: string; codeService: string; idManager: number | null; typeContrat: string; nbPostes: number; description?: string; competences?: string; idPoste?: number | null };
 
 export async function listerOffres(db: Db, a: Acteur, f: { statut?: string } = {}) {
   if (!peutAccederRecrutement(a)) return [];
@@ -48,6 +48,10 @@ export async function creerOffre(db: Db, a: Acteur, d: SaisieOffre): Promise<Res
   if (!estRH(a)) return echec("Seuls les RH peuvent créer une offre.");
   const e = validerOffre(d); if (e) return echec(e);
   const [r] = await db.insert(offres).values({ intitule: d.intitule.trim(), codeService: d.codeService.trim(), idManager: d.idManager, typeContrat: d.typeContrat, nbPostes: d.nbPostes, description: d.description?.trim() || null, competences: d.competences?.trim() || null, idCreateur: a.idUtilisateur }).returning({ id: offres.id });
+  // Lot 77 : chaque offre pourvoit une position du module Entrée (choisie, ou reliée / créée automatiquement)
+  const { lierOffreAPosition, positionLibre } = await import("./donnees-lot77-db");
+  if (d.idPoste && (await positionLibre(db, d.idPoste, r.id))) await db.update(offres).set({ idPoste: d.idPoste }).where(eq(offres.id, r.id));
+  else await lierOffreAPosition(db, r.id);
   await audit(db, a, "offre_creee", r.id, { intitule: d.intitule });
   return { ok: true, id: r.id };
 }
@@ -59,6 +63,11 @@ export async function modifierOffre(db: Db, a: Acteur, id: number, d: SaisieOffr
   if (!o) return echec("Offre introuvable.");
   if (o.statut === "Annulée" || o.statut === "Pourvue") return echec("Une offre clôturée ne peut plus être modifiée.");
   await db.update(offres).set({ intitule: d.intitule.trim(), codeService: d.codeService.trim(), idManager: d.idManager, typeContrat: d.typeContrat, nbPostes: d.nbPostes, description: d.description?.trim() || null, competences: d.competences?.trim() || null }).where(eq(offres.id, id));
+  if (d.idPoste && d.idPoste !== o.idPoste) {
+    const { positionLibre } = await import("./donnees-lot77-db");
+    if (!(await positionLibre(db, d.idPoste, id))) return echec("Cette position n'est pas à pourvoir ou est déjà reliée à une autre offre.");
+    await db.update(offres).set({ idPoste: d.idPoste }).where(eq(offres.id, id));
+  }
   await audit(db, a, "offre_modifiee", id, {});
   return { ok: true };
 }

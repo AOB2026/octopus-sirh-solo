@@ -49,7 +49,7 @@ const texte = async (p) => (await p.locator('main').innerText()).replace(/\s+/g,
   // --- Visites médicales
   await rh.page.goto(BASE + '/visites');
   t = await texte(rh.page);
-  check('Visites : compteurs et liste à traiter', /sans visite enregistrée/.test(t) && (await rh.page.locator('tbody tr').count()) > 50);
+  check('Visites : compteurs et liste à traiter (visites réalisées complétées au lot 77)', /sans visite enregistrée/.test(t) && (await rh.page.locator('tbody tr').count()) >= 5, String(await rh.page.locator('tbody tr').count()));
   const l1 = rh.page.locator('tbody tr').first();
   const nom1 = (await l1.locator('td a').first().innerText());
   await l1.locator('input[name=date]').fill('1991-05-01'); await l1.getByRole('button', { name: 'Enregistrer' }).click();

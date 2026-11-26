@@ -22,12 +22,12 @@ export default async function Paie() {
     <main>
       <h1>Paie</h1>
       <p className="sous-titre">Paie complète 2026 (simulation pédagogique d'après les barèmes publiés) ou paie simplifiée. Les freelances ne sont pas payés par ce module.</p>
-      <p className="boutons"><Link href="/paie/dossiers">Dossiers de paie</Link><Link href="/paie/retenues">Retenues sur salaire</Link><Link href="/paie/simulateur">Simulateur brut/net</Link><Link href="/paie/reglementaire">Paramètres de la paie complète</Link><Link href="/paie/parametres">Paramètres de la paie simplifiée</Link><Link href="/paie/masse">Masse salariale</Link></p>
-      <p className="boutons"><Link href="/paie/anomalies">Centre d'anomalies</Link><Link href="/paie/datalab">DataLab Paie</Link><Link href="/paie/regles">Référentiel des règles</Link><Link href="/paie/minima">Comparaison des minima</Link></p>
       <h2>Clôture de {libelleMois(a, m)}</h2>
       <ol className="liste-simple">
         <li>{courante ? "✔" : "○"} Période ouverte{courante ? ` (${courante.moteur === "complet" ? "paie complète" : "paie simplifiée"})` : " : à ouvrir ci-dessous"}</li>
         <li>{dossiersIncomplets === 0 ? "✔" : "○"} Dossiers de paie complets{dossiersIncomplets > 0 ? ` : ${dossiersIncomplets} à compléter` : ""} <Link href="/paie/dossiers">Dossiers</Link></li>
+        {courante?.moteur === "complet" && courante.statut === "en_cours" && <li>○ Variables du mois (primes, heures, absences, acomptes) <Link href={`/paie/variables?periode=${courante.id}`}>Saisir</Link></li>}
+        {courante?.moteur === "complet" && <li>○ Écarts avec le mois précédent <Link href={`/paie/ecarts?periode=${courante.id}`}>Contrôler</Link></li>}
         {calc && courante?.statut === "en_cours" && <li>{nbVerif === calc.lignes.length ? "✔" : "○"} Bulletins vérifiés : {nbVerif}/{calc.lignes.length}{nbBloq > 0 ? ` · ${nbBloq} anomalie${nbBloq > 1 ? "s" : ""} bloquante${nbBloq > 1 ? "s" : ""}` : ""} <Link href={`/paie/${courante.id}`}>Préparer</Link></li>}
         <li>{courante?.statut === "validee" ? "✔" : "○"} Période validée{courante?.statut === "validee" ? <> · <Link href={`/paie/${courante.id}/etats`}>États de fin de mois</Link></> : ""}</li>
       </ol>

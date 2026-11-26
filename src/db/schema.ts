@@ -349,6 +349,7 @@ export const offres = pgTable("recrutement_offres", {
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
   publieeLe: date("publiee_le"),
   clotureeLe: date("cloturee_le"),
+  idPoste: integer("id_poste"), // lot 77 : position à pourvoir (module Entrée) que l'offre doit pourvoir
 });
 
 /** Candidat : étapes nouveau → preselectionne → entretien_planifie → offre_envoyee → integre ; ou refuse (motif). */
@@ -1096,3 +1097,28 @@ export const contratsPieces = pgTable("contrats_pieces", {
   contenu: octets("contenu").notNull(),
   creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ============================== Cahiers de recette (lot 79) ============================== */
+
+/** Campagne de recette : une exécution des cahiers (par exemple « Recette lot 79 »), sur l'environnement courant. */
+export const recetteCampagnes = pgTable("recette_campagnes", {
+  id: serial("id").primaryKey(),
+  nom: text("nom").notNull(),
+  environnement: text("environnement").notNull(), // production | recette
+  statut: text("statut").notNull().default("en_cours"), // en_cours | close
+  idCreateur: integer("id_createur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  closeLe: timestamp("close_le", { withTimezone: true }),
+});
+
+/** Résultat d'une étape de test : OK, KO ou non testée, avec commentaire (obligatoire si KO). */
+export const recetteResultats = pgTable("recette_resultats", {
+  id: serial("id").primaryKey(),
+  idCampagne: integer("id_campagne").notNull().references(() => recetteCampagnes.id),
+  cas: text("cas").notNull(),      // code du cas de test (ex. GTA-02)
+  etape: integer("etape").notNull(),
+  statut: text("statut").notNull(), // OK | KO | NT
+  commentaire: text("commentaire"),
+  idTesteur: integer("id_testeur").references(() => utilisateurs.id),
+  majLe: timestamp("maj_le", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("recette_resultats_cle").on(t.idCampagne, t.cas, t.etape)]);

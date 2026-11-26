@@ -1,3 +1,4 @@
+import { BadgeuseVirtuelle } from "@/components/badgeuse-virtuelle";
 import Link from "next/link";
 import { exigerSession } from "@/lib/session";
 import { getDb } from "@/db";
@@ -54,6 +55,7 @@ export default async function Journee({ searchParams }: { searchParams: Promise<
     <main>
       <GtaNav actif="/gta/journee" role={s.role} />
       <h1>Journée salarié</h1>
+      {s.idCollaborateur !== null && idC === s.idCollaborateur && <BadgeuseVirtuelle />}
 
       <section className="carte bandeau-salarie" aria-label="Salarié et date">
         <form method="get" className="filtres">

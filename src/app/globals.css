@@ -404,7 +404,7 @@ select { max-width: 100%; }
 .anomalies-gta li { margin-bottom: 8px; }
 .barre-texte { text-decoration: line-through; color: var(--discret); }
 .matrice-gta td, .matrice-gta th { padding: 2px 4px; font-size: .78rem; text-align: center; white-space: nowrap; }
-.matrice-gta td.nom, .matrice-gta th.nom { text-align: left; position: sticky; left: 0; background: var(--fond-carte, #fff); z-index: 1; }
+.matrice-gta td.nom, .matrice-gta th.nom { text-align: left; position: sticky; left: 0; background: var(--carte); z-index: 1; }
 .cel { display: inline-block; min-width: 3.6rem; border-radius: 4px; padding: 2px 3px; border: 1px solid transparent; }
 .cel-valide { background: #dcfce7; } .cel-cp { background: #dbeafe; } .cel-rtt { background: #ede9fe; } .cel-anomalie { background: #ffedd5; border-color: #f59e0b; }
 .cel-bloquante { background: #fee2e2; border-color: #dc2626; } .cel-repos { background: #f1f1f1; color: #555; } .cel-avalider { background: #fef9c3; } .cel-vide { background: #fff; border-color: #d4d4d8; }
@@ -1010,3 +1010,78 @@ section.infos-recues { border-top: 1px solid var(--bord); margin-top: 18px; padd
 /* Lot 73 : logo de l'entreprise Nereis */
 .logo-entreprise { display: block; width: 180px; max-width: 60%; height: auto; margin: 4px 0 10px; }
 [data-theme="sombre"] .logo-entreprise, .theme-sombre .logo-entreprise { background: #fff; border-radius: 10px; padding: 6px 10px; }
+
+/* Lot 75 : navigation de la paie (4 onglets + pages de l'onglet), tableur, écarts M / M-1 */
+.nav-paie { width: 100%; max-width: var(--largeur-page); margin: 0 auto; padding: 14px 32px 0; }
+.nav-paie .onglets { margin: 0 0 10px; }
+.sous-onglets { display: flex; flex-wrap: wrap; gap: 8px; }
+.sous-onglets a { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--bord); text-decoration: none; color: var(--discret); font-size: .9rem; }
+.sous-onglets a:hover { color: var(--texte); border-color: var(--discret); }
+.sous-onglets a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.nav-paie + main { padding-top: 18px; }
+@media (max-width: 720px) { .nav-paie { padding: 10px 14px 0; } }
+.tableur { font-variant-numeric: tabular-nums; }
+.tableur th, .tableur td { white-space: nowrap; }
+.tableur td.nombre, .tableur th.nombre { text-align: right; }
+.tableur thead th { position: sticky; top: 0; background: var(--carte); z-index: 1; }
+.tableur tbody tr:nth-child(even) { background: var(--neutre-doux); }
+.tableur tfoot td { font-weight: 700; border-top: 2px solid var(--bord); }
+.tableur th a { color: inherit; text-decoration: none; }
+.tableur th a:hover { text-decoration: underline; }
+.tableur .col-fixe { position: sticky; left: 0; background: inherit; }
+.filtres-tableur { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; }
+.filtres-tableur fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.filtres-tableur legend { font-weight: 600; margin-bottom: 4px; }
+.rubriques-choix { max-height: 220px; overflow: auto; border: 1px solid var(--bord); border-radius: 8px; padding: 8px 12px; columns: 2 260px; }
+.rubriques-choix label { display: block; break-inside: avoid; }
+tr.ecart-fort td { background: var(--erreur-doux); }
+tr.ecart-a_verifier td { background: var(--alerte-doux); }
+tr.ecart-entree td, tr.ecart-sortie td { background: var(--neutre-doux); }
+.ecart-plus { color: var(--ok); font-weight: 600; }
+.ecart-moins { color: var(--erreur); font-weight: 600; }
+.causes { margin: 0; padding-left: 16px; font-size: .86rem; color: var(--discret); }
+.commentaire-ecart { display: flex; gap: 6px; align-items: center; min-width: 240px; }
+.commentaire-ecart input { flex: 1; min-width: 0; }
+.selection-salaries { max-height: 340px; overflow: auto; border: 1px solid var(--bord); border-radius: 8px; padding: 6px 10px; }
+.selection-salaries label { display: flex; gap: 8px; padding: 3px 0; }
+.grille + .sous-onglets { margin-top: 22px; } .sous-onglets + .tableau-defilant, .sous-onglets + .vide { margin-top: 14px; }
+.formulaire label.case, .filtres label.case { display: inline-flex; align-items: center; gap: 8px; color: var(--texte); font-weight: 400; }
+.formulaire label.case input, .filtres label.case input { width: auto; margin: 0; }
+.selection-salaries label { display: flex; align-items: center; color: var(--texte); font-weight: 400; }
+.selection-salaries label input { width: auto; margin: 0; }
+.rubriques-choix label.case { display: flex; padding: 2px 0; }
+/* Lot 76 : badgeuse virtuelle */
+.badgeuse { border-left: 4px solid var(--discret); }
+.badgeuse.present { border-left-color: var(--ok); }
+.badgeuse-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.badgeuse-tete h2 { margin: 0; }
+.badgeuse-horloge { font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.badgeuse-etat { margin: 6px 0 12px; font-weight: 500; }
+.badgeuse-bouton { min-height: 48px; min-width: 220px; font-size: 1.05rem; }
+.badgeuse-liste { list-style: none; padding: 0; margin: 12px 0 6px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+/* Lot 78 : IA Talents */
+.jauge { display: inline-block; width: 60px; height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--accent) var(--v), var(--neutre-doux) var(--v)); vertical-align: middle; }
+tr.talent-fort td { background: var(--ok-doux); }
+.fiche-texte { white-space: pre-wrap; font-family: inherit; font-size: .9rem; background: var(--surface-2); padding: 12px; border-radius: 8px; max-height: 320px; overflow: auto; }
+.alerte-bloc { border-left: 4px solid var(--alerte); }
+/* Lot 79 : environnement de recette en rouge (production en bleu), pour ne jamais confondre les deux */
+body.env-recette { --lateral-fond: #5c0b0b; --accent: #b91c1c; --accent-fort: #991b1b; --accent-doux: #fde2e2; }
+body.env-recette .lateral { background: radial-gradient(120% 60% at 0% 0%, #a11d1d 0%, transparent 60%), #5c0b0b; }
+body.env-recette .connexion-visuel { background: #3d0606; }
+body.env-recette .bandeau-recette { background: repeating-linear-gradient(45deg, #b91c1c, #b91c1c 14px, #7f1d1d 14px, #7f1d1d 28px); }
+body.env-recette .lateral-marque::after { background: #fff; color: #b91c1c; }
+/* Cahiers de recette */
+.etape-recette { display: grid; grid-template-columns: 34px 1fr 1fr 230px; gap: 10px 14px; align-items: start; padding: 10px 0; border-top: 1px solid var(--bord); }
+.etape-recette:first-of-type { border-top: 0; }
+.etape-num { font-weight: 700; color: var(--discret); }
+.choix-statut { display: flex; gap: 6px; flex-wrap: wrap; }
+.choix-statut label { display: inline-flex !important; align-items: center; gap: 4px; padding: 4px 10px; border: 1px solid var(--bord); border-radius: 999px; cursor: pointer; color: var(--texte) !important; font-weight: 600; }
+.choix-statut input { width: auto; margin: 0; }
+.choix-statut label:has(input[value="OK"]:checked) { background: var(--ok-doux); border-color: var(--ok); color: var(--ok) !important; }
+.choix-statut label:has(input[value="KO"]:checked) { background: var(--erreur-doux); border-color: var(--erreur); color: var(--erreur) !important; }
+.badge.ok { background: var(--ok-doux); color: var(--ok); } .badge.ko { background: var(--erreur-doux); color: var(--erreur); }
+@media (max-width: 860px) { .etape-recette { grid-template-columns: 28px 1fr; } .etape-recette > :nth-child(n+3) { grid-column: 2; } }
+.formulaire-recette { display: grid; gap: 4px; }
+.formulaire-recette input:not([type=radio]) { width: 100%; margin-top: 6px; }
+.formulaire-recette > button { justify-self: start; margin-top: 10px; }
+.tableur td.texte { white-space: normal; min-width: 180px; max-width: 320px; }

@@ -34,6 +34,7 @@ export async function PeriodeComplete({ id, valide }: { id: number; valide?: str
       {!validee ? <ActionsPeriodeComplete idPeriode={id} bloquants={bloquants} /> : (
         <p className="boutons">
           <Link href={`/paie/${id}/etats`}>États de fin de mois</Link>
+          <Link href={`/paie/ecarts?periode=${id}`}>Écarts M / M-1</Link>
           <Link href={`/paie/masse?annee=${p.annee}&mois=${p.mois}`}>Masse salariale</Link>
           <a href={`/api/paie/export?annee=${p.annee}&mois=${p.mois}`}>CSV comptabilité</a>
         </p>
@@ -52,7 +53,7 @@ export async function PeriodeComplete({ id, valide }: { id: number; valide?: str
                   <td>{l.categorie.replace("_", "-")}</td>
                   <td>{eur(b ? b.brutTotal : t.brut)}</td><td>{eur(b ? b.cotisationsSalariales : t.cotisationsSalariales)}</td><td>{eur(t.pas)}</td>
                   <td><strong>{eur(b ? b.netAPayer : t.netAPayer)}</strong></td><td>{eur(b ? b.coutEmployeur : t.coutEmployeur)}</td>
-                  <td>{validee ? (b?.idDocument ? <a href={`/api/documents/${b.idDocument}`}>PDF</a> : null) : (
+                  <td>{validee ? (b?.idDocument ? <><a href={`/api/documents/${b.idDocument}`}>PDF</a> · <a href={`/api/paie/bulletins/${b.id}/explique`} target="_blank" rel="noopener">Expliqué</a></> : null) : (
                     <>{nbE > 0 && <span className="badge rouge">{nbE} bloquant{nbE > 1 ? "s" : ""}</span>} {nbA > 0 && <span className="badge orange">{nbA} à vérifier</span>} {nbE + nbA === 0 && <span className="badge vert">OK</span>} {l.variables.verifie && <span className="badge bleu">Vérifié</span>}</>
                   )}</td>
                   <td><Link href={`/paie/${id}/agent/${l.c.idCollaborateur}`}>{validee ? "Détail" : "Saisir"}</Link></td>

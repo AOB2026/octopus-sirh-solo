@@ -1,3 +1,4 @@
+import { appliquerDonneesLot77 } from "../src/lib/donnees-lot77-db";
 import { preparerCoffresDemo } from "../src/lib/coffre-db";
 import { mettreAJourDocumentsNereis } from "../src/lib/documents-nereis-db";
 // Démarrage en production : applique les migrations, puis charge le CSV UNIQUEMENT si la base est vide.
@@ -11,7 +12,7 @@ import { getDateReference, renommerEntrepriseNereis } from "../src/lib/parametre
 import { assurerModelesDefaut } from "../src/lib/courriers-db";
 import { assurerAffectationsInitiales, assurerCyclesDefaut } from "../src/lib/cycles-db";
 import { assurerReglesDefaut, assurerReglesGta } from "../src/lib/regles-paie-db";
-import { genererBadgeagesDemo } from "../src/lib/gta-demo";
+import { genererBadgeagesAnnee, genererBadgeagesDemo } from "../src/lib/gta-demo";
 import { assurerActualitesDemo, assurerEcheancesDemo } from "../src/lib/volet-db";
 import { assurerPostesDepuisCollaborateurs } from "../src/lib/entree-db";
 import { chargerDemoAbsences } from "../src/lib/demo/absences";
@@ -52,12 +53,14 @@ async function main() {
   { const r = await assurerReglesDefaut(db as never); if (r) console.log(`Référentiel de paie : ${r} règles de démonstration (valeurs fictives).`); }
   { const r = await assurerReglesGta(db as never); if (r) console.log(`Règles GTA : ${r} règles de démonstration (valeurs à valider).`); }
   { const b = await genererBadgeagesDemo(db as never, (await getDateReference(db as never)).date); if (b) console.log(`GTA : ${b} badgeages fictifs de démonstration.`); }
+  if (process.env.DEMO_DATA !== "false") { const b = await genererBadgeagesAnnee(db as never, (await getDateReference(db as never)).date); if (b) console.log(`GTA : ${b} badgeages fictifs sur l'année (profils variés).`); }
   { const n = await assurerActualitesDemo(db as never, (await getDateReference(db as never)).date); if (n) console.log(`Actualités : ${n} actualités fictives de démonstration.`); }
   { const e = await assurerEcheancesDemo(db as never, (await getDateReference(db as never)).date, true); if (e.actualites + e.sessions) console.log(`Échéances de démonstration : ${e.actualites} événement(s) et ${e.sessions} session(s) ajoutés.`); }
   { const n = await assurerPostesDepuisCollaborateurs(db as never); if (n) console.log(`Postes : ${n} postes créés à partir des collaborateurs (dont 3 ouverts, fictifs).`); }
   if (await renommerEntrepriseNereis(db as never)) console.log("Entreprise renommée en Nereis.");
   { const r = await mettreAJourDocumentsNereis(db as never); if (r) console.log(`Documents mis à jour (Nereis) : ${r.documents} + ${r.coffre} dans le coffre.`); }
   if (process.env.DEMO_DATA !== "false") { const n = await preparerCoffresDemo(db as never); if (n) console.log(`Coffres-forts des profils de démonstration ouverts : ${n}.`); }
+  { const r = await appliquerDonneesLot77(db as never, (await getDateReference(db as never)).date); if (r.cdd || r.visites || r.offres.liees) console.log(`Données : ${r.cdd} CDD prolongés au 31/12/2028, ${r.visites} visites médicales, ${r.offres.liees} offres reliées à une position (${r.offres.creees} créées).`); }
   if (process.env.DEMO_DATA !== "false" && (await appliquerMotsDePasseDemo(db))) console.log("Mots de passe de démonstration réinitialisés par profil.");
   await pool.end();
 }
