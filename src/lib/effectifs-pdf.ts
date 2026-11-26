@@ -1,3 +1,4 @@
+import { ajouterLogo } from "./logo-pdf";
 import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont } from "pdf-lib";
 import type { statistiquesEffectifs } from "./effectifs";
 import type { Entreprise } from "./parametres";
@@ -53,5 +54,6 @@ export async function genererPdfEffectifs(s: Stats, e: Entreprise, ref: string):
   tab("Ancienneté moyenne par service", s.ancienneteParService);
   tab("Ancienneté moyenne par niveau de classification", s.ancienneteParClassification);
   pdf.getPages().forEach((p, i, all) => p.drawText(sûr(`Octopus SIRH - projet pédagogique, entreprise fictive - page ${i + 1}/${all.length}`), { x: M, y: 30, size: 7.5, font: N, color: gris }));
+  await ajouterLogo(pdf);
   return pdf.save();
 }

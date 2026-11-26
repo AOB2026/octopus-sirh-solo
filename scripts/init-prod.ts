@@ -1,3 +1,5 @@
+import { preparerCoffresDemo } from "../src/lib/coffre-db";
+import { mettreAJourDocumentsNereis } from "../src/lib/documents-nereis-db";
 // Démarrage en production : applique les migrations, puis charge le CSV UNIQUEMENT si la base est vide.
 // Idempotent : peut être relancé à chaque déploiement sans écraser de données.
 import { readFileSync } from "node:fs";
@@ -54,6 +56,8 @@ async function main() {
   { const e = await assurerEcheancesDemo(db as never, (await getDateReference(db as never)).date, true); if (e.actualites + e.sessions) console.log(`Échéances de démonstration : ${e.actualites} événement(s) et ${e.sessions} session(s) ajoutés.`); }
   { const n = await assurerPostesDepuisCollaborateurs(db as never); if (n) console.log(`Postes : ${n} postes créés à partir des collaborateurs (dont 3 ouverts, fictifs).`); }
   if (await renommerEntrepriseNereis(db as never)) console.log("Entreprise renommée en Nereis.");
+  { const r = await mettreAJourDocumentsNereis(db as never); if (r) console.log(`Documents mis à jour (Nereis) : ${r.documents} + ${r.coffre} dans le coffre.`); }
+  if (process.env.DEMO_DATA !== "false") { const n = await preparerCoffresDemo(db as never); if (n) console.log(`Coffres-forts des profils de démonstration ouverts : ${n}.`); }
   if (process.env.DEMO_DATA !== "false" && (await appliquerMotsDePasseDemo(db))) console.log("Mots de passe de démonstration réinitialisés par profil.");
   await pool.end();
 }

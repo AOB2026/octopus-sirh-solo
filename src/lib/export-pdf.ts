@@ -1,3 +1,4 @@
+import { ajouterLogo } from "./logo-pdf";
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import type { Entreprise } from "./parametres";
 import { frDate } from "./gta";
@@ -52,5 +53,6 @@ export async function genererPdfTableau(titre: string, feuilles: FeuilleExport[]
     y -= 16;
   }
   pdf.getPages().forEach((p, i, all) => p.drawText(sûr(`Octopus SIRH - projet pédagogique, entreprise fictive - page ${i + 1}/${all.length}`), { x: M, y: 20, size: 7.5, font: N, color: gris }));
+  await ajouterLogo(pdf);
   return pdf.save();
 }

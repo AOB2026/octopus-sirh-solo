@@ -1,3 +1,4 @@
+import { ajouterLogo } from "./logo-pdf";
 import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont } from "pdf-lib";
 import type { bilanFormation } from "./formation-db";
 import type { Entreprise } from "./parametres";
@@ -45,5 +46,6 @@ export async function genererPdfBilanFormation(b: Bilan, e: Entreprise, ref: str
   barres("Répartition par service", b.parService);
   barres("Répartition par type de contrat", b.parContrat);
   pdf.getPages().forEach((p, i, all) => p.drawText(sûr(`Octopus SIRH - projet pédagogique, entreprise fictive - page ${i + 1}/${all.length}`), { x: M, y: 30, size: 7.5, font: N, color: gris }));
+  await ajouterLogo(pdf);
   return pdf.save();
 }

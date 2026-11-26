@@ -1,3 +1,4 @@
+import { ajouterLogo } from "./logo-pdf";
 import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont } from "pdf-lib";
 import type { Entreprise } from "./parametres";
 import { frDate } from "./gta";
@@ -52,5 +53,6 @@ export async function genererPdfEntretien(f: FicheEntretien, e: Entreprise, ref:
   txt(`Manager (${f.manager}) : ${f.soumisLe ? `signé le ${frDate(f.soumisLe.slice(0, 10))}` : "non signé"}`, M, 10); y -= 14;
   txt(`Collaborateur (${f.collaborateur}) : ${f.signeLe ? `signé le ${frDate(f.signeLe.slice(0, 10))}` : "en attente de signature"}`, M, 10);
   pdf.getPages().forEach((p, i, all) => p.drawText(sûr(`Octopus SIRH - projet pédagogique, entreprise fictive - page ${i + 1}/${all.length}`), { x: M, y: 30, size: 7.5, font: N, color: gris }));
+  await ajouterLogo(pdf);
   return pdf.save();
 }

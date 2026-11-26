@@ -1,3 +1,4 @@
+import { octetsLogo, RATIO_LOGO } from "./logo-pdf";
 import PptxGenJS from "pptxgenjs";
 
 /**
@@ -11,12 +12,14 @@ const eur = (x: number) => `${x.toLocaleString("fr-FR", { maximumFractionDigits:
 type Kpi = { titre: string; valeur: string; detail?: string };
 type Serie = { libelles: string[]; valeurs: number[]; nom: string };
 
+const logoData = () => { const o = octetsLogo(); return o ? "image/png;base64," + Buffer.from(o).toString("base64") : null; };
 function base(titre: string) {
   const p = new PptxGenJS();
   p.layout = "LAYOUT_WIDE"; p.author = "Octopus SIRH"; p.company = "Nereis"; p.title = titre;
   p.defineSlideMaster({ title: "OCTO", background: { color: "FFFFFF" }, objects: [
     { rect: { x: 0, y: 0, w: 13.33, h: 0.12, fill: { color: BLEU } } },
-    { text: { text: "Octopus SIRH · données fictives de démonstration", options: { x: 0.5, y: 7.05, w: 8, h: 0.3, fontSize: 9, color: GRIS, fontFace: "Calibri" } } },
+    { text: { text: "Nereis · Octopus SIRH · données fictives de démonstration", options: { x: 0.5, y: 7.05, w: 8, h: 0.3, fontSize: 9, color: GRIS, fontFace: "Calibri" } } },
+    ...(logoData() ? [{ image: { x: 11.45, y: 0.25, w: 1.45, h: 1.45 / RATIO_LOGO, data: logoData()! } }] : []),
   ], slideNumber: { x: 12.4, y: 7.05, fontSize: 9, color: GRIS } });
   return p;
 }
@@ -25,11 +28,12 @@ function couverture(p: PptxGenJS, titre: string, sousTitre: string) {
   s.background = { color: BLEU };
   s.addText(titre, { x: 0.8, y: 2.4, w: 11.7, h: 1.2, fontSize: 40, bold: true, color: "FFFFFF", fontFace: "Calibri" });
   s.addText(sousTitre, { x: 0.8, y: 3.6, w: 11.7, h: 0.6, fontSize: 18, color: "DCE6FA", fontFace: "Calibri" });
-  s.addText("Octopus SIRH", { x: 0.8, y: 6.4, w: 6, h: 0.4, fontSize: 14, color: "DCE6FA", bold: true });
+  s.addText("Octopus SIRH · Nereis", { x: 0.8, y: 6.4, w: 6, h: 0.4, fontSize: 14, color: "DCE6FA", bold: true });
+  const l = logoData(); if (l) { s.addShape("roundRect", { x: 10.2, y: 0.5, w: 2.6, h: 1.6, fill: { color: "FFFFFF" }, rectRadius: 0.12, line: { color: "FFFFFF" } }); s.addImage({ data: l, x: 10.4, y: 0.62, w: 2.2, h: 2.2 / RATIO_LOGO }); }
 }
 function titreDiapo(s: PptxGenJS.Slide, t: string, sous?: string) {
-  s.addText(t, { x: 0.5, y: 0.3, w: 12.3, h: 0.6, fontSize: 26, bold: true, color: BLEU, fontFace: "Calibri" });
-  if (sous) s.addText(sous, { x: 0.5, y: 0.9, w: 12.3, h: 0.4, fontSize: 13, color: GRIS, fontFace: "Calibri" });
+  s.addText(t, { x: 0.5, y: 0.3, w: 10.7, h: 0.6, fontSize: 26, bold: true, color: BLEU, fontFace: "Calibri" });
+  if (sous) s.addText(sous, { x: 0.5, y: 0.9, w: 10.7, h: 0.4, fontSize: 13, color: GRIS, fontFace: "Calibri" });
 }
 function kpis(p: PptxGenJS, t: string, l: Kpi[], sous?: string) {
   const s = p.addSlide({ masterName: "OCTO" }); titreDiapo(s, t, sous);

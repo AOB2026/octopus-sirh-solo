@@ -1,3 +1,4 @@
+import { ajouterLogo } from "./logo-pdf";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { Arbre } from "./organigramme";
 
@@ -68,5 +69,6 @@ export async function genererOrganigrammePdf(racines: Arbre[], titre: string, so
   }
   pages.forEach((p, i) => p.drawText(sûr(`Octopus SIRH - organigramme au ${le.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })} - page ${i + 1}/${pages.length} - entreprise fictive`), { x: M, y: 20, size: 8, font: I, color: gris }));
   if (!pages.length) { const p = nouvelle(); entete(p, "Aucune personne à afficher."); }
+  await ajouterLogo(pdf);
   return pdf.save();
 }

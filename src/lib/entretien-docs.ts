@@ -1,4 +1,6 @@
-import { AlignmentType, BorderStyle, Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
+import { ajouterLogo } from "./logo-pdf";
+import { AlignmentType, BorderStyle, Document, Header, HeadingLevel, ImageRun, Packer, Paragraph, TextRun } from "docx";
+import { octetsLogo, RATIO_LOGO } from "./logo-pdf";
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import { SECTIONS } from "./entretien";
 
@@ -20,7 +22,9 @@ export async function genererWord(e: Entete, f: Record<string, string>, mentions
   }
   enfants.push(new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 80 }, children: [new TextRun({ text: "Mentions", font: F, bold: true, size: 26, color: "1F3864" })] }));
   for (const m of mentions) enfants.push(p(m, { taille: 18, ital: true }));
-  const doc = new Document({ creator: "Octopus SIRH", title: `Compte-rendu - ${e.titre}`, sections: [{ properties: { page: { margin: { top: 1200, bottom: 1200, left: 1200, right: 1200 } } }, children: enfants }] });
+  const doc = new Document({ creator: "Octopus SIRH", title: `Compte-rendu - ${e.titre}`, sections: [{ properties: { page: { margin: { top: 1200, bottom: 1200, left: 1200, right: 1200 } } },
+    headers: octetsLogo() ? { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new ImageRun({ type: "png", data: octetsLogo()!, transformation: { width: 110, height: Math.round(110 / RATIO_LOGO) } })] })] }) } : undefined,
+    children: enfants }] });
   return Packer.toBuffer(doc);
 }
 
@@ -44,5 +48,6 @@ export async function genererPdfEntretien(e: Entete, f: Record<string, string>, 
   place(40); y -= 10; page.drawText(sûr("Mentions"), { x: M, y, size: 11.5, font: G, color: bleu }); y -= 16;
   for (const m of mentions) { ligne(m, I, 8.5, gris); y -= 2; }
   pdf.getPages().forEach((pg, i, all) => pg.drawText(sûr(`${e.entreprise} - compte-rendu d'entretien - page ${i + 1}/${all.length} - document confidentiel`), { x: M, y: 32, size: 7.5, font: I, color: gris }));
+  await ajouterLogo(pdf);
   return pdf.save();
 }

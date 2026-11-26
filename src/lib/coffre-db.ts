@@ -1,3 +1,4 @@
+import { ajouterLogo } from "./logo-pdf";
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
@@ -35,6 +36,49 @@ export async function activerCoffre(db: Db, a: Acteur, emailPerso?: string): Pro
   if (!ip?.emailPerso) await db.insert(infosPersonnelles).values({ idCollaborateur: a.idCollaborateur, emailPerso: email }).onConflictDoUpdate({ target: infosPersonnelles.idCollaborateur, set: { emailPerso: email } });
   await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "coffre_invitation", objet: String(a.idCollaborateur), detail: {} });
   return { ok: true, lien: `/coffre/activer/${jeton}`, email };
+}
+
+/**
+ * Accès direct au coffre depuis le SIRH (lot 74) : le salarié déjà connecté au portail ouvre son coffre sans nouvelle saisie.
+ * Le compte est créé au premier accès (identifiant : e-mail personnel s'il est libre, sinon identifiant technique) et alimenté.
+ * L'activation par e-mail personnel et mot de passe reste nécessaire pour y accéder après le départ.
+ */
+export async function ouvrirCoffreDirect(db: Db, a: Acteur): Promise<Resultat<{ idCompte: number; cree: boolean; deposes: number }>> {
+  if (a.idCollaborateur === null) return { ok: false, erreur: "Compte sans dossier salarié : pas de coffre-fort." };
+  let compte = await compteDe(db, a.idCollaborateur), cree = false;
+  if (compte && !compte.actif) return { ok: false, erreur: "Coffre-fort désactivé." };
+  if (!compte) {
+    const [ip] = await db.select().from(infosPersonnelles).where(eq(infosPersonnelles.idCollaborateur, a.idCollaborateur));
+    const perso = (ip?.emailPerso ?? "").trim().toLowerCase();
+    const [pris] = perso ? await db.select().from(coffreComptes).where(eq(coffreComptes.email, perso)) : [];
+    const email = perso && !pris && !perso.endsWith("@entreprise.fr") ? perso : `salarie-${a.idCollaborateur}@coffre.nereis.fr`;
+    [compte] = await db.insert(coffreComptes).values({ idCollaborateur: a.idCollaborateur, email }).onConflictDoNothing().returning();
+    compte = compte ?? (await compteDe(db, a.idCollaborateur));
+    if (!compte) return { ok: false, erreur: "Coffre-fort indisponible." };
+    cree = true;
+  }
+  const deposes = await synchroniserCoffre(db, a.idCollaborateur);
+  await db.update(coffreComptes).set({ dernierAcces: new Date() }).where(eq(coffreComptes.id, compte.id));
+  await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "coffre_acces_direct", objet: String(a.idCollaborateur), detail: { cree, deposes } });
+  return { ok: true, idCompte: compte.id, cree, deposes };
+}
+
+export const COMPTES_DEMO_COFFRE = ["m.durand@entreprise.fr", "a.francois@entreprise.fr", "j.noel@entreprise.fr", "c.fontaine@entreprise.fr"];
+/** Profils de démonstration (RH, manager, salariés) : coffre déjà ouvert et alimenté. Une seule fois, tracé au journal. */
+export async function preparerCoffresDemo(db: Db, emails: string[] = COMPTES_DEMO_COFFRE): Promise<number> {
+  const [fait] = await db.select({ id: journalAudit.id }).from(journalAudit).where(eq(journalAudit.action, "coffres_demo")).limit(1);
+  if (fait) return 0;
+  const { utilisateurs } = await import("@/db/schema");
+  const { inArray } = await import("drizzle-orm");
+  const us = await db.select().from(utilisateurs).where(inArray(utilisateurs.email, emails));
+  let n = 0;
+  for (const u of us) {
+    if (u.idCollaborateur === null) continue;
+    const r = await ouvrirCoffreDirect(db, { idUtilisateur: u.id, idCollaborateur: u.idCollaborateur, role: u.role as Acteur["role"] });
+    if (r.ok) n++;
+  }
+  await db.insert(journalAudit).values({ idUtilisateur: null, action: "coffres_demo", objet: String(n), detail: { emails } });
+  return n;
 }
 
 export async function compteParInvitation(db: Db, jeton: string) {
@@ -77,13 +121,14 @@ async function pdfVisites(nom: string, visites: { dateVisite: string; type: stri
   p.drawText(s(nom), { x: 60, y, size: 11, font: N }); y -= 30;
   for (const v of visites) { p.drawText(s(`${v.dateVisite.split("-").reverse().join("/")}  -  visite ${v.type}`), { x: 70, y, size: 11, font: N }); y -= 18; }
   p.drawText(s("Document de synthèse (dates et types de visite uniquement, sans information médicale)."), { x: 60, y: 60, size: 8, font: N, color: rgb(0.4, 0.4, 0.4) });
+  await ajouterLogo(pdf);
   return Buffer.from(await pdf.save());
 }
 
 /** Dépôt (copie) des documents du salarié dans son coffre : bulletins, contrats et avenants, attestations, synthèse des visites. Sans doublon. */
 export async function synchroniserCoffre(db: Db, idCollaborateur: number): Promise<number> {
   const compte = await compteDe(db, idCollaborateur);
-  if (!compte?.motDePasseHash) return 0;
+  if (!compte || !compte.actif) return 0; // compte activé par mot de passe ou ouvert en accès direct depuis le SIRH (lot 74)
   const deja = new Set((await db.select({ s: coffreDocuments.source }).from(coffreDocuments).where(eq(coffreDocuments.idCompte, compte.id))).map((x) => x.s));
   const idsBulletins = new Set((await db.select({ d: paieBulletins.idDocument }).from(paieBulletins).where(and(eq(paieBulletins.idCollaborateur, idCollaborateur), isNotNull(paieBulletins.idDocument)))).map((x) => x.d!));
   const docs = await db.select().from(documents).where(eq(documents.idCollaborateur, idCollaborateur));
@@ -93,6 +138,18 @@ export async function synchroniserCoffre(db: Db, idCollaborateur: number): Promi
     if (!categorie || deja.has(`document:${d.id}`)) continue;
     await db.insert(coffreDocuments).values({ idCompte: compte.id, source: `document:${d.id}`, categorie, titre: d.nomFichier.replace(/\.[a-z]+$/i, "").replace(/[-_]/g, " "), nomFichier: d.nomFichier, typeMime: d.typeMime, contenu: d.contenu, dateDocument: d.dateDocument ?? d.creeLe.toISOString().slice(0, 10) }).onConflictDoNothing();
     n++;
+  }
+  // Bulletins expliqués (lot 74) : bulletin au format clarifié + page « Comprendre mon bulletin », pour chaque bulletin du moteur complet
+  const bs = await db.select({ id: paieBulletins.id, idDocument: paieBulletins.idDocument, moteur: paieBulletins.moteur }).from(paieBulletins).where(eq(paieBulletins.idCollaborateur, idCollaborateur));
+  for (const b of bs) {
+    if (b.moteur !== "complet" || deja.has(`bulletin-explique:${b.id}`)) continue;
+    try {
+      const { bulletinExplique } = await import("./bulletin-explique-db");
+      const x = await bulletinExplique(db, b.id);
+      if (!x) continue;
+      await db.insert(coffreDocuments).values({ idCompte: compte.id, source: `bulletin-explique:${b.id}`, categorie: "bulletin", titre: x.titre, nomFichier: x.nomFichier, typeMime: "application/pdf", contenu: Buffer.from(x.pdf), dateDocument: x.date }).onConflictDoNothing();
+      n++;
+    } catch { /* un bulletin illisible n'empêche pas le dépôt des autres */ }
   }
   const v = await db.select().from(visitesMedicales).where(eq(visitesMedicales.idCollaborateur, idCollaborateur)).orderBy(desc(visitesMedicales.dateVisite));
   if (v.length && !deja.has(`visites:${v[0].dateVisite}`)) {
@@ -107,7 +164,7 @@ export async function synchroniserCoffre(db: Db, idCollaborateur: number): Promi
 /** Dépôt groupé par la RH (par exemple après la paie du mois) pour tous les coffres activés. */
 export async function synchroniserTous(db: Db, a: Acteur): Promise<Resultat<{ deposes: number; coffres: number }>> {
   if (a.role !== "RH_ADMIN") return { ok: false, erreur: "Réservé à la RH." };
-  const l = await db.select().from(coffreComptes).where(isNotNull(coffreComptes.motDePasseHash));
+  const l = await db.select().from(coffreComptes).where(eq(coffreComptes.actif, true));
   let n = 0; for (const c of l) n += await synchroniserCoffre(db, c.idCollaborateur);
   await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "coffre_depot_groupe", objet: String(l.length), detail: { deposes: n } });
   return { ok: true, deposes: n, coffres: l.length };

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { collaborateurs, congesAcquisitions, demandesAbsence, documents, journalAudit, paieBulletins, paieDossiers, paieElements, paiePeriodes, paieRectifications, paieRetenues, paieRetenuesPrelevements, paieVariablesReg, parametres } from "@/db/schema";
+import { collaborateurs, congesAcquisitions, infosPersonnelles, demandesAbsence, documents, journalAudit, paieBulletins, paieDossiers, paieElements, paiePeriodes, paieRectifications, paieRetenues, paieRetenuesPrelevements, paieVariablesReg, parametres } from "@/db/schema";
 import { ajouterJours, compterJoursOuvres, joursOuvresDansBornes } from "./gta";
 import type { Acteur, Resultat } from "./gta-db";
 import { getEntreprise } from "./parametres";
@@ -20,6 +20,11 @@ import { reglesValidees } from "./regles-paie-db";
 import { enregistrerPrelevements, retenuesActives } from "./paie-retenues-db";
 
 const echec = (erreur: string): { ok: false; erreur: string } => ({ ok: false, erreur });
+/** Adresses postales des salariés (bloc destinataire du bulletin, lot 74). */
+async function adresses(db: Db, ids: number[]) {
+  const l = ids.length ? await db.select().from(infosPersonnelles).where(inArray(infosPersonnelles.idCollaborateur, ids)) : [];
+  return new Map(l.filter((x) => x.adresse).map((x) => [x.idCollaborateur, { ligne: x.adresse!, codePostal: x.codePostal ?? "", ville: x.ville ?? "" }]));
+}
 const N = (v: unknown) => Number(v);
 const rh = (a: Acteur) => a.role === "RH_ADMIN";
 const NATURES: NatureElement[] = ["gain_soumis", "gain_non_soumis", "retenue_brute", "retenue_nette", "avantage_nature"];
@@ -384,6 +389,7 @@ export async function validerPeriodeReg(db: Db, a: Acteur, idPeriode: number): P
   if (bloquants.length) return echec(`Validation impossible, ${bloquants.length} anomalie${bloquants.length > 1 ? "s" : ""} bloquante${bloquants.length > 1 ? "s" : ""} : ${bloquants.slice(0, 3).join(" ; ")}${bloquants.length > 3 ? " …" : ""}`);
   const p = calc.periode, debut = premierJour(p.annee, p.mois), fin = dernierJour(p.annee, p.mois);
   const avertissements = calc.lignes.reduce((n, l) => n + l.controles.length, 0);
+  const adr = await adresses(db, calc.lignes.map((l) => l.c.idCollaborateur));
   try {
     const res = await db.transaction(async (tx) => {
       const pris = await tx.update(paiePeriodes).set({ statut: "validee", valideeLe: new Date(), parametres: { moteur: "complet", param, emp } }).where(and(eq(paiePeriodes.id, idPeriode), eq(paiePeriodes.statut, "en_cours"))).returning();
@@ -393,7 +399,7 @@ export async function validerPeriodeReg(db: Db, a: Acteur, idPeriode: number): P
         const pdf = await genererBulletinRegPdf({
           libellePeriode: libelleMois(p.annee, p.mois), debut, fin, idCollaborateur: c.idCollaborateur, prenom: c.prenom, nom: c.nom, poste: c.intitulePoste, classification: c.niveauClassification,
           typeContrat: c.typeContrat, service: c.codeService, dateEmbauche: c.dateEmbauche, categorie: l.categorie, tauxTemps: N(c.tauxTempsTravail), numeroSecu: l.dossier?.numeroSecu ?? "",
-          iban: l.dossier?.iban ?? "", modePaiement: l.dossier?.modePaiement ?? "virement", resultat: r, calendrier: l.calendrier,
+          iban: l.dossier?.iban ?? "", modePaiement: l.dossier?.modePaiement ?? "virement", resultat: r, calendrier: l.calendrier, adresse: adr.get(c.idCollaborateur) ?? null,
         }, entreprise, emp);
         const contenu = Buffer.from(pdf);
         const [doc] = await tx.insert(documents).values({
@@ -419,6 +425,11 @@ export async function validerPeriodeReg(db: Db, a: Acteur, idPeriode: number): P
         const us = await utilisateursDeCollaborateurs(db, [l.c.idCollaborateur]);
         if (us.length) await notifier(db, us, { titre: `Votre bulletin de paie de ${libelleMois(p.annee, p.mois)} est disponible`, lien: `/collaborateurs/${l.c.idCollaborateur}` });
       }
+    } catch { /* sans effet sur la paie */ }
+    // Dépôt dans les coffres-forts ouverts (bulletin et bulletin expliqué, lot 74) : hors transaction, sans effet sur la paie
+    try {
+      const { synchroniserCoffre } = await import("./coffre-db");
+      for (const l of calc.lignes) await synchroniserCoffre(db, l.c.idCollaborateur);
     } catch { /* sans effet sur la paie */ }
     return res;
   } catch (e) {
@@ -545,7 +556,7 @@ export async function rectifierBulletin(db: Db, a: Acteur, idPeriode: number, id
   const pdf = Buffer.from(await genererBulletinRegPdf({
     libellePeriode: `${libelleMois(p.annee, p.mois)} - rectificatif n° ${numero} (annule et remplace)`, debut, fin, idCollaborateur, prenom: c.prenom, nom: c.nom, poste: c.intitulePoste, classification: c.niveauClassification,
     typeContrat: c.typeContrat, service: c.codeService, dateEmbauche: c.dateEmbauche, categorie: l.categorie, tauxTemps: N(c.tauxTempsTravail), numeroSecu: l.dossier?.numeroSecu ?? "",
-    iban: l.dossier?.iban ?? "", modePaiement: l.dossier?.modePaiement ?? "virement", resultat: r, calendrier: l.calendrier,
+    iban: l.dossier?.iban ?? "", modePaiement: l.dossier?.modePaiement ?? "virement", resultat: r, calendrier: l.calendrier, adresse: (await adresses(db, [idCollaborateur])).get(idCollaborateur) ?? null,
   }, entreprise, emp));
   await db.transaction(async (tx) => {
     if (b.idDocument) {

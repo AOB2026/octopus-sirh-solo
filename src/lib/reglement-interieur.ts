@@ -1,3 +1,4 @@
+import { ajouterLogo } from "./logo-pdf";
 import { encartsSignature } from "./signature-image";
 import { createHash } from "node:crypto";
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
@@ -102,5 +103,6 @@ export async function genererReglementPdf(e: Entreprise, pdg: { nom: string; fon
     p.drawText(sûr(`${e.nom} - Règlement intérieur v${VERSION_RI.numero} - page ${i + 1}/${all.length}`), { x: M, y: 40, size: 8, font: N, color: gris });
     p.drawText(sûr(`${pied} - entreprise fictive`), { x: M, y: 29, size: 7.5, font: I, color: gris });
   });
+  await ajouterLogo(pdf);
   return pdf.save();
 }

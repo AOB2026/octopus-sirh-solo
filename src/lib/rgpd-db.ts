@@ -1,3 +1,4 @@
+import { ajouterLogo } from "./logo-pdf";
 import { createHash } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
@@ -67,6 +68,7 @@ export async function genererChartePdf(e: Entreprise, pdg: { nom: string; foncti
     p.drawText(sûr(`${e.nom} - Charte RGPD v${VERSION_CHARTE.numero} - page ${i + 1}/${all.length}`), { x: M, y: 40, size: 8, font: N, color: gris });
     p.drawText(sûr(`DPO : ${DPO.email} - signatures électroniques simulées, sans valeur juridique - entreprise fictive`), { x: M, y: 29, size: 7.5, font: I, color: gris });
   });
+  await ajouterLogo(pdf);
   return pdf.save();
 }
 

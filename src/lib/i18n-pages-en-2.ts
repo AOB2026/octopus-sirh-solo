@@ -1810,6 +1810,11 @@ export const PAGES_EN_2: Record<string, string> = {
   "déjà transmis : laissez vide pour le conserver": "already sent: leave empty to keep it",
   "Compte créé": "Account created",
   "Compte de connexion créé": "Login account created",
+  "Accès direct": "Direct access", "Vous êtes connecté(e) au portail : ouvrez votre coffre sans ressaisir d'identifiant. Vous y trouvez vos bulletins de paie, leur": "You are signed in to the portal: open your vault without signing in again. It holds your payslips, their",
+  "version expliquée": "explained version", "(une page « Comprendre mon bulletin » en langage simple), vos contrats et attestations.": "(a plain-language \"Understanding my payslip\" page), your contracts and certificates.",
+  "Garder l'accès après mon départ": "Keep access after I leave", "Choisissez un identifiant personnel (votre e-mail personnel) et un mot de passe : vous pourrez vous connecter au coffre même sans compte sur le portail RH.": "Choose a personal login (your personal e-mail) and a password: you will be able to sign in to the vault even without an HR portal account.",
+  "Accès personnel activé": "Personal access activated", "Page de connexion du coffre-fort (après votre départ) ↗": "Vault sign-in page (after you leave) ↗",
+  "Version expliquée": "Explained version", "🔒 Mon coffre-fort ↗": "🔒 My vault ↗", "Renvoyer l'invitation": "Resend the invitation",
 };
 
 /** Modèles avec nombres : « # » remplace chaque nombre, dans le même ordre en français et en anglais. */
@@ -2053,6 +2058,8 @@ export const MOTIFS_EN_2: [RegExp, (m: RegExpMatchArray, t: (x: string) => strin
   [/^Semaine du (\S+) au (\S+)$/, (m) => `Week of ${m[1]} to ${m[2]}`],
   [/^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche) (\d{1,2}) (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)( \d{4})?$/i, (m) => { const J: Record<string, string> = { lundi: "Monday", mardi: "Tuesday", mercredi: "Wednesday", jeudi: "Thursday", vendredi: "Friday", samedi: "Saturday", dimanche: "Sunday" }; const M = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], E = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]; return `${J[m[1].toLowerCase()]} ${m[2]} ${E[M.indexOf(m[3].toLowerCase())]}${m[4] ?? ""}`; }],
   [/^Reçues le (.+)$/, (m) => `Received on ${m[1]}`],
+  [/^Identifiant personnel : (.+)$/, (m) => `Personal login: ${m[1]}`],
+  [/^(\d+) document\(s\) · dernier accès : (.+)$/, (m) => `${m[1]} document(s) · last access: ${m[2] === "jamais" ? "never" : m[2]}`],
   [/^Supprimer la position (.+)$/, (m) => `Delete position ${m[1]}`],
   [/^Ajouter une position à l'emploi (.+)$/, (m) => `Add a position to job ${m[1]}`],
   [/^Code grille (\d+)$/, (m) => `Grid code ${m[1]}`],

@@ -820,3 +820,31 @@ Les montants formatés à la française (« 24 600,00 ») et le numéro de sécu
 **Espacements** : les blocs empilés d'une page (cartes, sections, tableaux, formulaires, détails) sont séparés de 18 px, sans toucher l'alignement des blocs côte à côte ; une tuile d'indicateur « en alerte » n'est plus décalée de 8 px. Outil de contrôle : `tests/e2e/zz-espaces.js` parcourt les pages du menu (RH, manager, collaborateur, mobile) et signale les blocs qui se touchent, se chevauchent ou sont décalés.
 
 Aucune migration. Tests : `tests/entree-lot72.test.ts`, `tests/e2e/lot56.js` (15 contrôles), lot 38 et lot 49 mis à jour.
+
+## Lot 73 — Logo Nereis sur tous les documents
+
+- **Logo de la société** (`public/nereis-logo.png`, fond transparent) en haut à droite de chaque page des PDF générés : bulletins de paie (simulation et régularisation), contrats et avenants, courriers, attestations, charte RGPD, règlement intérieur, bilan de formation, tableau de bord des effectifs, organigramme, entretiens, export RGPD, offres de recrutement, exports PDF, documents du coffre-fort. Fonction commune `ajouterLogo` (`src/lib/logo-pdf.ts`).
+- **Présentations PowerPoint** : logo sur le masque de diapositive et sur la couverture ; pied de page « Nereis · Octopus SIRH ». **Comptes rendus d'entretien Word** : logo dans l'en-tête.
+- **Page de connexion** : logo Nereis au-dessus du nom de l'application.
+- **Documents déjà générés** : au démarrage (production et recette), une seule fois, les PDF générés par l'application et ceux du coffre-fort (bulletins, attestations, contrats) reçoivent le nouveau nom (« Octopus Distribution » devient « Nereis ») et le logo. Les fichiers déposés par les utilisateurs ne sont pas modifiés ; un PDF illisible est laissé tel quel. Opération tracée au journal (« Documents mis à jour (nom et logo Nereis) »).
+
+Aucune migration ; mots de passe et comptes inchangés. Test : `tests/logo-lot73.test.ts`.
+
+## Lot 74 — Bulletin de paie clarifié, bulletin expliqué, coffre-fort en accès direct
+
+**Nouveau modèle de bulletin** (paie complète, `src/lib/bulletin-reg-pdf.ts`), inspiré de la mise en page d'un bulletin « clarifié » réel (seule la mise en page est reprise, aucune donnée) :
+- en-tête : bloc employeur encadré (raison sociale, adresse, SIRET, code NAF, URSSAF), titre, période, date de règlement, IBAN masqué, logo Nereis ;
+- identité du salarié (matricule, n° de Sécurité sociale, entrée, ancienneté, statut, emploi, classification, contrat, service) et adresse postale en bloc destinataire ;
+- tableau unique Libellé / Base / Salarié (taux, montant) / Employeur (taux, montant), organisé par risque (santé, accidents du travail, retraite, famille, chômage, prévoyance, autres contributions, CSG/CRDS), total des cotisations, montant net social ; calendrier du mois en colonne à droite (congés, absences, fériés, repos) ;
+- bloc final : net à payer avant impôt, allègements et total versé par l'employeur, prélèvement à la source (base, taux, montant), net à payer au salarié, cumuls mois / année, compteurs de congés payés et de RTT ;
+- sur deux pages si nécessaire : l'en-tête est répété et le bloc final figure sur la dernière page.
+
+**Bulletin expliqué** : le même bulletin suivi d'une page « Comprendre mon bulletin » : la somme reçue, la répartition du brut (versé, cotisations, impôt, autres), les 5 étapes du brut au net avec les montants du salarié, à quoi sert chaque famille de cotisations (part salarié et part employeur), et des points à retenir (coût employeur, net social, congés, conservation, contact RH). Il est recalculé à partir du détail figé à la validation : montants identiques au bulletin officiel. Lien « Version expliquée » sur chaque bulletin du dossier (RH ou salarié concerné). Texte : `src/lib/bulletin-explication.ts`.
+
+**Coffre-fort numérique** :
+- **accès direct** depuis le portail : bouton « Mon coffre-fort » en tête du dossier personnel et rubrique « Accès direct » de la page Coffre-fort. Le salarié connecté ouvre son coffre sans ressaisir d'identifiant ; le coffre est créé au premier accès et alimenté. L'activation par e-mail personnel et mot de passe reste proposée (« Garder l'accès après mon départ ») ;
+- le coffre contient les bulletins **et** les bulletins expliqués (pastille « avec explications »), les contrats, attestations et le suivi des visites, sans doublon ;
+- dépôt automatique dans les coffres ouverts après chaque validation de paie ;
+- **profils de démonstration** (RH, manager, salariés) : coffre ouvert et alimenté au démarrage, une seule fois, tracé au journal (« Coffres-forts des profils de démonstration ouverts »). Aucun mot de passe créé ni modifié.
+
+Aucune migration. Tests : `tests/bulletin-lot74.test.ts`, `tests/e2e/lot57.js` (13 contrôles, après `lot23`), lot 39 mis à jour.

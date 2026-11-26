@@ -1,3 +1,4 @@
+import { ajouterLogo } from "./logo-pdf";
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFPage } from "pdf-lib";
 import type { contratsEmbauche, postes } from "@/db/schema";
 import type { Entreprise } from "./parametres";
@@ -44,5 +45,6 @@ export async function genererContratPdf(c: typeof contratsEmbauche.$inferSelect,
   y -= 125;
   if (apercu) pdf.getPages().forEach((pg) => pg.drawText("PROJET", { x: 150, y: 380, size: 110, font: G, color: rgb(0.85, 0.88, 0.95), rotate: degrees(35), opacity: 0.6 }));
   pdf.getPages().forEach((pg, i, all) => pg.drawText(sûr(`Contrat ${p.code} - ${c.prenom} ${c.nom} - page ${i + 1}/${all.length} - signatures électroniques simulées, sans valeur juridique - entreprise fictive`), { x: M, y: 34, size: 7.5, font: I, color: gris }));
+  await ajouterLogo(pdf);
   return pdf.save();
 }

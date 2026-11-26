@@ -39,7 +39,7 @@ async function connexion(browser, profil) {
   await v.locator('h1', { hasText: 'Mes documents' }).waitFor();
   check('Reconnexion avec les identifiants personnels', true);
   await s.reload();
-  check('Portail : coffre activé avec lien d\'accès', /Mon coffre-fort est activé/.test(await s.locator('main').innerText()));
+  check('Portail : accès personnel activé', /Accès personnel activé/.test(await s.locator('main').innerText()));
   await r.goto(BASE + '/coffre-fort');
   await r.getByRole('button', { name: /tous les coffres/ }).click(); await r.locator('p.succes').waitFor();
   check('RH : dépôt groupé', /coffre/.test(await r.locator('p.succes').innerText()));

@@ -152,12 +152,12 @@ export async function validerPeriode(db: Db, a: Acteur, idPeriode: number): Prom
 class Erreur extends Error {}
 
 // ───────────── Historique individuel ─────────────
-export type BulletinResume = { id: number; annee: number; mois: number; brut: number; net: number; idDocument: number | null };
+export type BulletinResume = { id: number; annee: number; mois: number; brut: number; net: number; idDocument: number | null; moteur?: string };
 
 /** 12 derniers bulletins d'une personne : RH, ou la personne elle-même (jamais son manager). */
 export async function bulletinsDe(db: Db, a: Acteur, idCollaborateur: number, n = 12): Promise<BulletinResume[]> {
   if (!(rh(a) || a.idCollaborateur === idCollaborateur)) return [];
-  const l = await db.select({ id: paieBulletins.id, annee: paiePeriodes.annee, mois: paiePeriodes.mois, brut: paieBulletins.brutTotal, net: paieBulletins.netAPayer, idDocument: paieBulletins.idDocument })
+  const l = await db.select({ id: paieBulletins.id, annee: paiePeriodes.annee, mois: paiePeriodes.mois, brut: paieBulletins.brutTotal, net: paieBulletins.netAPayer, idDocument: paieBulletins.idDocument, moteur: paieBulletins.moteur })
     .from(paieBulletins).innerJoin(paiePeriodes, eq(paiePeriodes.id, paieBulletins.idPeriode))
     .where(eq(paieBulletins.idCollaborateur, idCollaborateur)).orderBy(desc(paiePeriodes.annee), desc(paiePeriodes.mois)).limit(n);
   return l.map((x) => ({ ...x, brut: N(x.brut), net: N(x.net) }));

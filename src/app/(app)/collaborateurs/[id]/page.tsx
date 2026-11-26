@@ -98,6 +98,7 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
       <p><Link href="/collaborateurs">← Retour à la liste</Link></p>
       <h1>{c.prenom} {ip?.nomUsage ? `${ip.nomUsage} (${c.nom})` : c.nom}</h1>
       <p className="sous-titre">{c.intitulePoste} · {c.codeService} · {org.etablissement} · {org.societe}</p>
+      {s.idCollaborateur === c.idCollaborateur && <p className="boutons"><a className="bouton secondaire" href="/coffre/acces-direct" target="_blank" rel="noopener">🔒 Mon coffre-fort ↗</a></p>}
       <nav className="onglets" aria-label="Rubriques du dossier">
         {visibles.map((o) => <Link key={o} href={`/collaborateurs/${c.idCollaborateur}?onglet=${o}`} aria-current={o === onglet ? "page" : undefined}>{ONGLETS[o]}</Link>)}
       </nav>
@@ -226,7 +227,7 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
               <tbody>
                 {bulletins.map((b) => (
                   <tr key={b.id}><td>{libelleMois(b.annee, b.mois)}</td><td>{eur(b.brut)} €</td><td><strong>{eur(b.net)} €</strong></td>
-                    <td>{b.idDocument && <a href={`/api/documents/${b.idDocument}`}>Télécharger le PDF</a>}</td></tr>
+                    <td>{b.idDocument && <a href={`/api/documents/${b.idDocument}`}>Télécharger le PDF</a>}{b.moteur === "complet" && <> · <a href={`/api/paie/bulletins/${b.id}/explique`} target="_blank" rel="noopener">Version expliquée</a></>}</td></tr>
                 ))}
               </tbody>
             </table>

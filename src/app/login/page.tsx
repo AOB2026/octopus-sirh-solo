@@ -31,6 +31,7 @@ export default async function Login() {
         <div>
           <img src="/octopus-logo.png" alt="" width={56} height={56} className="connexion-logo" />
           <h1 style={{ fontSize: "1.5rem" }}>Connexion</h1>
+          <img src="/nereis-logo.png" alt="Nereis" className="logo-entreprise" width={180} height={94} />
           <p className="sous-titre">Espace RH des salariés de Nereis : utilisez votre adresse e-mail professionnelle.</p>
           <FormulaireConnexion />
           {(await raccourcisActifs()) && <RaccourcisDemo />}

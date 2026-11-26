@@ -1,3 +1,4 @@
+import { ajouterLogo } from "./logo-pdf";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { Entreprise } from "./parametres";
 import { frDate } from "./gta";
@@ -39,5 +40,6 @@ export async function genererCourrierPdf(d: { objet: string; corps: string; dest
   page.drawText(sûr(e.signataire), { x: M + L - 220, y, size: 11.5, font: G }); y -= 15;
   page.drawText(sûr(e.fonctionSignataire), { x: M + L - 220, y, size: 10, font: N, color: gris });
   pdf.getPages().forEach((p, i, all) => p.drawText(sûr(`Document généré par Octopus SIRH - projet pédagogique, entreprise fictive - page ${i + 1}/${all.length}`), { x: M, y: 36, size: 8, font: N, color: rgb(0.5, 0.5, 0.5) }));
+  await ajouterLogo(pdf);
   return pdf.save();
 }

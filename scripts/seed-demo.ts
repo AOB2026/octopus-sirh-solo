@@ -1,3 +1,4 @@
+import { preparerCoffresDemo } from "../src/lib/coffre-db";
 // Charge des données fictives pour que les tableaux de bord soient parlants en démonstration :
 // absences, puis formation (catalogue, sessions, inscriptions, habilitations). Relatif à la date de référence (ou à aujourd'hui).
 import { creerConnexion } from "../src/db/connect";
@@ -33,6 +34,7 @@ async function main() {
   console.log(`Actualités : ${await assurerActualitesDemo(db, ref)} actualités fictives.`);
   await assurerEcheancesDemo(db, ref, true);
   console.log(`Postes : ${await assurerPostesDepuisCollaborateurs(db)} postes.`);
+  console.log(`Coffres-forts des profils de démonstration : ${await preparerCoffresDemo(db)}.`);
   process.exit(0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

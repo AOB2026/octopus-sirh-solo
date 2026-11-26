@@ -1,3 +1,4 @@
+import { ajouterLogo } from "./logo-pdf";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import type { Entreprise } from "./parametres";
 import type { Ligne } from "./paie";
@@ -9,7 +10,7 @@ export type DonneesBulletin = {
   lignes: Ligne[]; brutTotal: number; netAPayer: number; cotisationsPatronales: number; coutEmployeur: number;
 };
 
-export const sûr = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[•●]/g, "*").replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
+export const sûr = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[•●]/g, "*").replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/…/g, "...").replace(/[^\x20-\x7e¡-ÿœŒŸšŠžŽ€]/g, "?");
 export const euros = (n: number | null) => (n === null ? "" : n.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, " "));
 const nb = (n: number | null) => (n === null ? "" : String(Math.round(n * 100) / 100).replace(".", ","));
 
@@ -74,5 +75,6 @@ export async function genererBulletinPdf(d: DonneesBulletin, e: Entreprise): Pro
 
   txt("Bulletin simplifié établi à titre pédagogique : simulation, cotisations forfaitaires non conformes à la législation.", M, 58, { size: 7.5, color: gris });
   txt("Document généré par Octopus SIRH, entreprise fictive. À conserver sans limitation de durée.", M, 47, { size: 7.5, color: gris });
+  await ajouterLogo(pdf);
   return pdf.save();
 }

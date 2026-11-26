@@ -1,4 +1,5 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { ajouterLogo } from "./logo-pdf";
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import type { Entreprise } from "./parametres";
 import type { EntreprisePaie } from "./paie-reg-db";
 import type { ResultatReg } from "./paie-reglementaire";
@@ -7,6 +8,7 @@ import { frDate, ancienneteEnMois } from "./gta";
 import { euros, sûr } from "./bulletin-pdf";
 import { formaterNir, masquerIban } from "./paie-admin";
 import { COULEUR, type CalendrierPaie } from "./calendrier-paie";
+import { expliquerBulletin } from "./bulletin-explication";
 
 export type DonneesBulletinReg = {
   libellePeriode: string; debut: string; fin: string;
@@ -14,178 +16,327 @@ export type DonneesBulletinReg = {
   categorie: Categorie; tauxTemps: number; numeroSecu: string; iban: string; modePaiement: "virement" | "cheque";
   resultat: ResultatReg;
   calendrier?: CalendrierPaie;
+  /** Adresse postale du salarié (informations personnelles), facultative. */
+  adresse?: { ligne: string; codePostal: string; ville: string } | null;
 };
+export type OptionsBulletin = { explication?: boolean };
 
 const ORDRE_RISQUES = ["Santé", "Accidents du travail", "Retraite", "Famille", "Chômage", "Prévoyance", "Autres contributions", "Autres", "CSG / CRDS"];
-const nb = (n: number | null) => (n === null ? "" : String(Math.round(n * 100) / 100).replace(".", ","));
-const sgn = (n: number) => (n < 0 ? `- ${euros(Math.abs(n))}` : euros(n));
+const TITRE_RISQUE: Record<string, string> = {
+  "Santé": "SANTÉ", "Accidents du travail": "ACCIDENTS DU TRAVAIL - MALADIES PROFESSIONNELLES", "Retraite": "RETRAITE", "Famille": "FAMILLE", "Chômage": "ASSURANCE CHÔMAGE",
+  "Prévoyance": "PRÉVOYANCE", "Autres contributions": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR", "Autres": "AUTRES", "CSG / CRDS": "CSG / CRDS",
+};
+const nb = (n: number | null) => (n === null ? "" : String(Math.round(n * 1000) / 1000).replace(".", ","));
+const neg = (n: number) => (n === 0 ? "" : `${euros(Math.abs(n))}${n < 0 ? " -" : ""}`);
 
-/** Bulletin de paie détaillé (moteur réglementaire) : employeur, salarié, rémunération, cotisations par risque, net, cumuls, mentions légales. */
-export async function genererBulletinRegPdf(d: DonneesBulletinReg, e: Entreprise, ep: EntreprisePaie): Promise<Uint8Array> {
+/** Une ligne du tableau principal. Les montants salariés négatifs sont des retenues (affichées « 12,34 - », comme sur un bulletin papier). */
+type Ligne = { lib: string; style?: "section" | "total" | "info"; base?: number | null; tauxS?: number | null; montS?: number | null; tauxE?: number | null; montE?: number | null; retrait?: boolean };
+
+/**
+ * Bulletin de paie au format « clarifié » (lot 74) : bloc employeur encadré, identité du salarié et adresse, tableau unique
+ * Libellé / Base / Salarié (taux, montant) / Employeur (taux, montant) organisé par risque, calendrier du mois en colonne,
+ * net avant impôt, prélèvement à la source, net payé, cumuls et compteurs. Option : page « Comprendre mon bulletin ».
+ */
+export async function genererBulletinRegPdf(d: DonneesBulletinReg, e: Entreprise, ep: EntreprisePaie, o: OptionsBulletin = {}): Promise<Uint8Array> {
   const r = d.resultat, t = r.totaux;
   const pdf = await PDFDocument.create();
-  pdf.setTitle(sûr(`Bulletin de paie ${d.libellePeriode} - ${d.prenom} ${d.nom}`)); pdf.setProducer("Octopus SIRH"); pdf.setSubject("Bulletin de paie (simulation pédagogique)");
+  pdf.setTitle(sûr(`Bulletin de paie ${d.libellePeriode} - ${d.prenom} ${d.nom}`)); pdf.setProducer("Octopus SIRH");
+  pdf.setSubject(o.explication ? "Bulletin de paie expliqué (simulation pédagogique)" : "Bulletin de paie (simulation pédagogique)");
   const N = await pdf.embedFont(StandardFonts.Helvetica), G = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const bleu = rgb(0.1, 0.2, 0.45), gris = rgb(0.4, 0.4, 0.4), clair = rgb(0.9, 0.92, 0.97);
-  const M = 36, W = 595.28 - 2 * M, H = 841.89, BAS = 62;
-  let page: PDFPage = pdf.addPage([595.28, H]);
-  let y = H - 44;
+  const noir = rgb(0, 0, 0), gris = rgb(0.38, 0.38, 0.4), bleu = rgb(0.1, 0.2, 0.45), filet = rgb(0.55, 0.55, 0.58), fond = rgb(0.93, 0.94, 0.97);
+  const LP = 595.28, H = 841.89, M = 30, W = LP - 2 * M;
+  let page: PDFPage = pdf.addPage([LP, H]);
 
-  const txt = (s: string, x: number, yy: number, o: { size?: number; bold?: boolean; color?: ReturnType<typeof rgb>; droite?: boolean; max?: number } = {}) => {
-    const f: PDFFont = o.bold ? G : N, size = o.size ?? 8.5; let v = sûr(s);
-    if (o.max) { while (f.widthOfTextAtSize(v, size) > o.max && v.length > 4) v = v.slice(0, -2); if (v !== sûr(s)) v = v.trimEnd() + "..."; }
-    page.drawText(v, { x: o.droite ? x - f.widthOfTextAtSize(v, size) : x, y: yy, size, font: f, color: o.color });
+  const txt = (s: string, x: number, y: number, op: { size?: number; bold?: boolean; color?: RGB; droite?: boolean; centre?: boolean; max?: number } = {}) => {
+    const f: PDFFont = op.bold ? G : N, size = op.size ?? 7.5; let v = sûr(s);
+    if (op.max) { const orig = v; while (f.widthOfTextAtSize(v, size) > op.max && v.length > 4) v = v.slice(0, -2); if (v !== orig) v = v.trimEnd() + "..."; }
+    const w = f.widthOfTextAtSize(v, size);
+    page.drawText(v, { x: op.droite ? x - w : op.centre ? x - w / 2 : x, y, size, font: f, color: op.color ?? noir });
   };
-  const trait = (yy: number, ep2 = 0.3, c = rgb(0.85, 0.85, 0.88)) => page.drawLine({ start: { x: M, y: yy }, end: { x: M + W, y: yy }, thickness: ep2, color: c });
-  const enteteSuite = () => {
-    txt(`Bulletin de paie ${d.libellePeriode} - ${d.prenom} ${d.nom.toUpperCase()} (suite)`, M, H - 40, { bold: true, color: bleu, size: 10 });
-    trait(H - 46, 0.8, bleu); y = H - 64;
-  };
-  const besoin = (h: number) => { if (y - h < BAS) { page = pdf.addPage([595.28, H]); enteteSuite(); } };
+  const cadre = (x: number, y: number, w: number, h: number, op: { fond?: RGB; ep?: number } = {}) => page.drawRectangle({ x, y, width: w, height: h, borderColor: filet, borderWidth: op.ep ?? 0.6, color: op.fond });
+  const vline = (x: number, y1: number, y2: number, ep = 0.5) => page.drawLine({ start: { x, y: y1 }, end: { x, y: y2 }, thickness: ep, color: filet });
+  const hline = (x1: number, x2: number, y: number, ep = 0.5) => page.drawLine({ start: { x: x1, y }, end: { x: x2, y }, thickness: ep, color: filet });
 
-  // ── En-tête employeur / titre
-  txt(e.nom, M, y, { size: 13, bold: true, color: bleu, max: 300 }); txt("BULLETIN DE PAIE", M + W, y, { size: 13, bold: true, droite: true });
-  y -= 12; txt(e.adresse, M, y, { size: 8, color: gris, max: 300 }); txt(`Période : ${d.libellePeriode}`, M + W, y, { size: 9, bold: true, droite: true });
-  y -= 11; txt(`SIRET ${ep.siret} · APE ${ep.ape}`, M, y, { size: 7.5, color: gris, max: 330 }); txt(`du ${frDate(d.debut)} au ${frDate(d.fin)}`, M + W, y, { size: 8.5, droite: true });
-  y -= 10; txt(`N° URSSAF ${ep.urssaf}`, M, y, { size: 7.5, color: gris }); txt("Paiement : fin de mois", M + W, y, { size: 8.5, droite: true });
-  y -= 10; txt(`Convention collective : ${ep.convention} (IDCC ${ep.idcc})`, M, y, { size: 7.5, color: gris, max: 330 });
-  y -= 7; trait(y, 1, bleu);
+  // ── En-tête répété sur chaque page du bulletin : bloc employeur, titre, identité du salarié
+  const anc = Math.floor(ancienneteEnMois(d.dateEmbauche, d.fin) / 12);
+  const entete = (): number => {
+    const yh = H - 30;
+    cadre(M, yh - 70, 232, 70, { ep: 0.9 });
+    txt(e.nom.toUpperCase(), M + 5, yh - 11, { bold: true, size: 8, max: 222 });
+    const adr = e.adresse.split(/,\s*/);
+    adr.slice(0, 2).forEach((l, i) => txt(l, M + 5, yh - 21 - i * 9, { size: 7.5, max: 222 }));
+    txt(`N° SIRET ${ep.siret}`, M + 5, yh - 43, { bold: true, size: 7.5, max: 222 });
+    txt(`Code NAF ${ep.ape}`, M + 5, yh - 52, { bold: true, size: 7.5, max: 222 });
+    txt(`URSSAF ${ep.urssaf}`, M + 5, yh - 61, { size: 7, color: gris, max: 222 });
+    const xt = M + 246;
+    txt("BULLETIN DE PAIE", xt, yh - 14, { bold: true, size: 17 });
+    txt(`Paie du ${frDate(d.debut)} au ${frDate(d.fin)}`, xt, yh - 28, { size: 7.5 });
+    txt(`Réglé le ${frDate(d.fin)}`, xt, yh - 37, { size: 7.5 });
+    txt(d.modePaiement === "cheque" ? "Paiement par chèque" : d.iban ? `IBAN ${masquerIban(d.iban)}` : "Virement (IBAN à compléter)", xt, yh - 46, { size: 7.5, max: 170 });
+    if (/rectificatif/.test(d.libellePeriode)) txt(d.libellePeriode.replace(/^.*?- /, ""), xt, yh - 58, { size: 7.5, bold: true, color: rgb(0.7, 0.1, 0.1), max: 280 });
 
-  // ── Bloc salarié
-  y -= 12;
-  const hb = 58;
-  page.drawRectangle({ x: M, y: y - hb + 8, width: W, height: hb, borderColor: rgb(0.75, 0.78, 0.85), borderWidth: 0.8 });
-  const g = (l: string, v: string, x: number, yy: number, max = 170) => { txt(l, x, yy, { size: 7, color: gris }); txt(v, x, yy - 10, { bold: true, size: 8.5, max }); };
-  const masque = (s: string) => s.replace(/•/g, "*");
-  g("Salarié", `${d.prenom} ${d.nom.toUpperCase()}`, M + 8, y - 2); g("Matricule", String(d.idCollaborateur), M + 190, y - 2, 80); g("N° de Sécurité sociale", d.numeroSecu ? formaterNir(d.numeroSecu) : "non renseigné", M + 300, y - 2);
-  g("Emploi", d.poste, M + 8, y - 28); g("Statut · classification", `${LIBELLE_CATEGORIE[d.categorie]} · ${d.classification}`, M + 190, y - 28, 105);
-  g("Entrée · ancienneté", `${frDate(d.dateEmbauche)} · ${Math.floor(ancienneteEnMois(d.dateEmbauche, d.fin) / 12)} an(s)`, M + 300, y - 28, 110);
-  g("Contrat · temps de travail", `${d.typeContrat} · ${Math.round(d.tauxTemps * 100)} %`, M + 420, y - 28, 100); g("Service", d.service, M + 420, y - 2, 100);
-  y -= hb + 6;
-
-  // ── Rémunération
-  const th = (titre: string, cols: [string, number][]) => {
-    besoin(40);
-    page.drawRectangle({ x: M, y: y - 4, width: W, height: 15, color: clair });
-    txt(titre, M + 5, y, { bold: true, size: 8 });
-    for (const [c, x] of cols) txt(c, x, y, { bold: true, size: 7.5, droite: true });
+    // Identité du salarié (gauche) et adresse (droite, sous le titre)
+    let y = yh - 86;
+    txt("Centre URSSAF", M, y, { bold: true, size: 7.5 }); txt(ep.urssaf, M + 72, y, { size: 7.5, max: 160 });
     y -= 15;
+    const champs: [string, string][] = [
+      ["Matricule", String(d.idCollaborateur)], ["N° Séc. sociale", d.numeroSecu ? formaterNir(d.numeroSecu) : "non renseigné"],
+      ["Date d'entrée", frDate(d.dateEmbauche)], ["Ancienneté", `${anc} an${anc > 1 ? "s" : ""}`],
+    ];
+    const champs2: [string, string][] = [
+      ["Statut", LIBELLE_CATEGORIE[d.categorie]], ["Emploi", d.poste], ["Classification", d.classification],
+      ["Contrat", `${d.typeContrat} · ${Math.round(d.tauxTemps * 100)} %`], ["Service", d.service],
+    ];
+    champs.forEach(([l, v], i) => { txt(l, M, y - i * 9.5, { bold: true, size: 7.5 }); txt(v, M + 72, y - i * 9.5, { size: 7.5, max: 170 }); });
+    y -= champs.length * 9.5 + 6;
+    champs2.forEach(([l, v], i) => { txt(l, M, y - i * 9.5, { bold: true, size: 7.5 }); txt(v, M + 72, y - i * 9.5, { size: 7.5, max: 190 }); });
+    const ya = yh - 112;
+    txt(`${d.prenom} ${d.nom.toUpperCase()}`, M + 300, ya, { bold: true, size: 8.5, max: 230 });
+    if (d.adresse?.ligne) {
+      txt(d.adresse.ligne.toUpperCase(), M + 300, ya - 11, { bold: true, size: 8, max: 230 });
+      txt(`${d.adresse.codePostal}  ${d.adresse.ville.toUpperCase()}`, M + 300, ya - 33, { bold: true, size: 8, max: 230 });
+    } else txt("Adresse non renseignée", M + 300, ya - 11, { size: 7.5, color: gris });
+    y -= champs2.length * 9.5 + 4;
+    txt(`Conv. collective  ${ep.convention} (IDCC ${ep.idcc})`, M, y, { size: 7, max: W });
+    return y - 8;
   };
-  th("Rémunération", [["Nombre / base", M + 285], ["Taux", M + 340], ["À payer", M + 425], ["À déduire", M + W - 5]]);
-  const lig = (s: string, o: { color?: ReturnType<typeof rgb>; bold?: boolean } = {}) => { besoin(14); txt(s, M + 5, y, { size: 8, color: o.color, bold: o.bold, max: 255 }); };
-  for (const l of r.remuneration) {
-    besoin(13); lig(l.libelle);
-    if (l.quantite !== null) txt(nb(l.quantite), M + 285, y, { size: 8, droite: true });
-    if (l.taux !== null) txt(nb(l.taux), M + 340, y, { size: 8, droite: true });
-    if (l.montant >= 0) txt(euros(l.montant), M + 425, y, { size: 8, droite: true }); else txt(euros(Math.abs(l.montant)), M + W - 5, y, { size: 8, droite: true });
-    y -= 12; trait(y + 8);
-  }
-  besoin(16); txt("SALAIRE BRUT", M + 5, y, { bold: true, size: 9 }); txt(euros(t.brut), M + 425, y, { bold: true, size: 9, droite: true }); y -= 16;
 
-  // ── Cotisations
-  const X = { base: M + 235, ts: M + 278, ms: M + 332, tp: M + 388, mp: M + W - 5 };
-  th("Cotisations et contributions sociales", [["Base", X.base], ["Taux sal.", X.ts], ["Part sal.", X.ms], ["Taux pat.", X.tp], ["Part pat.", X.mp]]);
+  // ── Lignes du tableau principal
+  const lignes: Ligne[] = [];
+  for (const l of r.remuneration) lignes.push({ lib: l.libelle, base: l.quantite, tauxS: l.taux, montS: l.montant });
+  lignes.push({ lib: "BRUT", style: "total", montS: t.brut });
   const groupes = [...new Set(r.cotisations.map((c) => c.risque))].sort((a, b) => (ORDRE_RISQUES.indexOf(a) + 100) % 100 - (ORDRE_RISQUES.indexOf(b) + 100) % 100);
   for (const gp of groupes) {
-    const ls = r.cotisations.filter((c) => c.risque === gp);
-    besoin(26); txt(gp.toUpperCase(), M + 5, y, { bold: true, size: 7, color: bleu }); y -= 10;
+    const ls = r.cotisations.filter((c) => c.risque === gp && (c.montantSal !== 0 || c.montantPat !== 0));
+    if (!ls.length) continue;
+    lignes.push({ lib: TITRE_RISQUE[gp] ?? gp.toUpperCase(), style: "section" });
     for (const c of ls) {
-      besoin(12);
-      txt(c.libelle, M + 9, y, { size: 7.5, max: 215 });
       const base = c.baseSal > 0 ? c.baseSal : c.basePat;
-      if (base > 0) txt(euros(base), X.base, y, { size: 7.5, droite: true });
-      if (c.tauxSal > 0) { txt(nb(c.tauxSal), X.ts, y, { size: 7.5, droite: true }); txt(euros(c.montantSal), X.ms, y, { size: 7.5, droite: true }); }
-      else if (c.montantSal > 0) txt(euros(c.montantSal), X.ms, y, { size: 7.5, droite: true });
-      if (c.tauxPat > 0) { txt(nb(c.tauxPat), X.tp, y, { size: 7.5, droite: true }); txt(euros(c.montantPat), X.mp, y, { size: 7.5, droite: true }); }
-      else if (c.montantPat > 0) txt(euros(c.montantPat), X.mp, y, { size: 7.5, droite: true });
-      y -= 10.5;
+      lignes.push({ lib: c.libelle, retrait: true, base: base > 0 ? base : null, tauxS: c.tauxSal > 0 ? c.tauxSal : null, montS: c.montantSal ? -c.montantSal : null, tauxE: c.tauxPat > 0 ? c.tauxPat : null, montE: c.montantPat || null });
     }
   }
-  if (t.reductionHsSalariale > 0) { besoin(12); txt("Réduction de cotisations salariales sur heures supplémentaires", M + 9, y, { size: 7.5, max: 215 }); txt(sgn(-t.reductionHsSalariale), X.ms, y, { size: 7.5, droite: true }); y -= 10.5; }
-  if (t.reductionRgdu !== 0) { besoin(12); txt(`${t.reductionRgdu < 0 ? "Régularisation de la réduction générale (reprise)" : "Réduction générale dégressive unique"} (coefficient ${nb(t.coefficientRgdu)})`, M + 9, y, { size: 7.5, max: 215 }); txt(sgn(-t.reductionRgdu), X.mp, y, { size: 7.5, droite: true }); y -= 10.5; }
-  if (t.deductionHsPatronale > 0) { besoin(12); txt("Déduction forfaitaire patronale sur heures supplémentaires", M + 9, y, { size: 7.5, max: 215 }); txt(sgn(-t.deductionHsPatronale), X.mp, y, { size: 7.5, droite: true }); y -= 10.5; }
-  besoin(18); trait(y + 7, 0.6, bleu);
-  txt("TOTAL DES COTISATIONS ET CONTRIBUTIONS", M + 5, y, { bold: true, size: 8 }); txt(euros(t.cotisationsSalariales), X.ms, y, { bold: true, size: 8, droite: true }); txt(euros(t.cotisationsPatronales), X.mp, y, { bold: true, size: 8, droite: true });
-  y -= 16;
+  if (t.reductionHsSalariale > 0) lignes.push({ lib: "Réduction de cotisations salariales sur heures supplémentaires", retrait: true, montS: t.reductionHsSalariale });
+  if (t.reductionRgdu !== 0) lignes.push({ lib: `${t.reductionRgdu < 0 ? "Reprise de la réduction générale" : "Réduction générale dégressive unique"} (coef. ${nb(t.coefficientRgdu)})`, retrait: true, montE: -t.reductionRgdu });
+  if (t.deductionHsPatronale > 0) lignes.push({ lib: "Déduction forfaitaire patronale sur heures supplémentaires", retrait: true, montE: -t.deductionHsPatronale });
+  lignes.push({ lib: "TOTAL DES COTISATIONS ET CONTRIBUTIONS", style: "total", montS: -t.cotisationsSalariales, montE: t.cotisationsPatronales });
+  lignes.push({ lib: "MONTANT NET SOCIAL", style: "total", montS: t.netSocial });
+  const an = r.remuneration.filter((l) => /avantage en nature/i.test(l.libelle)).reduce((a, l) => a + l.montant, 0);
+  if (an > 0) lignes.push({ lib: "Avantages en nature (déjà reçus, non versés)", montS: -an });
+  for (const l of r.netLignes.filter((x) => x.moment === "avant_impot")) lignes.push({ lib: l.libelle, base: l.quantite, tauxS: l.taux, montS: l.montant });
 
-  // ── Net
-  th("Du brut au net", [["Montant", M + W - 5]]);
-  const net = (s: string, v: string, o: { bold?: boolean; info?: boolean } = {}) => { besoin(13); txt(s, M + 5, y, { size: 8, bold: o.bold, color: o.info ? gris : undefined, max: 360 }); txt(v, M + W - 5, y, { size: 8, bold: o.bold, droite: true, color: o.info ? gris : undefined }); y -= 12; };
-  net("Salaire brut", euros(t.brut));
-  net("Total des cotisations et contributions salariales", sgn(-t.cotisationsSalariales));
-  const an = r.remuneration.filter((l) => /avantage en nature/.test(l.libelle)).reduce((a, l) => a + l.montant, 0);
-  if (an > 0) net("Avantages en nature (non versés en espèces)", sgn(-an));
-  for (const l of r.netLignes.filter((x) => x.moment === "avant_impot")) net(l.libelle + (l.quantite && l.taux ? ` (${nb(l.quantite)} x ${euros(l.taux)})` : ""), sgn(l.montant));
-  net("NET À PAYER AVANT IMPÔT SUR LE REVENU", euros(t.netAvantImpot), { bold: true });
-  net(`Impôt sur le revenu prélevé à la source (${t.modePas === "aucun" ? "aucun" : `taux ${nb(t.tauxPas)} %${t.modePas === "neutre" ? " - neutre" : t.modePas === "individualise" ? " - individualisé" : ""}`}, base ${euros(t.netImposable)})`, sgn(-t.pas));
-  for (const l of r.netLignes.filter((x) => x.moment === "apres_impot")) net(l.libelle, sgn(l.montant));
-  besoin(52); y -= 14;
-  page.drawRectangle({ x: M, y: y - 8, width: W, height: 26, color: bleu });
-  page.drawText("NET À PAYER", { x: M + 10, y: y + 1, size: 12, font: G, color: rgb(1, 1, 1) });
-  const sn = sûr(`${euros(t.netAPayer)} EUR`); page.drawText(sn, { x: M + W - 10 - G.widthOfTextAtSize(sn, 13), y: y + 1, size: 13, font: G, color: rgb(1, 1, 1) });
-  y -= 22;
-  txt(`Paiement par ${d.modePaiement === "cheque" ? "chèque" : `virement${d.iban ? ` sur le compte ${masque(masquerIban(d.iban))}` : ""}`}.`, M, y, { size: 7.5, color: gris }); y -= 13;
+  // ── Géométrie du tableau : Libellé | Base | Salarié (Taux, Montant) | Employeur (Taux, Montant) || Calendrier
+  const cal = d.calendrier?.affiche ? d.calendrier : null;
+  const XC = cal ? M + W - 78 : M + W; // début de la colonne calendrier
+  const TW = (cal ? XC - 6 : M + W) - M;
+  const col = { lib: M, base: M + TW * 0.47, ts: M + TW * 0.585, ms: M + TW * 0.675, te: M + TW * 0.81, me: M + TW * 0.9, fin: M + TW };
+  const RH = 9.4, BAS_SUITE = 64, HAUT_BAS = 236; // hauteur du bloc final (net, impôt, cumuls, compteurs)
 
-  // ── Informations
-  besoin(80);
-  const col2 = M + W / 2 + 6;
-  const y0 = y;
-  txt("Informations", M, y, { bold: true, size: 8, color: bleu }); y -= 11;
-  const inf = (s: string, v: string, x: number, yy: number) => { txt(s, x, yy, { size: 7.5, color: gris }); txt(v, x + W / 2 - 12, yy, { size: 7.5, droite: true }); };
-  inf("Net imposable du mois", euros(t.netImposable), M, y); inf("Montant net social", euros(t.netSocial), M, y - 10.5);
-  inf("Heures rémunérées du mois", nb(t.heures), M, y - 21); inf("Plafond de la Sécurité sociale du mois", euros(t.plafondEffectif), M, y - 31.5);
-  txt("Charge employeur et compteurs", col2, y0, { bold: true, size: 8, color: bleu });
-  inf("Coût total employeur", euros(t.coutEmployeur), col2, y); inf("Cotisations patronales (après réductions)", euros(t.cotisationsPatronales), col2, y - 10.5);
-  inf("Titres-restaurant, part employeur", `${euros(t.partEmployeurTickets)} (${t.ticketsNombre} titres)`, col2, y - 21); inf("Congés payés / RTT restants", `${nb(r.compteurs.soldeCp)} j / ${nb(r.compteurs.soldeRtt)} j${(r.compteurs.cpAcquis ?? 0) > 0 ? ` (+${nb(r.compteurs.cpAcquis ?? 0)}${(r.compteurs.rttAcquis ?? 0) > 0 ? ` / +${nb(r.compteurs.rttAcquis ?? 0)}` : ""} acquis)` : ""}`, col2, y - 31.5);
-  y -= 46;
-
-  // ── Calendrier du mois (lot 33) : catégories génériques seulement, jamais de motif médical
-  const cal = d.calendrier;
-  if (cal && cal.affiche) {
-    besoin(70);
-    txt("Calendrier du mois", M, y, { bold: true, size: 8, color: bleu }); y -= 6;
-    const n = cal.jours.length, cw = W / n, hx = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+  const enteteTableau = (y: number) => {
+    const h = 22;
+    cadre(M, y - h, TW, h, { fond: fond });
+    txt("Libellé", (col.lib + col.base) / 2, y - 14, { bold: true, size: 7.5, centre: true });
+    txt("Base", (col.base + col.ts) / 2, y - 14, { bold: true, size: 7.5, centre: true });
+    txt("SALARIÉ", (col.ts + col.te) / 2, y - 8, { bold: true, size: 7, centre: true });
+    txt("Taux", (col.ts + col.ms) / 2, y - 18, { bold: true, size: 6.5, centre: true }); txt("Montant", (col.ms + col.te) / 2, y - 18, { bold: true, size: 6.5, centre: true });
+    txt("EMPLOYEUR", (col.te + col.fin) / 2, y - 8, { bold: true, size: 7, centre: true });
+    txt("Taux", (col.te + col.me) / 2, y - 18, { bold: true, size: 6.5, centre: true }); txt("Montant", (col.me + col.fin) / 2, y - 18, { bold: true, size: 6.5, centre: true });
+    hline(col.ts, col.fin, y - 11, 0.4);
+    for (const x of [col.base, col.ts, col.te]) vline(x, y, y - h);
+    for (const x of [col.ms, col.me]) vline(x, y - 11, y - h, 0.4);
+    if (cal) {
+      cadre(XC, y - h, 78, h, { fond: fond });
+      txt("CALENDRIER", XC + 39, y - 8, { bold: true, size: 7, centre: true });
+      txt("Jour", XC + 15, y - 18, { bold: true, size: 6.5, centre: true }); txt("Événement", XC + 53, y - 18, { bold: true, size: 6.5, centre: true });
+      hline(XC, XC + 78, y - 11, 0.4); vline(XC + 30, y - 11, y - h, 0.4);
+    }
+    return y - h;
+  };
+  const cadreCorps = (yHaut: number, yBas: number) => {
+    cadre(M, yBas, TW, yHaut - yBas);
+    for (const x of [col.base, col.ts, col.ms, col.te, col.me]) vline(x, yHaut, yBas, 0.4);
+  };
+  const dessinerLigne = (l: Ligne, y: number) => {
+    const sec = l.style === "section", tot = l.style === "total";
+    txt(l.lib, col.lib + (l.retrait ? 4 : 3), y, { size: sec ? 6.8 : 7.2, bold: sec || tot, color: l.style === "info" ? gris : noir, max: col.base - col.lib - 7 });
+    if (l.base !== undefined && l.base !== null) txt(nb(l.base), col.ts - 3, y, { size: 7.2, droite: true });
+    if (l.tauxS !== undefined && l.tauxS !== null) txt(nb(l.tauxS), col.ms - 3, y, { size: 7.2, droite: true });
+    if (l.montS !== undefined && l.montS !== null) txt(neg(l.montS), col.te - 3, y, { size: 7.2, droite: true, bold: tot });
+    if (l.tauxE !== undefined && l.tauxE !== null) txt(nb(l.tauxE), col.me - 3, y, { size: 7.2, droite: true });
+    if (l.montE !== undefined && l.montE !== null) txt(neg(l.montE), col.fin - 3, y, { size: 7.2, droite: true, bold: tot });
+  };
+  const dessinerCalendrier = (yHaut: number, yBas: number) => {
+    if (!cal) return;
+    cadre(XC, yBas, 78, yHaut - yBas); vline(XC + 30, yHaut, yBas, 0.4);
+    const hx = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+    const pas = Math.min(RH, (yHaut - yBas - 6) / cal.jours.length);
     cal.jours.forEach((j, i) => {
-      const x = M + i * cw;
-      txt(String(j.jour), x + cw / 2 - N.widthOfTextAtSize(String(j.jour), 6) / 2, y - 8, { size: 6, color: gris });
-      txt(j.lettre, x + cw / 2 - N.widthOfTextAtSize(j.lettre, 6) / 2, y - 15, { size: 6, color: gris });
-      const yb = y - 34;
-      if (j.demi) {
-        page.drawRectangle({ x: x + 0.5, y: yb + 8, width: cw - 1, height: 8, color: hx(COULEUR[j.demi.matin]) });
-        page.drawRectangle({ x: x + 0.5, y: yb, width: cw - 1, height: 8, color: hx(COULEUR[j.demi.apresMidi]) });
-        for (const [c2, yy] of [[j.demi.matin, yb + 10], [j.demi.apresMidi, yb + 2]] as [string, number][]) txt(c2, x + cw / 2 - N.widthOfTextAtSize(c2, 4.5) / 2, yy, { size: 4.5 });
-      } else {
-        page.drawRectangle({ x: x + 0.5, y: yb, width: cw - 1, height: 16, color: hx(COULEUR[j.code]), borderColor: rgb(0.8, 0.8, 0.82), borderWidth: 0.3 });
-        const lib = j.heuresAbsence ? `${j.code}*` : j.code, sz = lib.length > 3 ? 4.5 : 5.5;
-        txt(lib, x + cw / 2 - G.widthOfTextAtSize(lib, sz) / 2, yb + 5.5, { size: sz, bold: true });
-      }
+      const y = yHaut - 9 - i * pas;
+      txt(`${j.lettre} ${String(j.jour).padStart(2, "0")}`, XC + 4, y, { size: 6.5 });
+      const code = j.demi ? `${j.demi.matin}/${j.demi.apresMidi}` : j.heuresAbsence ? `${j.code}*` : j.code;
+      if (code !== "TR" && code !== "RE") { page.drawRectangle({ x: XC + 32, y: y - 2, width: 43, height: pas - 0.8, color: hx(COULEUR[j.demi ? j.demi.apresMidi : j.code]) }); txt(code, XC + 35, y, { size: 6.5, bold: true }); }
+      else if (code === "RE") txt("repos", XC + 35, y, { size: 6, color: gris });
     });
-    y -= 44;
-    const items = ["Légende :", ...cal.legende.map((l) => `${l.code} : ${l.libelle}`), ...(cal.jours.some((j) => j.heuresAbsence) ? ["* : absence de quelques heures"] : []), ...(cal.jours.some((j) => j.demi) ? ["case partagée : matin en haut, après-midi en bas"] : [])];
-    let ligne = "";
-    for (const it of items) {
-      const essai = ligne ? `${ligne}${ligne === "Légende :" ? " " : "  ·  "}${it}` : it;
-      if (N.widthOfTextAtSize(sûr(essai), 6.5) > W && ligne) { txt(ligne, M, y, { size: 6.5, color: gris }); y -= 9; ligne = it; } else ligne = essai;
+  };
+
+  // ── Pagination : le tableau descend jusqu'au bloc final sur la dernière page, jusqu'au pied de page sinon
+  let y = enteteTableau(entete());
+  let i = 0, premiere = true;
+  for (;;) {
+    const yHaut = y, restant = lignes.length - i;
+    const capFin = Math.floor((yHaut - HAUT_BAS - 6) / RH), capPleine = Math.floor((yHaut - BAS_SUITE - 6) / RH);
+    const calMin = premiere && cal ? Math.ceil((cal.jours.length * RH + 8) / RH) : 0;
+    if (restant <= capFin) {
+      const n = Math.max(restant, Math.min(calMin, capFin));
+      const yBas = yHaut - n * RH - 6;
+      cadreCorps(yHaut, yBas);
+      for (let k = 0; k < restant; k++) dessinerLigne(lignes[i + k], yHaut - 9 - k * RH);
+      if (premiere) dessinerCalendrier(yHaut, yBas);
+      y = yBas; break;
     }
-    if (ligne) { txt(ligne, M, y, { size: 6.5, color: gris }); y -= 14; }
+    const n = Math.min(restant, capPleine);
+    const yBas = yHaut - capPleine * RH - 6;
+    cadreCorps(yHaut, yBas);
+    for (let k = 0; k < n; k++) dessinerLigne(lignes[i + k], yHaut - 9 - k * RH);
+    if (premiere) dessinerCalendrier(yHaut, yBas);
+    i += n; premiere = false;
+    page = pdf.addPage([LP, H]);
+    y = entete();
+    if (i >= lignes.length) break;
+    y = enteteTableau(y);
   }
 
-  // ── Cumuls annuels
-  besoin(46);
-  th(`Cumuls annuels ${d.fin.slice(0, 4)}`, [["Brut", M + 120], ["Net imposable", M + 240], ["Impôt prélevé", M + 360], ["Heures", M + 440], ["Net payé", M + W - 5]]);
+  // ── Bloc final : net avant impôt, prélèvement à la source, net payé, cumuls, compteurs
+  y -= 10;
+  const allegements = Math.max(0, t.reductionRgdu) + t.deductionHsPatronale;
+  const xm = M + W * 0.62;
+  cadre(M, y - 30, W, 30);
+  vline(xm, y, y - 30); hline(M, M + W, y - 15, 0.4);
+  txt("NET À PAYER AVANT IMPÔT SUR LE REVENU", M + 4, y - 10, { bold: true, size: 8 }); txt(euros(t.netAvantImpot), xm - 4, y - 10, { bold: true, size: 8.5, droite: true });
+  txt("dont titres-restaurant, retenues et avantages déjà déduits", M + 4, y - 25, { size: 6.5, color: gris });
+  txt("Allègement de cotisations employeur", xm + 4, y - 10, { size: 7 }); txt(euros(allegements), M + W - 4, y - 10, { size: 7.5, droite: true });
+  txt("Total versé par l'employeur", xm + 4, y - 25, { size: 7, bold: true }); txt(euros(t.coutEmployeur), M + W - 4, y - 25, { size: 7.5, bold: true, droite: true });
+  y -= 38;
+
+  // Prélèvement à la source
+  const cp = [M, M + W * 0.42, M + W * 0.6, M + W * 0.8, M + W];
+  cadre(M, y - 26, W, 26, {}); page.drawRectangle({ x: M, y: y - 11, width: W, height: 11, color: fond }); hline(M, M + W, y - 11, 0.4);
+  for (const x of cp.slice(1, 4)) vline(x, y, y - 26, 0.4);
+  [["Impôt sur le revenu", 0], ["Base", 1], [t.modePas === "neutre" ? "Taux neutre" : "Taux personnalisé", 2], ["Montant", 3]].forEach(([l, k]) => txt(String(l), (cp[Number(k)] + cp[Number(k) + 1]) / 2, y - 8.5, { bold: true, size: 7, centre: true }));
+  txt("Impôt sur le revenu prélevé à la source", M + 4, y - 21, { size: 7.2 });
+  txt(euros(t.netImposable), cp[2] - 4, y - 21, { size: 7.2, droite: true }); txt(t.modePas === "aucun" ? "-" : `${nb(t.tauxPas)} %`, cp[3] - 4, y - 21, { size: 7.2, droite: true }); txt(neg(-t.pas) || "0,00", cp[4] - 4, y - 21, { size: 7.2, droite: true });
+  y -= 30;
+  for (const l of r.netLignes.filter((x) => x.moment === "apres_impot")) { txt(l.libelle, M + 4, y - 8, { size: 7.2, max: 360 }); txt(neg(l.montant), M + W - 4, y - 8, { size: 7.2, droite: true }); y -= 10; }
+
+  // Net payé
+  const xn = M + W * 0.55;
+  page.drawRectangle({ x: xn, y: y - 22, width: M + W - xn, height: 20, color: bleu });
+  page.drawText(sûr("Net à payer au salarié"), { x: xn + 8, y: y - 15, size: 9.5, font: G, color: rgb(1, 1, 1) });
+  const sn = sûr(`${euros(t.netAPayer)} EUR`); page.drawText(sn, { x: M + W - 8 - G.widthOfTextAtSize(sn, 11), y: y - 15.5, size: 11, font: G, color: rgb(1, 1, 1) });
+  txt(`Paiement par ${d.modePaiement === "cheque" ? "chèque" : "virement"} le ${frDate(d.fin)}`, M, y - 15, { size: 7, color: gris });
+  y -= 32;
+
+  // Cumuls
   const c = r.cumuls;
-  txt("Depuis le 1er janvier", M + 5, y, { size: 8 }); for (const [v, x] of [[euros(c.brut), M + 120], [euros(c.netImposable), M + 240], [euros(c.pas), M + 360], [nb(c.heures), M + 440], [euros(c.netAPayer), M + W - 5]] as [string, number][]) txt(v, x, y, { size: 8, droite: true });
-  y -= 14;
+  const tetes = ["", "Brut", "Base S.S. plafonnée", "Plafond S.S.", "Net imposable", "Heures", "Impôt prélevé", "Net payé"];
+  const mois = ["Mois", euros(t.brut), euros(t.assiettePlafonnee), euros(t.plafondEffectif), euros(t.netImposable), nb(t.heures), euros(t.pas), euros(t.netAPayer)];
+  const cumul = [`Cumul ${d.fin.slice(0, 4)}`, euros(c.brut), "", "", euros(c.netImposable), nb(c.heures), euros(c.pas), euros(c.netAPayer)];
+  const lc = W / tetes.length;
+  cadre(M, y - 33, W, 33); page.drawRectangle({ x: M, y: y - 11, width: W, height: 11, color: fond });
+  hline(M, M + W, y - 11, 0.4); hline(M, M + W, y - 22, 0.4);
+  tetes.forEach((h, k) => { if (k) vline(M + k * lc, y, y - 33, 0.4); txt(h, M + k * lc + lc / 2, y - 8.5, { bold: true, size: 6.5, centre: true }); });
+  [mois, cumul].forEach((row, j) => row.forEach((v, k) => txt(v, k ? M + (k + 1) * lc - 4 : M + 4, y - 19 - j * 11, { size: 7, droite: k > 0, bold: k === 0 })));
+  y -= 40;
 
-  for (const a of r.alertes.filter((x) => /plafond d'exonération/.test(x))) { besoin(12); txt(a, M, y, { size: 7, color: gris }); y -= 10; }
+  // Compteurs de congés
+  const wc = W / 2;
+  cadre(M, y - 33, W, 33); page.drawRectangle({ x: M, y: y - 11, width: W, height: 11, color: fond }); hline(M, M + W, y - 11, 0.4); vline(M + wc, y, y - 33);
+  txt("CONGÉS PAYÉS (jours ouvrables)", M + wc / 2, y - 8.5, { bold: true, size: 7, centre: true }); txt("RTT (jours)", M + wc + wc / 2, y - 8.5, { bold: true, size: 7, centre: true });
+  const cpt = r.compteurs;
+  for (const [k, [acq, solde]] of [[cpt.cpAcquis ?? 0, cpt.soldeCp], [cpt.rttAcquis ?? 0, cpt.soldeRtt]].entries()) {
+    const x0 = M + k * wc;
+    txt("Acquis ce mois", x0 + 6, y - 20, { size: 7, color: gris }); txt(nb(acq), x0 + wc / 2 - 6, y - 20, { size: 7.2, droite: true });
+    txt("Solde disponible", x0 + wc / 2 + 6, y - 20, { size: 7, color: gris }); txt(nb(solde), x0 + wc - 6, y - 20, { size: 7.2, droite: true, bold: true });
+    txt(k === 0 ? "Solde après acquisition du mois, congés posés déduits." : "Solde au jour de la paie.", x0 + 6, y - 30, { size: 6, color: gris });
+  }
+  y -= 40;
+  for (const a of r.alertes.filter((x) => /plafond d'exonération/.test(x))) { txt(a, M, y, { size: 6.5, color: gris, max: W }); y -= 9; }
 
-  // ── Pieds de page sur toutes les pages
+  const pagesBulletin = pdf.getPageCount();
+
+  // ── Page « Comprendre mon bulletin »
+  if (o.explication) {
+    const x = expliquerBulletin(r, { modePaiement: d.modePaiement, dateReglement: frDate(d.fin) });
+    page = pdf.addPage([LP, H]);
+    let yy = H - 46;
+    txt("Comprendre mon bulletin", M, yy, { bold: true, size: 18, color: bleu });
+    yy -= 16; txt(`${d.prenom} ${d.nom.toUpperCase()} · ${d.libellePeriode.replace(/ - rectificatif.*$/, "")} · explications en langage simple`, M, yy, { size: 9, color: gris, max: W - 90 });
+    yy -= 26;
+    page.drawRectangle({ x: M, y: yy - 30, width: W, height: 40, color: bleu });
+    page.drawText(sûr("Ce mois-ci, vous recevez"), { x: M + 12, y: yy - 14, size: 11, font: N, color: rgb(1, 1, 1) });
+    const sv = sûr(`${euros(x.netPaye)} EUR`); page.drawText(sv, { x: M + W - 12 - G.widthOfTextAtSize(sv, 18), y: yy - 17, size: 18, font: G, color: rgb(1, 1, 1) });
+    yy -= 54;
+
+    // Barre de répartition du brut
+    txt(`Que devient votre salaire brut de ${euros(x.brut)} EUR ?`, M, yy, { bold: true, size: 10 });
+    yy -= 22;
+    const parts: [string, number, RGB][] = [["Versé sur votre compte", x.partNet, rgb(0.16, 0.5, 0.35)], ["Cotisations (protection sociale)", x.partCotisations, rgb(0.2, 0.4, 0.75)], ["Impôt sur le revenu", x.partImpot, rgb(0.85, 0.55, 0.15)], ["Autres (titres-restaurant, retenues…)", x.partAutres, rgb(0.6, 0.6, 0.62)]];
+    const tot = parts.reduce((s, p) => s + p[1], 0) || 1;
+    let xb = M;
+    for (const [, v, coul] of parts) { const w = (v / tot) * W; if (w > 0) { page.drawRectangle({ x: xb, y: yy - 4, width: w, height: 16, color: coul }); if (w > 28) txt(`${nb(v)} %`, xb + w / 2, yy + 1, { size: 7.5, bold: true, centre: true, color: rgb(1, 1, 1) }); xb += w; } }
+    yy -= 16;
+    let xl = M;
+    for (const [l, v, coul] of parts) { if (v <= 0) continue; page.drawRectangle({ x: xl, y: yy - 1, width: 8, height: 8, color: coul }); txt(`${l} (${nb(v)} %)`, xl + 11, yy, { size: 7 }); xl += N.widthOfTextAtSize(sûr(`${l} (${nb(v)} %)`), 7) + 24; }
+    yy -= 24;
+
+    // Étapes du brut au net
+    txt("Du brut au net, en 5 étapes", M, yy, { bold: true, size: 10 }); yy -= 8;
+    const couper = (s: string, max: number, size: number) => { const mots = sûr(s).split(" "); const out: string[] = []; let l = ""; for (const m of mots) { const e2 = l ? `${l} ${m}` : m; if (N.widthOfTextAtSize(e2, size) > max && l) { out.push(l); l = m; } else l = e2; } if (l) out.push(l); return out; };
+    for (const et of x.etapes) {
+      const ls = couper(et.texte, W - 150, 8);
+      const h = 24 + ls.length * 10;
+      cadre(M, yy - h, W, h, { fond: et.numero === 5 ? rgb(0.92, 0.97, 0.93) : undefined });
+      page.drawCircle({ x: M + 14, y: yy - 13, size: 8, color: bleu });
+      txt(String(et.numero), M + 14, yy - 16, { size: 8.5, bold: true, centre: true, color: rgb(1, 1, 1) });
+      txt(et.titre, M + 30, yy - 15, { bold: true, size: 9 });
+      txt(`${et.montant < 0 ? "- " : ""}${euros(Math.abs(et.montant))} EUR`, M + W - 10, yy - 15, { bold: true, size: 10, droite: true, color: et.montant < 0 ? rgb(0.65, 0.15, 0.15) : bleu });
+      ls.forEach((l, k) => txt(l, M + 30, yy - 27 - k * 10, { size: 8, color: rgb(0.2, 0.2, 0.22) }));
+      yy -= h + 6;
+    }
+    yy -= 14;
+
+    // À quoi servent vos cotisations
+    txt("À quoi servent les cotisations ?", M, yy, { bold: true, size: 10 }); yy -= 14;
+    txt("Domaine", M + 4, yy, { bold: true, size: 7.5, color: gris }); txt("Vous", M + 180, yy, { bold: true, size: 7.5, droite: true, color: gris }); txt("Employeur", M + 250, yy, { bold: true, size: 7.5, droite: true, color: gris }); txt("À quoi ça sert", M + 266, yy, { bold: true, size: 7.5, color: gris });
+    yy -= 4; hline(M, M + W, yy, 0.5); yy -= 10;
+    for (const rq of x.risques) {
+      const ls = couper(rq.aQuoiCaSert, W - 270, 7);
+      txt(rq.risque, M + 4, yy, { bold: true, size: 7.8 });
+      txt(rq.salarie ? euros(rq.salarie) : "-", M + 180, yy, { size: 7.8, droite: true }); txt(rq.employeur ? euros(rq.employeur) : "-", M + 250, yy, { size: 7.8, droite: true });
+      ls.forEach((l, k) => txt(l, M + 266, yy - k * 8.5, { size: 7, color: gris }));
+      yy -= Math.max(13, ls.length * 8.5 + 5);
+      if (yy < 150) break;
+    }
+    yy -= 8;
+    txt("Bon à savoir", M, yy, { bold: true, size: 10 }); yy -= 13;
+    for (const b of x.bonASavoir) {
+      const ls = couper(b, W - 14, 8);
+      if (yy - ls.length * 10 < 60) break;
+      txt("*", M + 2, yy, { size: 8, bold: true, color: bleu });
+      ls.forEach((l, k) => txt(l, M + 12, yy - k * 10, { size: 8 }));
+      yy -= ls.length * 10 + 3;
+    }
+  }
+
+  // ── Pieds de page
   const pages = pdf.getPages();
-  pages.forEach((p, i) => {
+  pages.forEach((p, k) => {
     page = p;
-    txt("Dans votre intérêt, conservez ce bulletin de paie sans limitation de durée.", M, 48, { size: 7, color: gris });
-    txt("Bulletin établi à titre pédagogique (entreprise fictive) d'après les barèmes 2026 publiés : il ne constitue pas un document de paie opposable.", M, 39, { size: 6.5, color: gris });
-    txt(`Document généré par Octopus SIRH · page ${i + 1}/${pages.length}`, M + W, 30, { size: 6.5, color: gris, droite: true });
+    if (k < pagesBulletin) {
+      txt("Dans votre intérêt, conservez ce bulletin de paie sans limitation de durée. Pour la définition des termes employés, consultez service-public.fr (rubrique cotisations sociales).", M, 44, { size: 6.3, color: gris, max: W });
+      txt("Bulletin établi à titre pédagogique (entreprise fictive) d'après les barèmes 2026 publiés : il ne constitue pas un document de paie opposable.", M, 35, { size: 6.3, color: gris, max: W });
+    } else txt("Page explicative jointe au bulletin : elle ne le remplace pas. Simulation pédagogique, entreprise fictive.", M, 35, { size: 6.3, color: gris, max: W });
+    txt(`Octopus SIRH · page ${k + 1}/${pages.length}`, M + W, 24, { size: 6.3, color: gris, droite: true });
   });
+  await ajouterLogo(pdf, { hauteur: 40, marge: 30 });
   return pdf.save();
 }

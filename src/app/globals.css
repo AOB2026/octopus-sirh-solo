@@ -1006,3 +1006,7 @@ section.infos-recues { border-top: 1px solid var(--bord); margin-top: 18px; padd
 .bouton-transmettre { margin-top: 4px; }
 @media (max-width: 620px) { .bloc-embauche { padding: 16px; } .bloc-embauche .deux-colonnes { gap: 14px; } }
 .carte details + form, .carte form + details, .carte details + details, .carte form:not(.en-ligne) + form:not(.en-ligne) { margin-top: 12px; }
+
+/* Lot 73 : logo de l'entreprise Nereis */
+.logo-entreprise { display: block; width: 180px; max-width: 60%; height: auto; margin: 4px 0 10px; }
+[data-theme="sombre"] .logo-entreprise, .theme-sombre .logo-entreprise { background: #fff; border-radius: 10px; padding: 6px 10px; }
