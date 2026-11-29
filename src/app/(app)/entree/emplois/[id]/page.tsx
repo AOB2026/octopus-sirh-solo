@@ -9,6 +9,10 @@ import { ETABLISSEMENTS } from "@/lib/organisation";
 import { FormulaireAction } from "@/components/formulaire-action";
 import { ficheEmploiAction } from "../../actions";
 import { AjoutPosition } from "../../ajout-position";
+import { modifierEmploiAction } from "../../actions-lot80";
+import { emplois } from "@/db/schema";
+import { classifications } from "@/lib/entree-db";
+import { GRILLE } from "@/lib/entree";
 
 export const dynamic = "force-dynamic";
 const STATUT: Record<string, string> = { ouvert: "À pourvoir", pourvu: "Pourvue", ferme: "Fermée" };
@@ -23,6 +27,8 @@ export default async function Emploi({ params }: { params: Promise<{ id: string 
   const { e } = d, g = niveauGrille(e.codeGrille);
   const opt = (await db.select({ id: collaborateurs.idCollaborateur, prenom: collaborateurs.prenom, nom: collaborateurs.nom, statut: collaborateurs.statut }).from(collaborateurs))
     .filter((c) => c.statut !== "sorti").sort((x, y) => x.nom.localeCompare(y.nom)).map((m) => ({ valeur: String(m.id), libelle: `${m.nom} ${m.prenom} (${m.id})` }));
+  const tous = await db.select({ id: emplois.id, code: emplois.code, intitule: emplois.intitule, service: emplois.codeService }).from(emplois);
+  const services = [...new Set(tous.map((x) => x.service))].sort(), classes = await classifications(db);
   return (
     <main>
       <p><Link href="/entree">← Codes Emploi</Link></p>
@@ -34,6 +40,20 @@ export default async function Emploi({ params }: { params: Promise<{ id: string 
         <div className="champ"><dt>Emploi du manager</dt><dd>{d.manager ? <Link href={`/entree/emplois/${d.manager.id}`}>{d.manager.code} · {d.manager.intitule}</Link> : "—"}</dd></div>
         <div className="champ"><dt>Emplois encadrés</dt><dd>{d.subordonnes.length ? d.subordonnes.map((x, i) => <span key={x.id}>{i ? ", " : ""}<Link href={`/entree/emplois/${x.id}`}>{x.code}</Link></span>) : "—"}</dd></div>
       </dl>
+      <details className="carte" id="modifier-emploi">
+        <summary><strong>Modifier les éléments clés du code emploi</strong></summary>
+        <p className="sous-titre">Le code {e.code} reste identique (il est repris par les positions) ; les positions existantes gardent leurs propres caractéristiques.</p>
+        <FormulaireAction action={modifierEmploiAction} bouton="Enregistrer les modifications" className="formulaire">
+          <input type="hidden" name="id" value={e.id} />
+          <label>Intitulé<input name="intitule" defaultValue={e.intitule} required maxLength={100} /></label>
+          <label>Service<select name="codeService" defaultValue={e.codeService}>{services.map((x) => <option key={x}>{x}</option>)}</select></label>
+          <label>Classification<select name="niveauClassification" defaultValue={e.niveauClassification}>{[...new Set([e.niveauClassification, ...classes])].map((x) => <option key={x}>{x}</option>)}</select></label>
+          <label>Code grille<select name="codeGrille" defaultValue={String(e.codeGrille)}>{GRILLE.map((x) => <option key={x.code} value={x.code}>{x.code} · {x.libelle} ({fourchette(x)})</option>)}</select></label>
+          <label>Type de contrat<select name="typeContrat" defaultValue={e.typeContrat}>{["CDI", "CDD", "Alternance", "Stage", "Freelance"].map((x) => <option key={x}>{x}</option>)}</select></label>
+          <label>Date de fin prévue (hors CDI)<input type="date" name="dateFinPrevue" defaultValue={e.dateFinPrevue ?? ""} /></label>
+          <label>Emploi du manager<select name="idEmploiManager" defaultValue={e.idEmploiManager ? String(e.idEmploiManager) : ""}><option value="">Aucun</option>{tous.filter((x) => x.id !== e.id).sort((x, y) => x.code.localeCompare(y.code)).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.intitule}</option>)}</select></label>
+        </FormulaireAction>
+      </details>
       <section aria-labelledby="t-pos">
         <h2 id="t-pos">Positions ({d.positions.length})</h2>
         <p className="ajout-position">Ajouter une position <AjoutPosition emploi={{ id: e.id, code: e.code, intitule: e.intitule, service: e.codeService, classification: e.niveauClassification, typeContrat: e.typeContrat, grille: `${g.code} · ${fourchette(g)}`, salaireDefaut: g.min }} etablissements={ETABLISSEMENTS} managers={opt} salaries={opt} /></p>

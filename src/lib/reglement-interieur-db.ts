@@ -51,3 +51,27 @@ export async function signerReglement(db: Db, a: Acteur, image: unknown, lu: boo
   await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "ri_signe", objet: OBJ, detail: { idDocument: doc.id } });
   return { ok: true, idDocument: doc.id };
 }
+
+/**
+ * Lot 80 : régénère les exemplaires signés déjà classés (encarts de signature qui débordaient), avec la signature, la date et
+ * le nom d'origine. Le document du dossier et sa copie dans le coffre-fort sont mis à jour. Une seule fois, tracé au journal.
+ */
+export async function regenererReglementsSignes(db: Db): Promise<number> {
+  const [fait] = await db.select({ id: journalAudit.id }).from(journalAudit).where(eq(journalAudit.action, "ri_signes_regeneres_lot80")).limit(1);
+  if (fait) return 0;
+  const { coffreDocuments } = await import("@/db/schema");
+  const sigs = await db.select().from(signaturesDocuments).where(eq(signaturesDocuments.document, "reglement_interieur"));
+  const e = await getEntreprise(db), pdg = await getPdg(db);
+  let n = 0;
+  for (const s of sigs) {
+    if (!s.idDocument || s.version !== VERSION_RI.numero) continue;
+    const [c] = await db.select().from(collaborateurs).where(eq(collaborateurs.idCollaborateur, s.idCollaborateur));
+    if (!c) continue;
+    const pdf = Buffer.from(await genererReglementPdf(e, pdg, s.nomSaisi, s.signeLe, { nom: s.nomSaisi, fonction: c.intitulePoste, le: s.signeLe, image: s.image ?? undefined }));
+    await db.update(documents).set({ contenu: pdf, tailleOctets: pdf.length }).where(eq(documents.id, s.idDocument));
+    await db.update(coffreDocuments).set({ contenu: pdf }).where(eq(coffreDocuments.source, `document:${s.idDocument}`));
+    n++;
+  }
+  await db.insert(journalAudit).values({ idUtilisateur: null, action: "ri_signes_regeneres_lot80", objet: String(n) });
+  return n;
+}

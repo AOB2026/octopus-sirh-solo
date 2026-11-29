@@ -75,7 +75,7 @@ export default async function Calendrier({ searchParams }: { searchParams: Promi
           <select name="csp" defaultValue={csp} aria-label="Catégorie socioprofessionnelle"><option value="">Toutes les CSP</option>{CSPS.map((x) => <option key={x} value={x}>{x}</option>)}</select>
         </>}
         <fieldset className="cases"><legend>Afficher</legend>
-          {CATEGORIES.map((c) => <label key={c} className="cat-legende" title={DETAIL_CATEGORIE[c]}><input type="checkbox" name="cat" value={c} defaultChecked={categories.includes(c)} /> <span className={`pastille-cat lg-${c}`} aria-hidden="true" /> {LIBELLE_CATEGORIE[c]}</label>)}
+          {CATEGORIES.map((c) => <label key={c} className="cat-legende" title={DETAIL_CATEGORIE[c]}><input type="checkbox" name="cat" value={c} defaultChecked={categories.includes(c)} /> {c !== "absence" && <span className={`pastille-cat lg-${c}`} aria-hidden="true" />} {LIBELLE_CATEGORIE[c]}</label>)}
           {categories.includes("absence") && <p className="legende-absences"><small><span className="pastille-cat lg-cp" aria-hidden="true" /> congés payés · <span className="pastille-cat lg-rtt" aria-hidden="true" /> RTT · {rh && <><span className="pastille-cat lg-maladie" aria-hidden="true" /> maladie · </>}<span className="pastille-cat lg-autre" aria-hidden="true" /> autres absences · pointillés : en attente</small></p>}
         </fieldset>
         {s.role !== "COLLABORATEUR" && <label className="recherche-salarie"><span className="sr-only">Rechercher un salarié</span><input type="search" name="q" defaultValue={q} placeholder="Rechercher un salarié…" /></label>}

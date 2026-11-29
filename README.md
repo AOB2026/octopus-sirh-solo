@@ -925,3 +925,18 @@ Aucun service d'IA externe n'est utilisé et aucune décision n'est automatisée
 - Migration `0039` : tables `recette_campagnes` et `recette_resultats`.
 
 Tests : `tests/recette-lot79.test.ts`, `tests/e2e/lot61.js`.
+
+## Lot 80 — Correctifs de la recette fonctionnelle
+
+- **Navigation** : la barre de gauche se rabat (bouton ☰ de la barre du haut, choix mémorisé dans le navigateur). « Mon dossier » ouvre directement le dossier de la personne connectée, pour tous les profils (salarié, manager, administrateur RH).
+- **Démarches RH** : « Statut de mes demandes » (demandes et déclarations) en haut ; en dessous, deux colonnes : nouvelle demande RH et déclaration de changement de situation.
+- **Calendrier** : plus de couleur sur la catégorie « Absences » (les sous-types gardent la leur).
+- **Alertes** : nouveau type « Début de contrat » (arrivées dans les 60 jours, y compris les contrats en cours de signature).
+- **Coffre-fort** : ouvert dans le même onglet, avec un bouton « ← Retour au SIRH Octopus » ; 3 bulletins de paie de démonstration (nouveau modèle) dans le coffre des comptes de démonstration RH, manager et salariés.
+- **PDF** : encarts de signature du règlement intérieur ajustés (textes longs renvoyés à la ligne, exemplaires signés déjà classés régénérés une fois) ; sur l'application mobile, un PDF s'ouvre dans une visionneuse avec un bouton « Fermer » qui ramène au module d'origine.
+- **Paie** : tout bulletin officiel (paie simplifiée ou complète, déjà clôturé) est servi au nouveau modèle clarifié, montants inchangés ; « Version expliquée » disponible pour tous les bulletins.
+- **Module Entrée** : sur une position vide, « Créer une offre de recrutement » crée une offre brouillon reprenant intitulé, service, manager, localisation, fourchette de salaire et un texte proposé à partir de la fiche de poste (tout reste modifiable) ; rattachement d'un salarié à une position ; éléments clés des codes emploi et positions modifiables ; onglet « Onboarding » (DPAE, mutuelle, prévoyance, poste de travail, communication interne…) une fois le contrat signé.
+- **Collaborateurs** : code poste visible dans la liste et le dossier ; le changer demande un motif (promotion, mobilité interne…), libère l'ancienne position et s'inscrit dans l'historique carrière.
+- **Recrutement** : statistiques retravaillées (filtres période, service, contrat, source, offre ; détail par offre triable par colonne).
+- **Recette** : la base embarquée est préparée pendant la construction (la création initiale dépassait les 512 Mo de l'offre gratuite au démarrage) ; réglages mémoire réduits de PGlite.
+- Migration 0040 (localisation et fourchette de l'offre, onboarding du contrat, historique des affectations) ; tests : `tests/correctifs-lot80.test.ts`, e2e `tests/e2e/lot62.js`.

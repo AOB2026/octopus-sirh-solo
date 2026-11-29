@@ -67,8 +67,9 @@ async function connexion(browser, profil) {
   const c1 = await rh.locator('.pastille-cat.lg-evenement_rh').first().evaluate((e) => getComputedStyle(e).backgroundColor);
   const e1 = await rh.locator('table.calendrier .evt.rh').first().evaluate((e) => getComputedStyle(e).backgroundColor).catch(() => c1);
   check('Même couleur dans la légende et la grille', c1 === e1, `${c1} / ${e1}`);
-  const fonds = await Promise.all(['absence', 'formation', 'entretien', 'recrutement', 'evenement_rh', 'rendezvous'].map((k) => rh.locator(`.pastille-cat.lg-${k}`).first().evaluate((e) => getComputedStyle(e).backgroundColor)));
-  check('Une couleur distincte par catégorie', new Set(fonds).size === 6, fonds.join(' '));
+  // Lot 80 : la catégorie « Absences » n'a plus de couleur propre (ses sous-types congés, RTT… gardent la leur)
+  const fonds = await Promise.all(['formation', 'entretien', 'recrutement', 'evenement_rh', 'rendezvous'].map((k) => rh.locator(`.pastille-cat.lg-${k}`).first().evaluate((e) => getComputedStyle(e).backgroundColor)));
+  check('Une couleur distincte par catégorie (hors Absences)', new Set(fonds).size === 5 && (await rh.locator('.pastille-cat.lg-absence').count()) === 0, fonds.join(' '));
   await browser.close();
   const ok = res.filter(Boolean).length;
   console.log(`${ok}/${res.length} vérifications réussies`);

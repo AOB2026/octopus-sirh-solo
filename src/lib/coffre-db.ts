@@ -142,7 +142,7 @@ export async function synchroniserCoffre(db: Db, idCollaborateur: number): Promi
   // Bulletins expliqués (lot 74) : bulletin au format clarifié + page « Comprendre mon bulletin », pour chaque bulletin du moteur complet
   const bs = await db.select({ id: paieBulletins.id, idDocument: paieBulletins.idDocument, moteur: paieBulletins.moteur }).from(paieBulletins).where(eq(paieBulletins.idCollaborateur, idCollaborateur));
   for (const b of bs) {
-    if (b.moteur !== "complet" || deja.has(`bulletin-explique:${b.id}`)) continue;
+    if (deja.has(`bulletin-explique:${b.id}`)) continue;
     try {
       const { bulletinExplique } = await import("./bulletin-explique-db");
       const x = await bulletinExplique(db, b.id);

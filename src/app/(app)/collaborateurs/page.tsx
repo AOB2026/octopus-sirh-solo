@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { and, asc, count, ilike, or, eq } from "drizzle-orm";
+import { and, asc, count, ilike, inArray, or, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { collaborateurs } from "@/db/schema";
+import { collaborateurs, postes } from "@/db/schema";
 import { exigerSession } from "@/lib/session";
 import { porteeCollaborateurs } from "@/lib/droits";
 
@@ -28,6 +28,7 @@ export default async function Liste({ searchParams }: { searchParams: Promise<{ 
   }).from(collaborateurs).where(filtre).orderBy(asc(collaborateurs.nom), asc(collaborateurs.prenom)).limit(PAR_PAGE).offset((p - 1) * PAR_PAGE);
   const services = (await db.selectDistinct({ c: collaborateurs.codeService }).from(collaborateurs).where(porteeCollaborateurs(s)).orderBy(asc(collaborateurs.codeService))).map((x) => x.c);
   const pages = Math.max(1, Math.ceil(total / PAR_PAGE));
+  const codes = new Map(lignes.length ? (await db.select({ t: postes.idTitulaire, code: postes.code }).from(postes).where(and(eq(postes.statut, "pourvu"), inArray(postes.idTitulaire, lignes.map((l) => l.id))))).map((x) => [x.t, x.code]) : []);
   const lien = (n: number) => `/collaborateurs?${new URLSearchParams({ ...(q && { q }), ...(service && { service }), ...(contrat && { contrat }), ...(role && { role }), page: String(n) })}`;
 
   return (
@@ -55,13 +56,13 @@ export default async function Liste({ searchParams }: { searchParams: Promise<{ 
       <p className="sous-titre">{total} résultat{total > 1 ? "s" : ""}</p>
       <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Tableau (défilement horizontal possible)">
         <table>
-          <thead><tr><th>N°</th><th>Nom</th><th>Service</th><th>Poste</th><th>Contrat</th></tr></thead>
+          <thead><tr><th>N°</th><th>Nom</th><th>Service</th><th>Code poste</th><th>Poste</th><th>Contrat</th></tr></thead>
           <tbody>
             {lignes.map((l) => (
               <tr key={l.id}>
                 <td>{l.id}</td>
                 <td><Link href={`/collaborateurs/${l.id}`}>{l.nom} {l.prenom}</Link></td>
-                <td>{l.service}</td><td>{l.poste}</td><td>{l.contrat}</td>
+                <td>{l.service}</td><td>{codes.get(l.id) ?? "—"}</td><td>{l.poste}</td><td>{l.contrat}</td>
               </tr>
             ))}
           </tbody>

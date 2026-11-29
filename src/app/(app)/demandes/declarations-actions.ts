@@ -20,7 +20,7 @@ export async function declarerAction(_: Etat, f: FormData): Promise<Etat> {
   const j = fichier instanceof File && fichier.size > 0 ? { nom: fichier.name, contenu: Buffer.from(await fichier.arrayBuffer()) } : null;
   const r = await declarer(db, acteur(s), type, d, j, (await getDateReference(db)).date);
   if (!r.ok) return { erreur: r.erreur };
-  revalidatePath("/demandes/declarations");
+  revalidatePath("/demandes/declarations"); revalidatePath("/demandes");
   return { ok: "Déclaration envoyée. Votre dossier sera mis à jour après validation par la RH." };
 }
 export async function traiterDeclarationAction(_: Etat, f: FormData): Promise<Etat> {
@@ -28,11 +28,11 @@ export async function traiterDeclarationAction(_: Etat, f: FormData): Promise<Et
   const decision = f.get("decision") === "refusee" ? "refusee" : "appliquee";
   const r = await traiterDeclaration(db, acteur(s), Number(f.get("id")), decision, String(f.get("motif") ?? ""));
   if (!r.ok) return { erreur: r.erreur };
-  revalidatePath("/demandes/declarations"); revalidatePath("/", "layout");
+  revalidatePath("/demandes/declarations"); revalidatePath("/demandes"); revalidatePath("/", "layout");
   await solderNotifications(await getDb(), s.idUtilisateur); return { ok: decision === "appliquee" ? "Déclaration validée : dossier mis à jour." : "Déclaration refusée." };
 }
 export async function annulerDeclarationAction(id: number) {
   const s = await exigerSession();
   await annulerDeclaration(await getDb(), acteur(s), id);
-  revalidatePath("/demandes/declarations");
+  revalidatePath("/demandes/declarations"); revalidatePath("/demandes");
 }

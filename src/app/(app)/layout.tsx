@@ -22,6 +22,7 @@ import { compterDemandesATraiter } from "@/lib/demandes-admin-db";
 import { compterDeclarations } from "@/lib/declarations-db";
 import { Icone } from "@/components/icones";
 import { BasculeTheme } from "@/components/bascule-theme";
+import { BasculeLateral } from "@/components/bascule-lateral";
 import { deconnexion } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -40,8 +41,8 @@ function menu(role: Role): Groupe[] {
     { id: "espace", titre: "Portail RH", icone: "accueil", entrees: [
       { href: "/accueil", libelle: "Accueil", icone: "accueil" },
       { href: "/assistant", libelle: "Octo (assistant RH)", icone: "bulle" },
-      ...(collab ? [{ href: "/collaborateurs", libelle: "Mon dossier", icone: "personnes" }] : []),
-      { href: "/demandes", libelle: "Démarches RH", icone: "dossier", compteur: "demandes", sous: [{ href: "/demandes", libelle: "Mes démarches" }, { href: "/demandes/declarations", libelle: "Déclarations" }] },
+      { href: "/mon-dossier", libelle: "Mon dossier", icone: "personnes" },
+      { href: "/demandes", libelle: "Démarches RH", icone: "dossier", compteur: "demandes", sous: [{ href: "/demandes", libelle: "Mes démarches" }, { href: "/demandes/declarations", libelle: "Valider les déclarations", roles: R }] },
       { href: "/rendez-vous", libelle: "Rendez-vous", icone: "calendrier" },
       { href: "/calendrier", libelle: "Calendrier", icone: "calendrier" },
       { href: "/organigramme", libelle: "Organigramme", icone: "organigramme" },
@@ -141,6 +142,7 @@ export default async function MiseEnPageApp({ children }: { children: React.Reac
         {ref.simulee && <div className="bandeau-simulation" role="status">Date de référence simulée : {frDate(ref.date)}</div>}
         <header className="barre-haut">
           <label htmlFor="bascule-menu" className="icone-bouton menu-burger"><Icone nom="menu" taille={22} /><span className="sr-only">Ouvrir le menu</span></label>
+          <BasculeLateral />
           <form className="recherche-globale" action="/recherche" method="get" role="search">
             <Icone nom="recherche" />
             <input type="search" name="q" placeholder={t(L, "Rechercher une personne, un poste, un service…")} aria-label="Recherche globale" />

@@ -12,7 +12,7 @@ import { FormulaireOffre, FormulaireCandidat, StatutOffre } from "../../formulai
 export const dynamic = "force-dynamic";
 const COULEUR: Record<string, string> = { Brouillon: "gris", Publiée: "vert", Pourvue: "bleu", Annulée: "rouge" };
 
-export default async function Fiche({ params }: { params: Promise<{ id: string }> }) {
+export default async function Fiche({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ creee?: string; existante?: string }> }) {
   const s = await exigerSession();
   const { id } = await params;
   const db = await getDb();
@@ -20,6 +20,9 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
   const x = Number(id) ? await getOffre(db, a, Number(id)) : null;
   if (!x) notFound();
   const { o, manager } = x;
+  const sp = await searchParams;
+  const eur = (n: string | null) => (n ? `${Math.round(Number(n)).toLocaleString("fr-FR")} €` : null);
+  const fourchetteOffre = o.salaireMin && o.salaireMax ? `${eur(o.salaireMin)} – ${eur(o.salaireMax)} brut annuel` : o.salaireMin ? `à partir de ${eur(o.salaireMin)} brut annuel` : null;
   const rh = s.role === "RH_ADMIN";
   const cands = await candidatsPipeline(db, a, { idOffre: o.id });
   let services: { valeur: string; libelle: string }[] = [], managers: { valeur: string; libelle: string }[] = [];
@@ -37,7 +40,9 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
       <div className="page-entete"><h1>{o.intitule}</h1><span className={`badge ${COULEUR[o.statut]}`}>{o.statut}</span></div>
       {rh && <p className="boutons"><Link className="bouton" href={`/recrutement/offres/${o.id}/talents`}>IA Talents : profils internes, formations, diffusion</Link></p>}
       {position && <p className="boutons"><Link href={`/entree/postes/${position.id}`} className="badge bleu">{`Position ${position.code} · ${position.intitule} · ${position.statut === "ouvert" ? "à pourvoir" : position.statut === "pourvu" ? "pourvue" : "fermée"}`}</Link></p>}
-      <p className="sous-titre">{o.codeService} · {o.typeContrat} · {o.nbPostes} poste{o.nbPostes > 1 ? "s" : ""} · Manager : {manager ? `${manager.prenom} ${manager.nom}` : "à définir"}{o.publieeLe ? ` · publiée le ${frDate(o.publieeLe)}` : ""}</p>
+      <p className="sous-titre">{o.codeService} · {o.typeContrat} · {o.nbPostes} poste{o.nbPostes > 1 ? "s" : ""} · Manager : {manager ? `${manager.prenom} ${manager.nom}` : "à définir"}{o.localisation ? ` · ${o.localisation}` : ""}{fourchetteOffre ? ` · ${fourchetteOffre}` : ""}{o.publieeLe ? ` · publiée le ${frDate(o.publieeLe)}` : ""}</p>
+      {sp.creee && <p className="succes" role="status">Offre créée à partir de la position : intitulé, manager, localisation, fourchette de salaire et texte proposé sont repris. Relisez et modifiez librement ci-dessous, puis publiez.</p>}
+      {sp.existante && <p className="info" role="status">Une offre pourvoit déjà cette position : la voici.</p>}
       {rh && !clos && (
         <div className="boutons" style={{ marginBottom: 16 }}>
           {o.statut === "Brouillon" && <StatutOffre id={o.id} vers="Publiée" libelle="Publier l'offre" />}
@@ -66,8 +71,8 @@ export default async function Fiche({ params }: { params: Promise<{ id: string }
 
       {rh && o.statut === "Publiée" && (<><h2>Ajouter un candidat</h2><FormulaireCandidat idOffre={o.id} /></>)}
       {rh && !clos && (<>
-        <h2>Modifier l'offre</h2>
-        <FormulaireOffre services={services} managers={managers} positions={positions} initial={{ idPoste: o.idPoste ? String(o.idPoste) : "", id: o.id, intitule: o.intitule, codeService: o.codeService, idManager: o.idManager ? String(o.idManager) : "", typeContrat: o.typeContrat, nbPostes: String(o.nbPostes), description: o.description ?? "", competences: o.competences ?? "" }} />
+        <h2 id="modifier">Modifier l'offre</h2>
+        <FormulaireOffre services={services} managers={managers} positions={positions} initial={{ idPoste: o.idPoste ? String(o.idPoste) : "", id: o.id, intitule: o.intitule, codeService: o.codeService, idManager: o.idManager ? String(o.idManager) : "", typeContrat: o.typeContrat, nbPostes: String(o.nbPostes), description: o.description ?? "", competences: o.competences ?? "", localisation: o.localisation ?? "", salaireMin: o.salaireMin ? String(Math.round(Number(o.salaireMin))) : "", salaireMax: o.salaireMax ? String(Math.round(Number(o.salaireMax))) : "" }} />
       </>)}
     </main>
   );

@@ -6,6 +6,7 @@ import * as schema from "./schema";
 import { dossierPglite, urlBase } from "../lib/environnement";
 
 export type Db = PgDatabase<any, typeof schema>;
+export const PGLITE_CONF = ["shared_buffers=32MB", "work_mem=4MB", "maintenance_work_mem=16MB", "wal_buffers=1MB", "temp_buffers=4MB"];
 
 /**
  * En production : DATABASE_URL pointe vers PostgreSQL.
@@ -24,5 +25,6 @@ export async function creerConnexion(): Promise<Db> {
   }
   const { PGlite } = await import("@electric-sql/pglite");
   mkdirSync(dossierPglite(), { recursive: true });
-  return drizzlePglite(new PGlite(`${dossierPglite()}/pglite`), { schema }) as unknown as Db;
+  // Lot 80 : réglages mémoire réduits (l'offre gratuite de Render limite le service de recette à 512 Mo ; défaut PostgreSQL ≈ 700 Mo ici)
+  return drizzlePglite(new PGlite(`${dossierPglite()}/pglite`, { postgresqlconf: PGLITE_CONF }), { schema }) as unknown as Db;
 }

@@ -1,5 +1,6 @@
 import { appliquerDonneesLot77 } from "../src/lib/donnees-lot77-db";
 import { preparerCoffresDemo } from "../src/lib/coffre-db";
+import { deposerBulletinsDemo } from "../src/lib/bulletins-demo-db";
 import { mettreAJourDocumentsNereis } from "../src/lib/documents-nereis-db";
 // Démarrage de l'environnement de RECETTE (lot 54) : base séparée de la production, jamais DATABASE_URL.
 // Base = DATABASE_URL_RECETTE si fournie, sinon PGlite locale au service (réinitialisée à chaque déploiement sur l'offre gratuite).
@@ -41,7 +42,7 @@ async function main() {
   await chargerDemoFormation(db, ref); await chargerDemoRecrutement(db, ref); await chargerDemoPerformance(db, ref);
   await assurerModelesDefaut(db); await assurerCyclesDefaut(db); await assurerAffectationsInitiales(db);
   await assurerReglesDefaut(db); await assurerReglesGta(db); await genererBadgeagesDemo(db, ref); await genererBadgeagesAnnee(db, ref);
-  await assurerActualitesDemo(db, ref); await assurerEcheancesDemo(db, ref, true); await assurerPostesDepuisCollaborateurs(db); await renommerEntrepriseNereis(db); await mettreAJourDocumentsNereis(db); await appliquerDonneesLot77(db, ref); await preparerCoffresDemo(db);
+  await assurerActualitesDemo(db, ref); await assurerEcheancesDemo(db, ref, true); await assurerPostesDepuisCollaborateurs(db); await renommerEntrepriseNereis(db); await mettreAJourDocumentsNereis(db); await appliquerDonneesLot77(db, ref); await preparerCoffresDemo(db); await deposerBulletinsDemo(db, ref);
   await appliquerMotsDePasseDemo(db); // mêmes mots de passe de démonstration qu'en production (empreintes uniquement)
   console.log("Recette prête.");
   process.exit(0);

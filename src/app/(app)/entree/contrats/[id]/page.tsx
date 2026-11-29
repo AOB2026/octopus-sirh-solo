@@ -14,6 +14,8 @@ import { FormulaireContrat } from "../../formulaire-contrat";
 import { ApercuContrat } from "../../apercu-contrat";
 import { creerProfilAction, deciderContratAction, envoyerValidationAction, inviterAction, lienInfosAction, redigerAction, resoudreAction, retablirAction, annulerRetablissementAction } from "../../actions";
 import { CopierLien } from "@/components/copier-lien";
+import { checklistOnboarding, contratFinalise } from "@/lib/entree-lot80";
+import { onboardingAction } from "../../actions-lot80";
 
 export const dynamic = "force-dynamic";
 const fr = (d: string | null) => (d ? d.split("-").reverse().join("/") : "—");
@@ -21,7 +23,7 @@ const h = (iso: string) => new Date(iso).toLocaleString("fr-FR", { timeZone: "Eu
 
 const ONGLETS = [["infos", "Compléter les informations"], ["salarie", "Récupérer les informations du salarié"], ["rediger", "Rédiger le contrat"], ["apercu", "Prévisualiser le contrat"]] as const;
 
-export default async function Contrat({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ onglet?: string }> }) {
+export default async function Contrat({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ onglet?: string; vue?: string }> }) {
   const s = await exigerRole("RH_ADMIN", "MANAGER"), db = await getDb();
   const id = Number((await params).id), sp = await searchParams;
   if (!Number.isInteger(id)) notFound();
@@ -45,10 +47,44 @@ export default async function Contrat({ params, searchParams }: { params: Promis
   const onglet = ONGLETS.some(([k]) => k === sp.onglet) ? sp.onglet! : "infos";
   const valeur = (k: string) => k === "nir" ? (i.nir ? `${nirMasque(i.nir)}${i.nirAVerifier === "1" ? " (à vérifier)" : ""}` : "non communiqué") : k === "dateNaissance" ? fr(i[k] ?? null) : (i[k] || (k === "urgenceNom" ? i.contactUrgence : "") || "—");
   const messageDefaut = `Bonjour ${c.prenom},\n\nNous sommes ravis de vous accueillir prochainement au poste de ${p.intitule}. Pour préparer votre contrat de travail et votre dossier, merci de compléter vos informations personnelles et de joindre les pièces demandées via votre lien personnel (valable 30 jours) :\n\n{lien}\n\nÀ très bientôt,\n${noms.get("creation") ?? "Le service RH"}`;
+  // Lot 80 : onglet « Onboarding » une fois le contrat finalisé (signé par le salarié)
+  const finalise = contratFinalise(c.statut);
+  const liste = finalise ? checklistOnboarding(c.onboarding ?? []) : [];
+  const faits = liste.filter((t) => t.fait).length;
+  const ongletsContrat = finalise && (
+    <nav className="onglets" aria-label="Contrat et onboarding">
+      <Link href={`/entree/contrats/${c.id}`} aria-current={sp.vue !== "onboarding" ? "page" : undefined}>Contrat</Link>
+      <Link href={`/entree/contrats/${c.id}?vue=onboarding`} aria-current={sp.vue === "onboarding" ? "page" : undefined}>Onboarding ({faits}/{liste.length})</Link>
+    </nav>
+  );
+  if (finalise && sp.vue === "onboarding") {
+    const cats = [...new Set(liste.map((t) => t.categorie))];
+    return (
+      <main className="page-large">
+        <p><Link href="/entree?vue=contrats">← Contrats</Link></p>
+        <h1>Onboarding de {c.prenom} {c.nom}</h1>
+        <p className="sous-titre">{p.code} · {p.intitule} · {c.typeContrat} · arrivée le {fr(c.dateDebut)}</p>
+        {ongletsContrat}
+        <p className="info">Checklist des éléments à faire et à préparer avant le premier jour du salarié. {faits === liste.length ? "Tout est prêt pour l'arrivée." : `${liste.length - faits} élément(s) restant(s).`}</p>
+        <progress max={liste.length} value={faits} aria-label={`${faits} sur ${liste.length} éléments faits`} style={{ width: "100%" }} />
+        {cats.map((cat) => (
+          <section key={cat} aria-label={cat} className="carte">
+            <h2 style={{ marginTop: 0 }}>{cat}</h2>
+            <ul className="liste-simple">{liste.filter((t) => t.categorie === cat).map((t) => (
+              <li key={t.cle}>
+                <div><strong>{t.fait ? "✅ " : "⬜ "}{t.libelle}</strong><br /><small>{t.aide}{t.fait && t.le ? ` · fait le ${h(t.le)}${t.par ? ` par ${t.par}` : ""}` : ""}</small></div>
+                <form action={onboardingAction.bind(null, c.id, t.cle, !t.fait)}><button type="submit" className={t.fait ? "secondaire petit" : "petit"}>{t.fait ? "Rouvrir" : "Marquer comme fait"}</button></form>
+              </li>))}</ul>
+          </section>
+        ))}
+      </main>
+    );
+  }
   return (
     <main className="page-large">
       <p><Link href="/entree?vue=contrats">← Contrats</Link></p>
       <h1>Contrat de {c.prenom} {c.nom}</h1>
+      {ongletsContrat}
       <p className="sous-titre"><Link href={`/entree/postes/${p.id}`}>{p.code}</Link> · {p.intitule} · {p.etablissement} · <span className="badge">{STATUTS_CONTRAT[c.statut as StatutContrat]}</span></p>
       <ol className="circuit circuit-noms" aria-label="Circuit de validation">
         {CIRCUIT.map((e, k) => { const f = faitPar(e); return (

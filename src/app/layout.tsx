@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { EnregistrerSw } from "@/components/enregistrer-sw";
+import { VisionneusePdf } from "@/components/visionneuse-pdf";
 import { estRecette } from "@/lib/environnement";
 
 export const metadata: Metadata = {
@@ -17,11 +18,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("octopus_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("octopus_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;if(localStorage.getItem("octopus_lateral")==="replie")document.documentElement.dataset.lateral="replie"}catch(e){}` }} />
       </head>
       <body className={estRecette() ? "env-recette" : undefined}>
         {estRecette() && <div className="bandeau-recette" role="note">Environnement de RECETTE : données de test, séparées de la production et réinitialisées à chaque déploiement.</div>}
-        {children}<EnregistrerSw />
+        {children}<EnregistrerSw /><VisionneusePdf />
       </body>
     </html>
   );

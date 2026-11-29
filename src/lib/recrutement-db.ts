@@ -22,7 +22,8 @@ export const peutAccederRecrutement = (a: Acteur) => a.role !== "COLLABORATEUR";
 
 /* ============================== Offres ============================== */
 
-export type SaisieOffre = { intitule: string; codeService: string; idManager: number | null; typeContrat: string; nbPostes: number; description?: string; competences?: string; idPoste?: number | null };
+export type SaisieOffre = { intitule: string; codeService: string; idManager: number | null; typeContrat: string; nbPostes: number; description?: string; competences?: string; idPoste?: number | null; localisation?: string | null; salaireMin?: number | null; salaireMax?: number | null };
+const champsLot80 = (d: SaisieOffre) => ({ ...(d.localisation !== undefined ? { localisation: d.localisation?.trim() || null } : {}), ...(d.salaireMin !== undefined ? { salaireMin: d.salaireMin ? String(d.salaireMin) : null } : {}), ...(d.salaireMax !== undefined ? { salaireMax: d.salaireMax ? String(d.salaireMax) : null } : {}) });
 
 export async function listerOffres(db: Db, a: Acteur, f: { statut?: string } = {}) {
   if (!peutAccederRecrutement(a)) return [];
@@ -47,7 +48,7 @@ export async function getOffre(db: Db, a: Acteur, id: number) {
 export async function creerOffre(db: Db, a: Acteur, d: SaisieOffre): Promise<Res<{ id: number }>> {
   if (!estRH(a)) return echec("Seuls les RH peuvent créer une offre.");
   const e = validerOffre(d); if (e) return echec(e);
-  const [r] = await db.insert(offres).values({ intitule: d.intitule.trim(), codeService: d.codeService.trim(), idManager: d.idManager, typeContrat: d.typeContrat, nbPostes: d.nbPostes, description: d.description?.trim() || null, competences: d.competences?.trim() || null, idCreateur: a.idUtilisateur }).returning({ id: offres.id });
+  const [r] = await db.insert(offres).values({ intitule: d.intitule.trim(), codeService: d.codeService.trim(), idManager: d.idManager, typeContrat: d.typeContrat, nbPostes: d.nbPostes, description: d.description?.trim() || null, competences: d.competences?.trim() || null, idCreateur: a.idUtilisateur, ...champsLot80(d) }).returning({ id: offres.id });
   // Lot 77 : chaque offre pourvoit une position du module Entrée (choisie, ou reliée / créée automatiquement)
   const { lierOffreAPosition, positionLibre } = await import("./donnees-lot77-db");
   if (d.idPoste && (await positionLibre(db, d.idPoste, r.id))) await db.update(offres).set({ idPoste: d.idPoste }).where(eq(offres.id, r.id));
@@ -62,7 +63,7 @@ export async function modifierOffre(db: Db, a: Acteur, id: number, d: SaisieOffr
   const [o] = await db.select().from(offres).where(eq(offres.id, id));
   if (!o) return echec("Offre introuvable.");
   if (o.statut === "Annulée" || o.statut === "Pourvue") return echec("Une offre clôturée ne peut plus être modifiée.");
-  await db.update(offres).set({ intitule: d.intitule.trim(), codeService: d.codeService.trim(), idManager: d.idManager, typeContrat: d.typeContrat, nbPostes: d.nbPostes, description: d.description?.trim() || null, competences: d.competences?.trim() || null }).where(eq(offres.id, id));
+  await db.update(offres).set({ intitule: d.intitule.trim(), codeService: d.codeService.trim(), idManager: d.idManager, typeContrat: d.typeContrat, nbPostes: d.nbPostes, description: d.description?.trim() || null, competences: d.competences?.trim() || null, ...champsLot80(d) }).where(eq(offres.id, id));
   if (d.idPoste && d.idPoste !== o.idPoste) {
     const { positionLibre } = await import("./donnees-lot77-db");
     if (!(await positionLibre(db, d.idPoste, id))) return echec("Cette position n'est pas à pourvoir ou est déjà reliée à une autre offre.");
@@ -270,9 +271,15 @@ export async function basculerTache(db: Db, a: Acteur, idTache: number, fait: bo
 
 /* ============================== Statistiques ============================== */
 
-export async function statistiquesRecrutement(db: Db, a: Acteur, ref: string) {
-  const tous = await candidatsPipeline(db, a);
-  const offs = await listerOffres(db, a);
+/** Lot 80 : filtres des statistiques (période de candidature, service, contrat, source, offre). */
+export type FiltresStats = { du?: string; au?: string; service?: string; contrat?: string; source?: string; offre?: number };
+
+export async function statistiquesRecrutement(db: Db, a: Acteur, ref: string, f: FiltresStats = {}) {
+  const offsTous = await listerOffres(db, a);
+  const offs = offsTous.filter((l) => (!f.service || l.o.codeService === f.service) && (!f.contrat || l.o.typeContrat === f.contrat) && (!f.offre || l.o.id === f.offre));
+  const idsOffres = new Set(offs.map((l) => l.o.id));
+  const jourCand = (c: { creeLe: Date }) => c.creeLe.toISOString().slice(0, 10);
+  const tous = (await candidatsPipeline(db, a)).filter((c) => idsOffres.has(c.o.id) && (!f.source || c.c.source === f.source) && (!f.du || jourCand(c.c) >= f.du) && (!f.au || jourCand(c.c) <= f.au));
   const par = (cle: (c: (typeof tous)[number]) => string) => { const m = new Map<string, { cle: string; n: number; integres: number }>(); for (const c of tous) { const k = cle(c), r = m.get(k) ?? { cle: k, n: 0, integres: 0 }; r.n++; if (c.c.etape === "integre") r.integres++; m.set(k, r); } return [...m.values()].sort((x, y) => y.n - x.n); };
   const integres = tous.filter((c) => c.c.etape === "integre" && c.c.dateIntegration);
   const pub = new Map(offs.map((l) => [l.o.id, l.o.publieeLe]));
@@ -291,6 +298,15 @@ export async function statistiquesRecrutement(db: Db, a: Acteur, ref: string) {
     tauxConversion: tous.length ? Math.round((integres.length / tous.length) * 1000) / 10 : 0,
     sources: par((c) => c.c.source), parOffre: par((c) => c.o.intitule),
     parMois: [...mois.entries()].sort().map(([cle, n]) => ({ cle, n })), entonnoir, ref,
+    // Détail par offre (tableau triable)
+    detailOffres: offs.map((l) => {
+      const mine = tous.filter((c) => c.o.id === l.o.id), integ = mine.filter((c) => c.c.etape === "integre");
+      const d = integ.map((c) => (l.o.publieeLe && c.c.dateIntegration ? Math.max(0, joursEntre(l.o.publieeLe, c.c.dateIntegration)) : null)).filter((x): x is number => x !== null);
+      return { id: l.o.id, intitule: l.o.intitule, service: l.o.codeService, contrat: l.o.typeContrat, statut: l.o.statut, publieeLe: l.o.publieeLe, candidatures: mine.length,
+        enCours: mine.filter((c) => (ACTIVES_ETAPES as string[]).includes(c.c.etape)).length, integres: integ.length, refuses: mine.filter((c) => c.c.etape === "refuse").length,
+        taux: mine.length ? Math.round((integ.length / mine.length) * 1000) / 10 : 0, delai: d.length ? Math.round(d.reduce((x, y) => x + y, 0) / d.length) : null };
+    }),
+    choix: { services: [...new Set(offsTous.map((l) => l.o.codeService))].sort(), contrats: [...new Set(offsTous.map((l) => l.o.typeContrat))].sort(), offres: offsTous.map((l) => ({ id: l.o.id, intitule: l.o.intitule })) },
   };
 }
 

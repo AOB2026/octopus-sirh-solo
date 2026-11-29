@@ -48,7 +48,7 @@ export default async function Alertes({ searchParams }: { searchParams: Promise<
                 <tr key={a.cle}>
                   <td><span className={`badge ${a.urgence}`}>{a.urgence === "rouge" ? "Urgent" : a.urgence === "orange" ? "Bientôt" : "À prévoir"}</span></td>
                   <td>{LIBELLE_TYPE[a.type]}</td>
-                  <td><Link href={`/collaborateurs/${a.idCollaborateur}`}>{a.personne}</Link><br /><span className="sous-titre">{a.service}</span></td>
+                  <td><Link href={a.lien ?? `/collaborateurs/${a.idCollaborateur}`}>{a.personne}</Link><br /><span className="sous-titre">{a.service}</span></td>
                   <td>{frDate(a.echeance)}<br /><span className="sous-titre">{jours(a.joursRestants)}</span></td>
                   <td>{a.detail}</td>
                   <td>

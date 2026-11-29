@@ -1,5 +1,7 @@
 import { appliquerDonneesLot77 } from "../src/lib/donnees-lot77-db";
 import { preparerCoffresDemo } from "../src/lib/coffre-db";
+import { deposerBulletinsDemo } from "../src/lib/bulletins-demo-db";
+import { regenererReglementsSignes } from "../src/lib/reglement-interieur-db";
 import { mettreAJourDocumentsNereis } from "../src/lib/documents-nereis-db";
 // Démarrage en production : applique les migrations, puis charge le CSV UNIQUEMENT si la base est vide.
 // Idempotent : peut être relancé à chaque déploiement sans écraser de données.
@@ -60,7 +62,9 @@ async function main() {
   if (await renommerEntrepriseNereis(db as never)) console.log("Entreprise renommée en Nereis.");
   { const r = await mettreAJourDocumentsNereis(db as never); if (r) console.log(`Documents mis à jour (Nereis) : ${r.documents} + ${r.coffre} dans le coffre.`); }
   if (process.env.DEMO_DATA !== "false") { const n = await preparerCoffresDemo(db as never); if (n) console.log(`Coffres-forts des profils de démonstration ouverts : ${n}.`); }
+  if (process.env.DEMO_DATA !== "false") { const n = await deposerBulletinsDemo(db as never, (await getDateReference(db as never)).date); if (n) console.log(`Coffres-forts de démonstration : ${n} bulletin(s) de paie déposé(s).`); }
   { const r = await appliquerDonneesLot77(db as never, (await getDateReference(db as never)).date); if (r.cdd || r.visites || r.offres.liees) console.log(`Données : ${r.cdd} CDD prolongés au 31/12/2028, ${r.visites} visites médicales, ${r.offres.liees} offres reliées à une position (${r.offres.creees} créées).`); }
+  { const n = await regenererReglementsSignes(db as never); if (n) console.log(`Règlement intérieur : ${n} exemplaire(s) signé(s) régénéré(s) (encarts de signature).`); }
   if (process.env.DEMO_DATA !== "false" && (await appliquerMotsDePasseDemo(db))) console.log("Mots de passe de démonstration réinitialisés par profil.");
   await pool.end();
 }

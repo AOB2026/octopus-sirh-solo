@@ -9,6 +9,10 @@ import { etatMobilite } from "@/lib/mobilite-db";
 import { MODES, type Mode } from "@/lib/mobilite";
 import { SITUATIONS, STATUTS_DECL, TYPES_DECL, estTypeDecl, resumeDeclaration, type StatutDecl } from "@/lib/declarations";
 import { exigerSession } from "@/lib/session";
+import { historiqueAffectations, positionDe, positionsDisponibles } from "@/lib/entree-lot80-db";
+import { MOTIFS_AFFECTATION } from "@/lib/entree-lot80";
+import { affecterPositionAction } from "../../entree/actions-lot80";
+import { FormulaireAction as FormulaireActionLot80 } from "@/components/formulaire-action";
 import { porteeCollaborateurs, peutVoirSalaire } from "@/lib/droits";
 import { getDateReference } from "@/lib/parametres";
 import { historique12Mois } from "@/lib/gta-db";
@@ -83,7 +87,11 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
   const [ip] = voitPerso ? await db.select().from(infosPersonnelles).where(eq(infosPersonnelles.idCollaborateur, c.idCollaborateur)) : [];
   const decls = voitPerso ? await db.select().from(declarations).where(eq(declarations.idCollaborateur, c.idCollaborateur)).orderBy(desc(declarations.creeLe)) : [];
   const contrats = docs.filter((d) => d.categorie === "Contrat" || d.categorie === "Avenant");
+  const posActuelle = await positionDe(db, c.idCollaborateur);
+  const affectations = await historiqueAffectations(db, c.idCollaborateur);
+  const dispo = s.role === "RH_ADMIN" && c.statut !== "sorti" ? await positionsDisponibles(db) : [];
   const carriere = [
+    ...affectations.map((x) => ({ date: x.dateEffet, titre: x.codeAncien ? `Changement de position : ${x.motif}` : "Affectation à une position", detail: `${x.codeAncien ? `${x.codeAncien} → ` : ""}${x.codePoste}${x.commentaire ? ` · ${x.commentaire}` : ""}` })),
     { date: c.dateEmbauche, titre: "Embauche", detail: `${c.typeContrat} · ${c.intitulePoste} · ${c.niveauClassification} · service ${c.codeService}` },
     ...contrats.map((d) => ({ date: d.dateDocument ?? d.creeLe.toISOString().slice(0, 10), titre: d.categorie, detail: d.nomFichier })),
     ...cyclesH.map((x) => ({ date: x.dateDebut, titre: "Cycle horaire", detail: `${x.libelle} (${x.code})${x.motif ? ` · ${x.motif}` : ""}` })),
@@ -95,10 +103,10 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
 
   return (
     <main>
-      <p><Link href="/collaborateurs">← Retour à la liste</Link></p>
+      {s.role !== "COLLABORATEUR" && <p><Link href="/collaborateurs">← Retour à la liste</Link></p>}
       <h1>{c.prenom} {ip?.nomUsage ? `${ip.nomUsage} (${c.nom})` : c.nom}</h1>
       <p className="sous-titre">{c.intitulePoste} · {c.codeService} · {org.etablissement} · {org.societe}</p>
-      {s.idCollaborateur === c.idCollaborateur && <p className="boutons"><a className="bouton secondaire" href="/coffre/acces-direct" target="_blank" rel="noopener">🔒 Mon coffre-fort ↗</a></p>}
+      {s.idCollaborateur === c.idCollaborateur && <p className="boutons"><a className="bouton secondaire" href="/coffre/acces-direct">🔒 Mon coffre-fort</a></p>}
       <nav className="onglets" aria-label="Rubriques du dossier">
         {visibles.map((o) => <Link key={o} href={`/collaborateurs/${c.idCollaborateur}?onglet=${o}`} aria-current={o === onglet ? "page" : undefined}>{ONGLETS[o]}</Link>)}
       </nav>
@@ -109,6 +117,7 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
         {ligne("E-mail", c.email)}
         {ligne("Âge", `${ageEnAnnees(c.dateNaissance, ref.date)} ans`)}
         {ligne("Date d'embauche", `${fr(c.dateEmbauche)} (ancienneté : ${libelleAnciennete(ancienneteEnMois(c.dateEmbauche, ref.date))})`)}
+        {ligne("Code poste (position)", posActuelle ? (s.role === "RH_ADMIN" ? <Link href={`/entree/postes/${posActuelle.id}`}>{posActuelle.code} · {posActuelle.intitule}</Link> : `${posActuelle.code} · ${posActuelle.intitule}`) : "Aucune position rattachée")}
         {ligne("Contrat", c.typeContrat)}
         {ligne("Fin de contrat", fr(c.dateFinContrat))}
         {ligne("Classification", `${c.niveauClassification} (${org.csp})`)}
@@ -121,6 +130,22 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
         {voitSalaire && ligne("Solde de RTT", `${c.soldeRtt} j`)}
         {ligne("Mode de déplacement", <>{mob.valide ? `${MODES[mob.valide.mode as Mode]?.libelle ?? mob.valide.mode}${MODES[mob.valide.mode as Mode]?.douce ? " (mobilité douce)" : ""}` : "Non déclaré"}{voitSalaire && mob.valide ? ` · prime ${Number(mob.valide.montantMensuel).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} € par mois depuis le ${fr(mob.valide.dateEffet)}` : ""}{mob.enAttente ? ` · nouveau choix en attente : ${MODES[mob.enAttente.mode as Mode]?.libelle}` : ""}{soi && <> · <Link href="/mobilite">modifier</Link></>}</>)}
       </dl>
+      {s.role === "RH_ADMIN" && c.statut !== "sorti" && (
+        <details className="carte" id="changer-position">
+          <summary><strong>{posActuelle ? "Modifier le code poste" : "Rattacher à une position"}</strong></summary>
+          <p className="sous-titre">{posActuelle ? `Position actuelle : ${posActuelle.code}. Le motif du changement est obligatoire ; l'ancienne position redevient à pourvoir et le changement apparaît dans l'historique carrière.` : "Choisissez une position à pourvoir."}</p>
+          {dispo.length === 0 ? <p className="vide">Aucune position à pourvoir : créez une position dans le module Entrées.</p> : (
+            <FormulaireActionLot80 action={affecterPositionAction} bouton={posActuelle ? "Enregistrer le changement" : "Rattacher"} className="formulaire">
+              <input type="hidden" name="idCollaborateur" value={c.idCollaborateur} />
+              <label>Nouvelle position<select name="idPoste" required defaultValue=""><option value="" disabled>Choisir…</option>{dispo.map((x) => <option key={x.id} value={x.id}>{x.code} · {x.intitule} · {x.codeService} · {x.etablissement}</option>)}</select></label>
+              <label>Motif{posActuelle ? " (obligatoire)" : ""}<select name="motif" required={!!posActuelle} defaultValue="">{posActuelle ? <option value="" disabled>Choisir…</option> : <option value="">Affectation initiale</option>}{MOTIFS_AFFECTATION.map((m) => <option key={m}>{m}</option>)}</select></label>
+              <label>Précision (obligatoire si « Autre »)<input name="motifAutre" maxLength={80} /></label>
+              <label>Commentaire (facultatif)<input name="commentaire" maxLength={300} /></label>
+              <label>Date d&apos;effet<input type="date" name="dateEffet" defaultValue={ref.date} required /></label>
+            </FormulaireActionLot80>
+          )}
+        </details>
+      )}
       <p className="boutons">{visibles.filter((o) => o !== "synthese").map((o) => <Link key={o} className="btn secondaire petit" href={`/collaborateurs/${c.idCollaborateur}?onglet=${o}`}>{ONGLETS[o]} →</Link>)}</p>
       {etatV && (
         <>
@@ -227,7 +252,7 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
               <tbody>
                 {bulletins.map((b) => (
                   <tr key={b.id}><td>{libelleMois(b.annee, b.mois)}</td><td>{eur(b.brut)} €</td><td><strong>{eur(b.net)} €</strong></td>
-                    <td>{b.idDocument && <a href={`/api/documents/${b.idDocument}`}>Télécharger le PDF</a>}{b.moteur === "complet" && <> · <a href={`/api/paie/bulletins/${b.id}/explique`} target="_blank" rel="noopener">Version expliquée</a></>}</td></tr>
+                    <td>{b.idDocument && <a href={`/api/documents/${b.idDocument}`}>Télécharger le PDF</a>}<> · <a href={`/api/paie/bulletins/${b.id}/explique`}>Version expliquée</a></></td></tr>
                 ))}
               </tbody>
             </table>

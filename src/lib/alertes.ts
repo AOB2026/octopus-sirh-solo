@@ -2,11 +2,11 @@ import { ajouterJours } from "./gta";
 
 /** Moteur d'alertes ADP : calcul pur à partir des données collaborateur et d'une date de référence. */
 
-export type TypeAlerte = "fin_contrat" | "contrat_echu" | "fin_essai" | "anciennete" | "visite_medicale" | "habilitation" | "solde_cp" | "entretien_pro";
+export type TypeAlerte = "debut_contrat" | "fin_contrat" | "contrat_echu" | "fin_essai" | "anciennete" | "visite_medicale" | "habilitation" | "solde_cp" | "entretien_pro";
 export type Urgence = "rouge" | "orange" | "vert";
 
 export const LIBELLE_TYPE: Record<TypeAlerte, string> = {
-  fin_contrat: "Fin de contrat", contrat_echu: "Contrat échu", fin_essai: "Fin de période d'essai", anciennete: "Anniversaire d'ancienneté",
+  debut_contrat: "Début de contrat", fin_contrat: "Fin de contrat", contrat_echu: "Contrat échu", fin_essai: "Fin de période d'essai", anciennete: "Anniversaire d'ancienneté",
   visite_medicale: "Visite médicale", habilitation: "Habilitation", solde_cp: "Congés à planifier", entretien_pro: "Entretien professionnel",
 };
 
@@ -16,6 +16,7 @@ const CONTRATS_A_TERME = ["CDD", "Stage", "Alternance", "Freelance"];
 const CONTRATS_ANCIENNETE = ["CDI", "CDD", "Alternance"];
 
 export const PARAMETRES_ALERTES = {
+  debutContratFenetreJours: 60, // arrivées : l'alerte apparaît dans les 60 jours qui précèdent la prise de poste
   paliersFinContrat: 60,       // jours : l'alerte apparaît dans les 60 jours (puis 30, 15 via la couleur)
   echuMaxJours: 90,            // un contrat échu depuis plus de 90 jours n'est plus signalé
   essaiFenetreJours: 30,       // alerte dans les 30 jours avant la fin de période d'essai
@@ -40,6 +41,7 @@ export type Alerte = {
   joursRestants: number;     // négatif si dépassé
   urgence: Urgence;
   detail: string;
+  lien?: string;             // page à ouvrir (par défaut : la fiche du collaborateur)
 };
 
 const diffJours = (a: string, b: string) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86400000);
@@ -82,6 +84,9 @@ export function genererAlertes(personnes: PersonneAlerte[], ref: string): Alerte
     const ajouter = (type: TypeAlerte, echeance: string, urgence: Urgence, detail: string) =>
       out.push({ ...base, cle: `${type}:${p.idCollaborateur}:${echeance}`, type, echeance, joursRestants: diffJours(ref, echeance), urgence, detail });
 
+    // 0. Début de contrat (arrivée à préparer)
+    const jd = diffJours(ref, p.dateEmbauche);
+    if (jd >= 0 && jd <= P.debutContratFenetreJours) ajouter("debut_contrat", p.dateEmbauche, urgenceDe(jd), `Arrivée en ${p.typeContrat} : préparer l'intégration`);
     // 1. Fin de contrat à terme
     if (CONTRATS_A_TERME.includes(p.typeContrat) && p.dateFinContrat) {
       const j = diffJours(ref, p.dateFinContrat);
@@ -106,7 +111,7 @@ export function genererAlertes(personnes: PersonneAlerte[], ref: string): Alerte
   return out.sort((a, b) => ORDRE[a.urgence] - ORDRE[b.urgence] || a.joursRestants - b.joursRestants || a.personne.localeCompare(b.personne));
 }
 
-export { ajouterJours };
+export { ajouterJours, diffJours };
 
 /**
  * Lot 61 : alertes complémentaires (exemples concrets pour la démonstration) :

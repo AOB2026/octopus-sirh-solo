@@ -24,7 +24,7 @@ export default async function CoffreFort() {
         <section className="carte" aria-labelledby="t-direct">
           <h2 id="t-direct">Accès direct</h2>
           <p>Vous êtes connecté(e) au portail : ouvrez votre coffre sans ressaisir d&apos;identifiant. Vous y trouvez vos bulletins de paie, leur <strong>version expliquée</strong> (une page « Comprendre mon bulletin » en langage simple), vos contrats et attestations.</p>
-          <p className="boutons"><a className="bouton" href="/coffre/acces-direct" target="_blank" rel="noopener">Ouvrir mon coffre-fort ↗</a></p>
+          <p className="boutons"><a className="bouton" href="/coffre/acces-direct">Ouvrir mon coffre-fort</a></p>
           {compte && <p className="discret">{`${nb} document(s) · dernier accès : ${compte.dernierAcces ? compte.dernierAcces.toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) : "jamais"}`}</p>}
         </section>
       )}

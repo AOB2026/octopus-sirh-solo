@@ -1,7 +1,7 @@
 import { ajouterLogo } from "./logo-pdf";
 import { encartsSignature } from "./signature-image";
 import { createHash } from "node:crypto";
-import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont } from "pdf-lib";
 import type { Entreprise } from "./parametres";
 import { frDate } from "./gta";
 
@@ -74,28 +74,44 @@ export async function genererReglementPdf(e: Entreprise, pdg: { nom: string; fon
     for (const p of a.texte) { for (const l of coupe(p)) { place(15); page.drawText(l, { x: M, y, size: 10.5, font: N }); y -= 14.5; } y -= 6; }
     y -= 6;
   }
-  // Bloc de signature électronique simulée
-  place(150); y -= 10;
-  const enc = encartsSignature(M, L), bw = enc.droite.w, bx = enc.droite.x, bh = 120, by = y - bh; // deux encarts de même largeur, séparés
+  // Bloc de signature électronique simulée : deux encarts de même largeur ; chaque texte est ajusté à la largeur de son
+  // encart (retour à la ligne, puis points de suspension) pour ne jamais déborder sur l'encart voisin (lot 80).
+  const enc = encartsSignature(M, L), bw = enc.droite.w, bx = enc.droite.x, bh = 136;
+  place(bh + 30); y -= 10;
+  const by = y - bh;
+  const lignesAjustees = (t: string, f: PDFFont, s: number, max: number, n: number) => {
+    const out: string[] = []; let c = "";
+    for (const m of sûr(t).split(/\s+/).filter(Boolean)) { const e2 = c ? `${c} ${m}` : m; if (f.widthOfTextAtSize(e2, s) > max && c) { out.push(c); c = m; } else c = e2; }
+    if (c) out.push(c);
+    const r = out.slice(0, n);
+    if (out.length > n || (r.length && f.widthOfTextAtSize(r[r.length - 1], s) > max)) { let d = r[r.length - 1]; while (d.length > 3 && f.widthOfTextAtSize(`${d}...`, s) > max) d = d.slice(0, -1); r[r.length - 1] = `${d.trimEnd()}...`; }
+    return r;
+  };
+  /** Écrit un texte dans l'encart (x, largeur) à partir de yh ; renvoie la position sous le texte. */
+  const ecrire = (t: string, x: number, w: number, yh: number, f: PDFFont, s: number, color = rgb(0, 0, 0), n = 1) => {
+    for (const l of lignesAjustees(t, f, s, w - 20, n)) { page.drawText(l, { x: x + 10, y: yh, size: s, font: f, color }); yh -= s + 2.5; }
+    return yh;
+  };
   page.drawRectangle({ x: bx, y: by, width: bw, height: bh, borderColor: bleu, borderWidth: 0.8, color: rgb(0.96, 0.97, 1) });
-  page.drawText(sûr(`Fait à Paris, le ${frDate(VERSION_RI.entreeEnVigueur)}`), { x: bx + 10, y: by + bh - 16, size: 9, font: N, color: gris });
-  page.drawText(sûr(pdg.nom), { x: bx + 10, y: by + bh - 30, size: 10.5, font: G });
-  page.drawText(sûr(pdg.fonction), { x: bx + 10, y: by + bh - 42, size: 9, font: N, color: gris });
-  // paraphe tracé (visuel de signature)
-  page.drawSvgPath("M0 0 C 12 -22, 22 18, 34 -4 S 54 -20, 62 2 C 70 18, 80 -16, 96 -2 S 120 10, 140 -8", { x: bx + 70, y: by + 58, borderColor: rgb(0.08, 0.15, 0.5), borderWidth: 1.4 });
+  let yd = ecrire(`Fait à Paris, le ${frDate(VERSION_RI.entreeEnVigueur)}`, bx, bw, by + bh - 16, N, 9, gris);
+  yd = ecrire(pdg.nom, bx, bw, yd - 2, G, 10.5, rgb(0, 0, 0), 2);
+  ecrire(pdg.fonction, bx, bw, yd, N, 9, gris, 2);
+  // paraphe tracé (visuel de signature), mis à l'échelle de l'encart
+  const k = Math.min(1, (bw - 90) / 140);
+  page.drawSvgPath("M0 0 C 12 -22, 22 18, 34 -4 S 54 -20, 62 2 C 70 18, 80 -16, 96 -2 S 120 10, 140 -8", { x: bx + 70, y: by + 56, scale: k, borderColor: rgb(0.08, 0.15, 0.5), borderWidth: 1.4 });
   const emp = empreinteRi(e);
-  page.drawText(sûr("Signé électroniquement (simulation)"), { x: bx + 10, y: by + 26, size: 8.5, font: G, color: bleu });
-  page.drawText(sûr(`Empreinte SHA-256 : ${emp.slice(0, 16)}...${emp.slice(-8)}`), { x: bx + 10, y: by + 15, size: 7.5, font: N, color: gris });
-  page.drawText(sûr("Sans valeur juridique - projet pédagogique"), { x: bx + 10, y: by + 5, size: 7.5, font: I, color: gris });
+  ecrire("Signé électroniquement (simulation)", bx, bw, by + 26, G, 8.5, bleu);
+  ecrire(`Empreinte SHA-256 : ${emp.slice(0, 16)}...${emp.slice(-8)}`, bx, bw, by + 15, N, 7.5, gris);
+  page.drawText(lignesAjustees("Sans valeur juridique - projet pédagogique", I, 7.5, bw - 20, 1)[0], { x: bx + 10, y: by + 5, size: 7.5, font: I, color: gris });
   if (salarie) {
     const sx = enc.gauche.x, sw = enc.gauche.w;
     page.drawRectangle({ x: sx, y: by, width: sw, height: bh, borderColor: bleu, borderWidth: 0.8, color: rgb(0.96, 0.97, 1) });
-    page.drawText(sûr("Le salarié, « lu et pris connaissance »"), { x: sx + 10, y: by + bh - 16, size: 9, font: G, color: bleu });
-    page.drawText(sûr(salarie.nom), { x: sx + 10, y: by + bh - 30, size: 10.5, font: G });
-    page.drawText(sûr(salarie.fonction), { x: sx + 10, y: by + bh - 42, size: 9, font: N, color: gris });
+    let ys = ecrire("Le salarié, « lu et pris connaissance »", sx, sw, by + bh - 16, G, 9, bleu);
+    ys = ecrire(salarie.nom, sx, sw, ys - 2, G, 10.5, rgb(0, 0, 0), 2);
+    ys = ecrire(salarie.fonction, sx, sw, ys, N, 9, gris, 2);
     const img = salarie.image ? await pdf.embedPng(Buffer.from(salarie.image.split(",")[1], "base64")).catch(() => null) : null;
-    if (img) { const k = Math.min(150 / img.width, 36 / img.height); page.drawImage(img, { x: sx + 10, y: by + 32, width: img.width * k, height: img.height * k }); }
-    page.drawText(sûr(`Signé le ${salarie.le.toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`), { x: sx + 10, y: by + 15, size: 7.5, font: N, color: gris });
+    if (img) { const h = Math.max(18, Math.min(36, ys - (by + 26))), kk = Math.min((sw - 20) / img.width, h / img.height); page.drawImage(img, { x: sx + 10, y: by + 26, width: img.width * kk, height: img.height * kk }); }
+    ecrire(`Signé le ${salarie.le.toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`, sx, sw, by + 15, N, 7.5, gris);
   }
   y = by - 20;
   const pied = `Exemplaire téléchargé par ${telechargePar} le ${le.toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`;

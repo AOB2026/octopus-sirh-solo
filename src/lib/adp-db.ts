@@ -1,7 +1,7 @@
-import { and, eq, inArray, or, desc, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray, or, desc, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/connect";
-import { collaborateurs, documents, alertesSuivi, journalAudit, visitesMedicales, habilitationObtentions, habilitations } from "@/db/schema";
-import { alertesComplementaires, genererAlertes, type Alerte } from "./alertes";
+import { collaborateurs, documents, alertesSuivi, journalAudit, visitesMedicales, habilitationObtentions, habilitations, contratsEmbauche, postes } from "@/db/schema";
+import { PARAMETRES_ALERTES, alertesComplementaires, diffJours, genererAlertes, urgenceDe, type Alerte } from "./alertes";
 import { lireDate } from "./import-csv";
 import { ajouterJours, aujourdhuiParis } from "./gta";
 import type { Acteur, Resultat } from "./gta-db";
@@ -37,12 +37,27 @@ export async function alertesPour(db: Db, a: Acteur, ref: string, opts: { avecTr
     personne: { idCollaborateur: c.idCollaborateur, prenom: c.prenom, nom: c.nom, codeService: c.codeService, dateEmbauche: c.dateEmbauche, soldeCp: Number(c.soldeCp), typeContrat: c.typeContrat },
     derniereVisite: visites.filter((v) => v.id === c.idCollaborateur && v.d <= ref).map((v) => v.d).sort().at(-1) ?? null,
     habilitations: [...derniereHab.entries()].filter(([k]) => k.startsWith(`${c.idCollaborateur}:`)).map(([, v]) => v),
-  })), ref)].sort((x, y) => ({ rouge: 0, orange: 1, vert: 2 })[x.urgence] - ({ rouge: 0, orange: 1, vert: 2 })[y.urgence] || x.joursRestants - y.joursRestants);
+  })), ref), ...await alertesDebutContrat(db, a, ref)].sort((x, y) => ({ rouge: 0, orange: 1, vert: 2 })[x.urgence] - ({ rouge: 0, orange: 1, vert: 2 })[y.urgence] || x.joursRestants - y.joursRestants);
   if (!alertes.length) return [];
   const suivis = await db.select().from(alertesSuivi).where(inArray(alertesSuivi.cle, alertes.map((x) => x.cle)));
   const parCle = new Map(suivis.map((s) => [s.cle, s.statut as "traitee" | "ignoree"]));
   const toutes = alertes.map((x) => ({ ...x, suivi: parCle.get(x.cle) ?? null }));
   return opts.avecTraitees ? toutes : toutes.filter((x) => x.suivi === null);
+}
+
+/** Contrats en cours de circuit (profil pas encore créé) dont la date de début approche : alerte « Début de contrat ». */
+async function alertesDebutContrat(db: Db, a: Acteur, ref: string): Promise<Alerte[]> {
+  const lignes = await db.select({ c: contratsEmbauche, p: postes }).from(contratsEmbauche).innerJoin(postes, eq(postes.id, contratsEmbauche.idPoste))
+    .where(and(isNull(contratsEmbauche.idCollaborateurCree), notInArray(contratsEmbauche.statut, ["refuse", "annule", "profil_cree"]),
+      a.role === "MANAGER" ? eq(postes.idManagerPoste, a.idCollaborateur ?? -1) : undefined));
+  const out: Alerte[] = [];
+  for (const { c, p } of lignes) {
+    const j = diffJours(ref, c.dateDebut);
+    if (j < 0 || j > PARAMETRES_ALERTES.debutContratFenetreJours) continue;
+    out.push({ cle: `debut_contrat:contrat${c.id}:${c.dateDebut}`, type: "debut_contrat", idCollaborateur: 0, personne: `${c.prenom} ${c.nom}`, service: p.codeService,
+      echeance: c.dateDebut, joursRestants: j, urgence: urgenceDe(j), detail: `Arrivée en ${c.typeContrat} (contrat en cours de signature)`, lien: `/entree/contrats/${c.id}` });
+  }
+  return out;
 }
 
 /** Marque une alerte comme traitée ou ignorée (réservé à celui qui peut la voir). */
@@ -135,6 +150,12 @@ export async function lireDocument(db: Db, a: Acteur, id: number) {
   const [d] = await db.select().from(documents).where(eq(documents.id, id));
   if (!d || !(await peutLire(db, a, d))) return null; // même réponse : inexistant ou interdit
   await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "document_telecharge", objet: String(id) });
+  if (d.categorie === "Bulletin de paie" && d.typeMime === "application/pdf") {
+    // Lot 80 : tout bulletin officiel est servi au nouveau modèle (format clarifié), montants inchangés
+    const { pdfBulletinNouveauModele } = await import("./bulletin-explique-db");
+    const neuf = await pdfBulletinNouveauModele(db, d.id, d.nomFichier);
+    if (neuf) return { ...d, contenu: Buffer.from(neuf) };
+  }
   return { ...d, contenu: Buffer.from(d.contenu) }; // PGlite renvoie un Uint8Array, pg un Buffer
 }
 

@@ -1,3 +1,4 @@
+import { LIBELLE_TYPE } from "@/lib/alertes";
 import { BadgeuseVirtuelle } from "@/components/badgeuse-virtuelle";
 import Link from "next/link";
 import { and, asc, eq, gte } from "drizzle-orm";
@@ -105,7 +106,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
           <h2>Échéances à surveiller</h2>
           <ul className="liste-simple">
             {alertes.slice(0, 5).map((a) => (
-              <li key={a.cle}><span className={`badge ${a.urgence === "rouge" ? "rouge" : a.urgence === "orange" ? "orange" : "vert"}`}>{a.urgence === "rouge" ? "Urgent" : a.urgence === "orange" ? "Bientôt" : "À prévoir"}</span><strong>{a.personne}</strong><span>{a.type === "fin_contrat" ? "Fin de contrat" : a.type === "contrat_echu" ? "Contrat échu" : a.type === "fin_essai" ? "Fin de période d'essai" : "Anniversaire d'ancienneté"} · {frDate(a.echeance)}</span><span className="meta"><Link href={`/collaborateurs/${a.idCollaborateur}`}>Fiche</Link></span></li>
+              <li key={a.cle}><span className={`badge ${a.urgence === "rouge" ? "rouge" : a.urgence === "orange" ? "orange" : "vert"}`}>{a.urgence === "rouge" ? "Urgent" : a.urgence === "orange" ? "Bientôt" : "À prévoir"}</span><strong>{a.personne}</strong><span>{LIBELLE_TYPE[a.type]} · {frDate(a.echeance)}</span><span className="meta"><Link href={a.lien ?? `/collaborateurs/${a.idCollaborateur}`}>Fiche</Link></span></li>
             ))}
           </ul>
         </>
@@ -171,7 +172,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
         <>
           <h2>Accès rapides</h2>
           <div className="grille">
-            <Link className="carte cliquable" href="/collaborateurs" style={{ textDecoration: "none", color: "inherit" }}><h2>Mon dossier</h2><p>Mes informations, documents et bulletins de paie.</p></Link>
+            <Link className="carte cliquable" href="/mon-dossier" style={{ textDecoration: "none", color: "inherit" }}><h2>Mon dossier</h2><p>Mes informations, documents et bulletins de paie.</p></Link>
             <Link className="carte cliquable" href="/absences" style={{ textDecoration: "none", color: "inherit" }}><h2>Mes absences</h2><p>Poser un congé, suivre mes demandes et mes soldes.</p></Link>
             <Link className="carte cliquable" href="/organigramme" style={{ textDecoration: "none", color: "inherit" }}><h2>Organigramme</h2><p>Qui fait quoi dans l'entreprise.</p></Link>
           </div>

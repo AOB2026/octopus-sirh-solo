@@ -281,6 +281,13 @@
       "when": 1795728639937,
       "tag": "0039_chunky_nitro",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795942868438,
+      "tag": "0040_chemical_sleeper",
+      "breakpoints": true
     }
   ]
 }

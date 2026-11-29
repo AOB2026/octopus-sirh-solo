@@ -350,6 +350,10 @@ export const offres = pgTable("recrutement_offres", {
   publieeLe: date("publiee_le"),
   clotureeLe: date("cloturee_le"),
   idPoste: integer("id_poste"), // lot 77 : position à pourvoir (module Entrée) que l'offre doit pourvoir
+  // Lot 80 : éléments repris de la position (modifiables)
+  localisation: text("localisation"),
+  salaireMin: numeric("salaire_min", { precision: 10, scale: 2 }), // annuel brut
+  salaireMax: numeric("salaire_max", { precision: 10, scale: 2 }), // annuel brut
 });
 
 /** Candidat : étapes nouveau → preselectionne → entretien_planifie → offre_envoyee → integre ; ou refuse (motif). */
@@ -939,6 +943,23 @@ export const contratsEmbauche = pgTable("contrats_embauche", {
   courriels: jsonb("courriels").$type<{ a: string; objet: string; corps: string; le: string; par: string }[]>().notNull().default([]),
   // Lot 66 : texte du contrat rédigé à la main (préambule et articles modifiés ; les autres restent générés)
   texteModifie: jsonb("texte_modifie").$type<import("@/lib/entree").TexteModifie>(),
+  // Lot 80 : checklist d'onboarding (préparation de l'arrivée), une fois le contrat finalisé
+  onboarding: jsonb("onboarding").$type<{ cle: string; fait: boolean; le?: string; par?: string; note?: string }[]>().notNull().default([]),
+});
+
+/** Lot 80 : historique des affectations d'un salarié à une position (code position), avec le motif du changement. */
+export const affectationsPositions = pgTable("affectations_positions", {
+  id: serial("id").primaryKey(),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  idPoste: integer("id_poste").notNull().references(() => postes.id),
+  codePoste: text("code_poste").notNull(),
+  idPosteAncien: integer("id_poste_ancien"),
+  codeAncien: text("code_ancien"),
+  motif: text("motif").notNull(),
+  commentaire: text("commentaire"),
+  dateEffet: date("date_effet").notNull(),
+  idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /* ═══════════════ Lot 52 : coffre-fort numérique (service distinct du SIRH) ═══════════════ */

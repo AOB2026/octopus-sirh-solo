@@ -9,7 +9,7 @@ function Message({ e }: { e: Etat }) {
   return <>{e.erreur && <p className="erreur" role="alert">{e.erreur}</p>}{e.ok && <p className="succes" role="status">{e.ok}</p>}</>;
 }
 
-export type OffreInitiale = { id?: number; intitule: string; codeService: string; idManager: string; typeContrat: string; nbPostes: string; description: string; competences: string; idPoste?: string };
+export type OffreInitiale = { id?: number; intitule: string; codeService: string; idManager: string; typeContrat: string; nbPostes: string; description: string; competences: string; idPoste?: string; localisation?: string; salaireMin?: string; salaireMax?: string };
 export type Option = { valeur: string; libelle: string };
 
 export function FormulaireOffre({ initial, services, managers, positions = [] }: { initial?: OffreInitiale; services: Option[]; managers: Option[]; positions?: Option[] }) {
@@ -25,8 +25,13 @@ export function FormulaireOffre({ initial, services, managers, positions = [] }:
         <label>Contrat<select name="typeContrat" defaultValue={initial?.typeContrat ?? "CDI"}>{TYPES_CONTRAT.map((t) => <option key={t}>{t}</option>)}</select></label>
       </div>
       <label>Position à pourvoir (module Entrée)<select name="idPoste" defaultValue={initial?.idPoste ?? ""}><option value="">{initial?.id ? "— inchangée —" : "— relier automatiquement (ou créer la position) —"}</option>{positions.map((p) => <option key={p.valeur} value={p.valeur}>{p.libelle}</option>)}</select></label>
+      <div className="trois-colonnes">
+        <label>Localisation<input name="localisation" defaultValue={initial?.localisation} placeholder="Établissement, ville" /></label>
+        <label>Salaire annuel brut minimum (€)<input name="salaireMin" inputMode="numeric" defaultValue={initial?.salaireMin} /></label>
+        <label>Salaire annuel brut maximum (€)<input name="salaireMax" inputMode="numeric" defaultValue={initial?.salaireMax} /></label>
+      </div>
       <label>Nombre de postes<input name="nbPostes" type="number" min={1} max={50} defaultValue={initial?.nbPostes ?? "1"} required style={{ maxWidth: 140 }} /></label>
-      <label>Description du poste<textarea name="description" rows={4} defaultValue={initial?.description} /></label>
+      <label>Description du poste<textarea name="description" rows={initial?.description && initial.description.length > 300 ? 14 : 4} defaultValue={initial?.description} /></label>
       <label>Compétences attendues (séparées par « | »)<input name="competences" defaultValue={initial?.competences} placeholder="Gestion de la paie | Excel | Relation client" /></label>
       <Message e={e} />
       <div className="boutons"><button type="submit" disabled={enCours}>{initial?.id ? "Enregistrer" : "Créer l'offre (brouillon)"}</button></div>

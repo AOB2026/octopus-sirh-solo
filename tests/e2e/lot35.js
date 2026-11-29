@@ -12,7 +12,9 @@ async function connexion(browser, profil) {
   const browser = await chromium.launch();
   const s = await connexion(browser, 'Salarié');
   await s.goto(BASE + '/demandes');
-  await s.getByRole('link', { name: 'Déclarer un changement de situation' }).click(); await s.waitForURL('**/demandes/declarations');
+  // Lot 80 : la déclaration est directement dans la page des démarches RH (la page dédiée reste disponible)
+  check('Déclaration directement dans « Démarches RH »', (await s.locator('main h2', { hasText: 'Déclarer un changement de situation' }).count()) === 1 && (await s.getByRole('button', { name: 'Envoyer ma déclaration' }).count()) === 1);
+  await s.goto(BASE + '/demandes/declarations');
   check('Page des déclarations', /Déclarer un changement de situation/.test(await s.locator('main h1').innerText()));
   // Adresse
   await s.selectOption('select[name=type]', 'adresse');
