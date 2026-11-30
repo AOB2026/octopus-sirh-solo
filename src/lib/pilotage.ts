@@ -1,7 +1,18 @@
 import { ajouterJours, ageEnAnnees, ancienneteEnMois, compterJoursOuvres, joursOuvresDansBornes } from "./gta";
 
 /** Calculs du tableau de bord direction : fonctions pures, testables sans base de données. */
-export const MOTIFS_SORTIE = ["Démission", "Fin de CDD", "Fin de stage ou d'alternance", "Fin de période d'essai", "Rupture conventionnelle", "Licenciement", "Licenciement économique", "Retraite", "Mutation", "Autre"] as const;
+export const MOTIFS_SORTIE = ["Démission", "Fin de CDD", "Rupture anticipée du CDD", "Fin de stage ou d'alternance", "Fin de période d'essai", "Rupture conventionnelle", "Licenciement", "Licenciement économique", "Retraite", "Mutation", "Autre"] as const;
+
+/**
+ * Lot 82 : motifs de sortie compatibles avec le type de contrat. Démission, rupture conventionnelle, licenciement et retraite
+ * concernent le CDI ; un CDD se termine à son terme ou par une rupture anticipée dans les seuls cas prévus (art. L1243-1 et L1243-2).
+ */
+export function motifsCompatibles(typeContrat: string): string[] {
+  if (typeContrat === "CDI") return ["Démission", "Fin de période d'essai", "Rupture conventionnelle", "Licenciement", "Licenciement économique", "Retraite", "Mutation", "Autre"];
+  if (typeContrat === "CDD") return ["Fin de CDD", "Rupture anticipée du CDD", "Fin de période d'essai", "Mutation", "Autre"];
+  if (typeContrat === "Stage" || typeContrat === "Alternance") return ["Fin de stage ou d'alternance", "Rupture anticipée du CDD", "Fin de période d'essai", "Autre"];
+  return ["Autre"];
+}
 export const TYPES_A_ECHEANCE = ["CDD", "Stage", "Alternance", "Freelance"];
 /** Types d'absence comptés dans l'absentéisme : les congés payés et RTT sont des absences prévues, hors absentéisme. */
 export const TYPES_ABSENTEISME = ["Maladie", "Absence non rémunérée", "Autre"];

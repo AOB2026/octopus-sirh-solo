@@ -6,7 +6,7 @@ import { ajouterJours } from "./gta";
 import type { Acteur } from "./gta-db";
 import { getParamPaie } from "./paie-db";
 import { creerChecklistDepart, supprimerChecklistDepart } from "./offboarding-db";
-import { calculerPilotage, MOTIFS_SORTIE, type Fiche } from "./pilotage";
+import { calculerPilotage, MOTIFS_SORTIE, motifsCompatibles, type Fiche } from "./pilotage";
 
 type Res<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
 const echec = (erreur: string): { ok: false; erreur: string } => ({ ok: false, erreur });
@@ -31,6 +31,7 @@ export async function declarerSortie(db: Db, a: Acteur, id: number, dateSortie: 
   if (!c) return echec("Collaborateur introuvable.");
   if (c.statut === "sorti" || c.dateSortie) return echec("Une sortie est déjà déclarée pour ce collaborateur.");
   if (dateSortie < c.dateEmbauche) return echec("La date de sortie ne peut pas précéder la date d'embauche.");
+  if (!motifsCompatibles(c.typeContrat).includes(motif)) return echec(`Motif « ${motif} » incompatible avec un contrat ${c.typeContrat} : choisissez parmi ${motifsCompatibles(c.typeContrat).join(", ")}.`);
   if (dateSortie > ajouterJours(ref, 730)) return echec("Date de sortie trop lointaine (2 ans maximum).");
   await db.update(collaborateurs).set({ dateSortie, motifSortie: motif, statut: dateSortie <= ref ? "sorti" : c.statut, modifieLe: new Date() }).where(eq(collaborateurs.idCollaborateur, id));
   await creerChecklistDepart(db, id, dateSortie, motif);

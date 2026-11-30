@@ -16,7 +16,9 @@ async function connecter(browser, email) {
   const mg = await connecter(browser, 'a.francois@entreprise.fr');
   await mg.page.goto(BASE + '/collaborateurs');
   const liens = await mg.page.locator('tbody a[href^="/collaborateurs/"]').evaluateAll((a) => a.map((x) => x.getAttribute('href')));
-  const fiche = BASE + liens[liens.length - 1] + '?onglet=carriere';
+  // lot 82 : la démission concerne un CDI : dernier équipier en CDI (contrat lu sur la fiche)
+  let fiche = BASE + liens[liens.length - 1] + '?onglet=carriere';
+  for (const l of [...liens].reverse()) { await rh.page.goto(BASE + l + '?onglet=carriere'); if ((await rh.page.locator('select[name=motif] option', { hasText: 'Démission' }).count()) > 0) { fiche = BASE + l + '?onglet=carriere'; break; } }
   await rh.page.goto(fiche);
   await rh.page.fill('input[name=dateSortie]', '2027-01-31');
   await rh.page.selectOption('select[name=motif]', 'Démission');

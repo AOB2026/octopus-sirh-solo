@@ -13,7 +13,7 @@ npm run db:migrate   # crée la base locale dans .data/ (aucune installation de 
 npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de connexion
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
-npm test             # 275 tests automatiques (calculs, droits, base en mémoire)
+npm test             # 276 tests automatiques (calculs, droits, base en mémoire)
 # Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js, lot23.js à lot30.js (dans cet ordre ; 578 contrôles) ; audit-a11y.js pour l'accessibilité
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
@@ -953,3 +953,10 @@ Tests : `tests/recette-lot79.test.ts`, `tests/e2e/lot61.js`.
 - **Cohérence vérifiable** : Σ brut des bulletins = contrôles = DSN = compte 641100 ; Σ PAS = DSN = 442100 ; Σ net payé = DSN = 421000 (tableau « Cohérence entre les étapes »).
 - **Écarts M / M-1 dans les contrôles** : un écart de brut supérieur à 20 % vs M-1 crée une alerte.
 - Migration 0041 ; tests : `tests/paie-cycle-lot81.test.ts` (scénario prime 500 € → 700 € propagé jusqu'à la comptabilisation), e2e `tests/e2e/lot63.js`.
+
+## Lot 82 — Motifs de sortie compatibles avec le contrat
+
+- Le formulaire de sortie ne propose que les motifs possibles pour le type de contrat : un CDD ne peut plus être clos par une « Démission » ou une « Rupture conventionnelle ».
+- Nouveau motif « Rupture anticipée du CDD » (accord commun, faute grave, embauche en CDI, force majeure, inaptitude), avec sa démarche et ses délais.
+- Le serveur refuse aussi un motif incompatible (message explicite), même si le formulaire est contourné.
+- Tests : 1 test unitaire ajouté (276), parcours e2e lot18 et lot54 adaptés.

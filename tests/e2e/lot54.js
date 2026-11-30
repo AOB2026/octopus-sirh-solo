@@ -13,7 +13,11 @@ const check = (nom, ok, d = '') => { res.push(ok); console.log((ok ? 'OK  ' : '�
   const d = r.locator('dialog[open]');
   const sel = d.locator('select[name=idCollaborateur]');
   const opts = await sel.locator('option').count();
-  await sel.selectOption({ index: Math.min(60, opts - 1) });
+  // lot 82 : démission et rupture conventionnelle concernent un CDI (salarié CDI encore présent, sinon le 61e de la liste)
+  const cdi = ['1056', '1023', '1025', '1028', '1020'];
+  const dispo = await sel.locator('option').evaluateAll((o) => o.map((x) => x.value));
+  const choix = cdi.find((v) => dispo.includes(v));
+  if (choix) await sel.selectOption(choix); else await sel.selectOption({ index: Math.min(60, opts - 1) });
   const nom = (await sel.locator('option:checked').innerText()).trim();
   await d.locator('select[name=motif]').selectOption('Rupture conventionnelle');
   const proc = await d.locator('.procedure-sortie').innerText();

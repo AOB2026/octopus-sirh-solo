@@ -310,7 +310,7 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
         <>
           <h2>Sortie du collaborateur</h2>
           {c.dateSortie && <p className="sous-titre">Sortie déclarée le {fr(c.dateSortie)}{c.motifSortie ? ` — ${c.motifSortie}` : ""}.</p>}
-          <FormulaireSortie id={c.idCollaborateur} sortieDeclaree={!!c.dateSortie} />
+          <FormulaireSortie id={c.idCollaborateur} sortieDeclaree={!!c.dateSortie} typeContrat={c.typeContrat} />
         </>
       )}
       {onglet === "carriere" && depart.length > 0 && (

@@ -2,11 +2,12 @@
 import { useActionState } from "react";
 import { useSoumission } from "@/components/soumission";
 import { sortie, type Etat } from "./actions";
-import { MOTIFS_SORTIE } from "@/lib/pilotage";
+import { MOTIFS_SORTIE, motifsCompatibles } from "@/lib/pilotage";
 
 const vide: Etat = {};
 
-export function FormulaireSortie({ id, sortieDeclaree }: { id: number; sortieDeclaree: boolean }) {
+export function FormulaireSortie({ id, sortieDeclaree, typeContrat }: { id: number; sortieDeclaree: boolean; typeContrat?: string }) {
+  const motifs = typeContrat ? motifsCompatibles(typeContrat) : [...MOTIFS_SORTIE];
   const [e, action, enCours] = useActionState<Etat, FormData>(sortie, vide);
   const { ref, surEnvoi } = useSoumission(action, e, false);
   return (
@@ -15,7 +16,7 @@ export function FormulaireSortie({ id, sortieDeclaree }: { id: number; sortieDec
       {!sortieDeclaree && (
         <div className="deux-colonnes">
           <label>Date de sortie<input type="date" name="dateSortie" required /></label>
-          <label>Motif<select name="motif">{MOTIFS_SORTIE.map((m) => <option key={m} value={m}>{m}</option>)}</select></label>
+          <label>Motif<select name="motif">{motifs.map((m) => <option key={m} value={m}>{m}</option>)}</select></label>
         </div>
       )}
       {e.erreur && <p className="erreur" role="alert">{e.erreur}</p>}

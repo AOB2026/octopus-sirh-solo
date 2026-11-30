@@ -109,3 +109,12 @@ test("module Entrée : offre depuis une position vide, rattachement avec motif, 
   assert.equal(l.length, CHECKLIST_ONBOARDING.length); assert.equal(l.filter((t) => t.fait).length, 1);
   assert.ok(l.some((t) => /DPAE/.test(t.libelle)) && l.some((t) => /mutuelle/i.test(t.libelle)) && l.some((t) => /prévoyance/i.test(t.libelle)) && l.some((t) => /poste de travail/i.test(t.libelle)) && l.some((t) => /Communication interne/.test(t.libelle)));
 });
+
+test("lot 82 : motifs de sortie compatibles avec le contrat (pas de démission sur un CDD)", async () => {
+  const { motifsCompatibles } = await import("../src/lib/pilotage");
+  const { procedureSortie } = await import("../src/lib/offboarding");
+  assert.ok(motifsCompatibles("CDI").includes("Démission"));
+  assert.ok(!motifsCompatibles("CDD").includes("Démission") && !motifsCompatibles("CDD").includes("Rupture conventionnelle") && !motifsCompatibles("CDD").includes("Licenciement"));
+  assert.ok(motifsCompatibles("CDD").includes("Rupture anticipée du CDD"));
+  assert.equal(procedureSortie("Rupture anticipée du CDD", "Employé", 6).preavisMois, null);
+});

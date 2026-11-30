@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useRef, useState } from "react";
 import { SelectRecherche } from "@/components/select-recherche";
-import { MOTIFS_SORTIE } from "@/lib/pilotage";
+import { MOTIFS_SORTIE, motifsCompatibles } from "@/lib/pilotage";
 import { CATEGORIES_TACHE, procedureSortie, sortieConseillee, tachesProcedure, type CspSortie } from "@/lib/offboarding";
 import { ajouterSortieAction, type Etat } from "./actions";
 
@@ -20,7 +20,8 @@ export function NouvelleSortie({ partants, dateRef }: { partants: Partant[]; dat
   const conseil = motif === "Fin de CDD" && p?.finContrat ? p.finContrat : sortieConseillee(motif, notif, proc);
   const date = manuel && sortie ? sortie : conseil;
   const taches = tachesProcedure(proc, date);
-  const choisir = (v: string) => { setId(v); const x = partants.find((y) => String(y.id) === v); if (x && x.contrat === "CDD") setMotif("Fin de CDD"); else if (x && ["Stage", "Alternance"].includes(x.contrat)) setMotif("Fin de stage ou d'alternance"); };
+  const choisir = (v: string) => { setId(v); const x = partants.find((y) => String(y.id) === v); if (!x) return; const ok = motifsCompatibles(x.contrat); if (x.contrat === "CDD") setMotif("Fin de CDD"); else if (["Stage", "Alternance"].includes(x.contrat)) setMotif("Fin de stage ou d'alternance"); else if (!ok.includes(motif)) setMotif(ok[0]); };
+  const motifs = p ? motifsCompatibles(p.contrat) : [...MOTIFS_SORTIE];
   const lien = e.ok?.match(/\/sorties\/\d+/)?.[0];
   return (
     <>
@@ -37,7 +38,7 @@ export function NouvelleSortie({ partants, dateRef }: { partants: Partant[]; dat
             <h3><span className="pastille-etape">1</span>Collaborateur et motif</h3>
             <div className="trois-colonnes">
               <SelectRecherche nom="idCollaborateur" libelle="Collaborateur *" requis options={partants.map((x) => ({ valeur: String(x.id), libelle: x.nom }))} defaut="" onChange={choisir} />
-              <label>Motif de sortie *<select name="motif" value={motif} onChange={(x) => setMotif(x.target.value)}>{MOTIFS_SORTIE.map((m) => <option key={m}>{m}</option>)}</select></label>
+              <label>Motif de sortie *<select name="motif" value={motif} onChange={(x) => setMotif(x.target.value)}>{motifs.map((m) => <option key={m}>{m}</option>)}</select></label>
               <label>Date de notification<input type="date" value={notif} onChange={(x) => setNotif(x.target.value)} /></label>
             </div>
             {p && <p className="discret">{p.csp} · {p.contrat}{p.finContrat ? ` (fin prévue le ${fr(p.finContrat)})` : ""} · entrée le {fr(p.embauche)} · service {p.service}</p>}
