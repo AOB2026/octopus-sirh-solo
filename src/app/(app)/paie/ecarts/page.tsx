@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BandeauCycle, periodePaie } from "../cycle";
 import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { paiePeriodes } from "@/db/schema";
@@ -22,7 +23,8 @@ export default async function Ecarts({ searchParams }: { searchParams: Promise<{
   const db = await getDb(), sp = await searchParams;
   const periodes = (await db.select().from(paiePeriodes).where(eq(paiePeriodes.moteur, "complet")).orderBy(desc(paiePeriodes.annee), desc(paiePeriodes.mois)));
   const [ra, rm] = (await getDateReference(db)).date.split("-").map(Number);
-  const p = periodes.find((x) => x.id === Number(sp.periode)) ?? periodes.find((x) => x.annee === ra && x.mois === rm) ?? periodes[0];
+  const { periode: active, periodes: toutes } = await periodePaie(db, sp.periode);
+  const p = periodes.find((x) => x.id === active?.id) ?? periodes.find((x) => x.id === Number(sp.periode)) ?? periodes.find((x) => x.annee === ra && x.mois === rm) ?? periodes[0];
   if (!p) return <main><h1>Écarts M / M-1</h1><p className="vide">Aucune période de paie complète. <Link href="/paie">Ouvrir une période</Link></p></main>;
   const e = (await ecartsPeriode(db, { idUtilisateur: s.idUtilisateur, idCollaborateur: s.idCollaborateur, role: s.role }, p.id))!;
   const voir = FILTRES.some(([k]) => k === sp.voir) ? sp.voir! : "examiner";
@@ -34,6 +36,7 @@ export default async function Ecarts({ searchParams }: { searchParams: Promise<{
   return (
     <main className="page-large">
       <h1>{`Écarts de paie · ${mois} / ${avant}`}</h1>
+      <BandeauCycle db={db} idPeriode={p.id} chemin="/paie/ecarts" periodes={toutes} />
       <p className="sous-titre">{`Chaque bulletin est comparé à celui du mois précédent. Surligné en orange : écart d'au moins ${SEUILS_DEFAUT.pct} % ou ${SEUILS_DEFAUT.montant} € sur le net ; en rouge : au moins ${SEUILS_DEFAUT.fort} % et ${SEUILS_DEFAUT.montant} €. L'explication liste les rubriques qui ont le plus bougé ; ajoutez votre commentaire pour garder la trace du contrôle.`}{p.statut !== "validee" ? " Mois en cours : calcul provisoire." : ""}</p>
       <p className="boutons">{periodes.slice(0, 12).map((x) => <Link key={x.id} href={`/paie/ecarts?periode=${x.id}`} aria-current={x.id === p.id ? "page" : undefined}>{libelleMois(x.annee, x.mois)}</Link>)}</p>
       {!e.precedente || e.precedente.statut !== "validee" ? <p className="alerte-texte">{`Pas de paie validée pour ${avant} : tous les salariés apparaissent comme des entrées.`}</p> : null}

@@ -583,6 +583,49 @@ export const congesAcquisitions = pgTable("conges_acquisitions", {
 }, (t) => [uniqueIndex("conges_acq_cle").on(t.idCollaborateur, t.idPeriode)]);
 
 /** Bulletins rectificatifs (lot 32) : trace de chaque « annule et remplace » avec l'ancien bulletin et les écarts. */
+/* ───────────── Lot 81 : chaîne de paie (source unique, étapes, obsolescence, historique) ───────────── */
+
+/** Historique des variables : chaque modification garde l'ancienne valeur (avant) et la nouvelle (après). */
+export const paieVariablesHistorique = pgTable("paie_variables_historique", {
+  id: serial("id").primaryKey(),
+  idPeriode: integer("id_periode").notNull().references(() => paiePeriodes.id),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  avant: jsonb("avant"), // null = première saisie
+  apres: jsonb("apres").notNull(),
+  source: text("source").notNull().default("saisie"), // saisie | import | gta | solde
+  idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
+  le: timestamp("le", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Résultats de paie produits par le moteur au « Lancement du calcul » : source unique des contrôles, de la DSN, de la comptabilisation et du DataLab. */
+export const paieResultats = pgTable("paie_resultats", {
+  id: serial("id").primaryKey(),
+  idPeriode: integer("id_periode").notNull().references(() => paiePeriodes.id),
+  idCollaborateur: integer("id_collaborateur").notNull().references(() => collaborateurs.idCollaborateur),
+  resultat: jsonb("resultat").notNull(),
+  variables: jsonb("variables").notNull(), // variables utilisées pour ce calcul
+  empreinte: text("empreinte").notNull(), // empreinte du résultat (détection « modifié après calcul »)
+  calculeLe: timestamp("calcule_le", { withTimezone: true }).notNull().defaultNow(),
+  idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
+}, (t) => [uniqueIndex("paie_resultats_cle").on(t.idPeriode, t.idCollaborateur)]);
+
+/** Étapes du cycle (variables, contrôles, DSN, comptabilisation) : une ligne par production, l'historique est conservé. */
+export const paieCycleEtapes = pgTable("paie_cycle_etapes", {
+  id: serial("id").primaryKey(),
+  idPeriode: integer("id_periode").notNull().references(() => paiePeriodes.id),
+  etape: text("etape").notNull(), // variables | controles | dsn | compta
+  version: integer("version").notNull().default(1),
+  statut: text("statut").notNull().default("produite"), // produite | transmise | remplacee
+  nature: text("nature").notNull().default("normale"), // normale | annule_remplace | contre_passation
+  empreinte: text("empreinte").notNull(), // empreinte des données d'entrée (variables ou résultats de calcul)
+  totaux: jsonb("totaux"),
+  contenu: jsonb("contenu"),
+  remplace: integer("remplace"),
+  idUtilisateur: integer("id_utilisateur").references(() => utilisateurs.id),
+  creeLe: timestamp("cree_le", { withTimezone: true }).notNull().defaultNow(),
+  transmiseLe: timestamp("transmise_le", { withTimezone: true }),
+});
+
 export const paieRectifications = pgTable("paie_rectifications", {
   id: serial("id").primaryKey(),
   idPeriode: integer("id_periode").notNull().references(() => paiePeriodes.id),

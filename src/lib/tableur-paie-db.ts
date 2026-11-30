@@ -44,8 +44,14 @@ export async function tableurPaie(db: Db, a: Acteur, idPeriode: number): Promise
       .innerJoin(collaborateurs, eq(collaborateurs.idCollaborateur, paieBulletins.idCollaborateur)).where(eq(paieBulletins.idPeriode, idPeriode));
     lignes = l.filter((x) => x.b.detail).map(({ b, prenom, nom }) => versLigne(b.idCollaborateur, `${nom.toUpperCase()} ${prenom}`, b.codeService ?? "", b.detail as ResultatReg, rub));
   } else {
+    // Lot 81 : résultats du calcul lancé (source unique du cycle) ; à défaut, calcul provisoire
+    const { resultatsPeriode } = await import("./paie-cycle-db");
+    const res = await resultatsPeriode(db, idPeriode);
+    if (res && res.source === "calcul") lignes = res.bulletins.map((b) => versLigne(b.idCollaborateur, `${b.nom.toUpperCase()} ${b.prenom}`, b.service, b.resultat, rub));
+    else {
     const calc = await calculerPeriode(db, idPeriode);
     lignes = (calc?.lignes ?? []).map((l) => versLigne(l.c.idCollaborateur, `${l.c.nom.toUpperCase()} ${l.c.prenom}`, l.c.codeService, l.resultat, rub));
+    }
   }
   const ordre = (f: Famille) => FAMILLES.indexOf(f);
   const rubriques = [...rub.values()].sort((x, y) => ordre(x.famille) - ordre(y.famille) || (x.famille === "Totaux" ? 0 : x.libelle.localeCompare(y.libelle)));

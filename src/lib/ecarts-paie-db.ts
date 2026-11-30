@@ -24,6 +24,10 @@ async function bulletinsValides(db: Db, idPeriode: number): Promise<BulletinComp
 async function bulletinsDuMois(db: Db, p: typeof paiePeriodes.$inferSelect): Promise<BulletinComparable[]> {
   if (p.statut === "validee") return bulletinsValides(db, p.id);
   if (p.moteur !== "complet") return [];
+  // Lot 81 : résultats du calcul lancé (source unique du cycle) ; à défaut, calcul provisoire du moteur
+  const { resultatsPeriode } = await import("./paie-cycle-db");
+  const res = await resultatsPeriode(db, p.id);
+  if (res && res.source === "calcul") return res.bulletins.map((b) => depuisResultat(b.idCollaborateur, `${b.prenom} ${b.nom}`, b.service, b.resultat));
   const calc = await calculerPeriode(db, p.id);
   return (calc?.lignes ?? []).map((l) => depuisResultat(l.c.idCollaborateur, `${l.c.prenom} ${l.c.nom}`, l.c.codeService, l.resultat));
 }
@@ -37,7 +41,7 @@ export async function ecartsPeriode(db: Db, a: Acteur, idPeriode: number): Promi
   const am = p.mois === 1 ? p.annee - 1 : p.annee, mm = p.mois === 1 ? 12 : p.mois - 1;
   const [prec] = await db.select().from(paiePeriodes).where(and(eq(paiePeriodes.annee, am), eq(paiePeriodes.mois, mm)));
   const m = await bulletinsDuMois(db, p);
-  const m1 = prec && prec.statut === "validee" ? await bulletinsValides(db, prec.id) : [];
+  const m1 = prec ? (prec.statut === "validee" ? await bulletinsValides(db, prec.id) : await bulletinsDuMois(db, prec)) : [];
   const lignes = comparer(m, m1);
   return { periode: p, precedente: prec ?? null, lignes, synthese: syntheseEcarts(lignes), commentaires: await commentairesEcarts(db, idPeriode) };
 }

@@ -62,8 +62,8 @@ function menu(role: Role): Groupe[] {
         : [{ href: "/gta", libelle: "Tableau de bord GTA" }, { href: "/gta/journee", libelle: "Journée salarié" }, { href: "/gta/saisie-masse", libelle: "Saisie en masse" }, { href: "/gta/periodes", libelle: "Anomalies et clôture" }, { href: "/gta/compteurs", libelle: "Compteurs de temps" }] },
     ] },
     { id: "paie", titre: "Paie", icone: "paie", entrees: [
-      { href: "/paie", libelle: "Paie", icone: "paie", roles: R, sous: [{ href: "/paie", libelle: "Tableau de bord" }, { href: "/paie/variables", libelle: "Saisie des variables" }, { href: "/paie/ecarts", libelle: "Écarts M / M-1" }, { href: "/paie/anomalies", libelle: "Contrôles" },
-        { href: "/paie/datalab", libelle: "DataLab Paie" }, { href: "/paie/dossiers", libelle: "Dossiers de paie" }] },
+      { href: "/paie", libelle: "Paie", icone: "paie", roles: R, sous: [{ href: "/paie", libelle: "Tableau de bord" }, { href: "/paie/variables", libelle: "Saisie des variables" }, { href: "/paie/calcul", libelle: "Lancement du calcul" }, { href: "/paie/controles", libelle: "Contrôles" },
+        { href: "/paie/ecarts", libelle: "Écarts M / M-1" }, { href: "/paie/dsn", libelle: "DSN" }, { href: "/paie/comptabilisation", libelle: "Comptabilisation" }, { href: "/paie/datalab", libelle: "DataLab Paie" }, { href: "/paie/dossiers", libelle: "Dossiers de paie" }] },
     ] },
     { id: "talents", titre: "Talents", icone: "etoile", entrees: [
       { href: "/recrutement", libelle: "Recrutement", icone: "recrutement", roles: RM, compteur: "recrutement", sous: [{ href: "/recrutement/offres", libelle: "Offres" }, { href: "/recrutement/entretiens", libelle: "Entretiens de recrutement" }, { href: "/recrutement/statistiques", libelle: "Statistiques" }] },

@@ -14,9 +14,10 @@ const main = (p) => p.locator('main').innerText();
   const browser = await chromium.launch();
   const p = await connexion(browser, 'RH');
   await p.goto(BASE + '/paie');
-  check('Paie : 4 onglets (mois en cours, contrôles, analyses, paramétrage)', (await p.locator('nav[aria-label="Rubriques de la paie"] a').count()) === 4);
-  await p.locator('nav[aria-label="Rubriques de la paie"] a', { hasText: 'Contrôles' }).click(); await p.waitForURL('**/paie/ecarts');
-  check('Onglet Contrôles : écarts M / M-1, anomalies, minima', (await p.locator('nav[aria-label^="Pages"] a').count()) === 3);
+  // Lot 81 : 3 onglets (cycle de paie, analyses, paramétrage) ; les écarts M / M-1 sont dans « Analyses »
+  check('Paie : 3 onglets (cycle de paie, analyses, paramétrage)', (await p.locator('nav[aria-label="Rubriques de la paie"] a').count()) === 3);
+  await p.locator('nav[aria-label="Rubriques de la paie"] a', { hasText: 'Analyses' }).click(); await p.waitForURL('**/paie/ecarts');
+  check('Onglet Analyses : écarts M / M-1, anomalies, minima, DataLab, masse salariale, simulateur', (await p.locator('nav[aria-label^="Pages"] a').count()) === 6);
   // Période de travail : septembre 2026 (après lot23, août validé). Si septembre existe déjà (campagne complète),
   // le test prépare mai 2028 validé puis juin 2028, pour toujours disposer d'un mois précédent validé.
   const ouvrir = async (mois, annee) => {

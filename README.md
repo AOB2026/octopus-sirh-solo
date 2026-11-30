@@ -940,3 +940,16 @@ Tests : `tests/recette-lot79.test.ts`, `tests/e2e/lot61.js`.
 - **Recrutement** : statistiques retravaillées (filtres période, service, contrat, source, offre ; détail par offre triable par colonne).
 - **Recette** : la base embarquée est préparée pendant la construction (la création initiale dépassait les 512 Mo de l'offre gratuite au démarrage) ; réglages mémoire réduits de PGlite.
 - Migration 0040 (localisation et fourchette de l'offre, onboarding du contrat, historique des affectations) ; tests : `tests/correctifs-lot80.test.ts`, e2e `tests/e2e/lot62.js`.
+
+## Lot 81 — Chaîne de paie intégrée (source unique, étapes chaînées, obsolescence)
+
+- **Cycle unique** par période : ① Variables → ② Calcul → ③ Contrôles → ④ DSN → ⑤ Comptabilisation. Écarts M / M-1, DataLab Paie et Dossiers de paie sont des fonctions transverses qui lisent les mêmes données.
+- **Source unique** : « Lancer le calcul » enregistre les résultats du moteur (`paie_resultats`) ; contrôles, DSN, écritures, écarts M / M-1 et DataLab les lisent (fonction `resultatsPeriode`, agrégats `totauxResultats`). Plus de montants recalculés différemment par écran.
+- **Bandeau d'avancement** sur chaque écran du cycle et indicateur global sur le tableau de bord : étapes terminées, en cours, bloquées (et pourquoi), progression n / 5, prochaine action cliquable. Statuts déduits de l'état réel (aucun statut saisi à la main).
+- **Période commune** : sélecteur partagé, période mémorisée en changeant d'écran.
+- **Obsolescence** : une variable modifiée après calcul rend le calcul « À actualiser » (« Une variable de paie a été modifiée depuis le dernier calcul… »), puis les contrôles, la DSN et les écritures ; les anciens montants ne sont plus présentés comme à jour.
+- **Historique des variables** : chaque modification garde l'ancienne valeur (avant / après, origine).
+- **Étapes verrouillées** : une DSN transmise n'est jamais écrasée (DSN « annule et remplace », l'originale reste dans l'historique) ; des écritures transmises sont contre-passées avant les nouvelles écritures.
+- **Cohérence vérifiable** : Σ brut des bulletins = contrôles = DSN = compte 641100 ; Σ PAS = DSN = 442100 ; Σ net payé = DSN = 421000 (tableau « Cohérence entre les étapes »).
+- **Écarts M / M-1 dans les contrôles** : un écart de brut supérieur à 20 % vs M-1 crée une alerte.
+- Migration 0041 ; tests : `tests/paie-cycle-lot81.test.ts` (scénario prime 500 € → 700 € propagé jusqu'à la comptabilisation), e2e `tests/e2e/lot63.js`.

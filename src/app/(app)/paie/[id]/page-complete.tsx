@@ -6,6 +6,7 @@ import { calculerPeriode } from "@/lib/paie-reg-db";
 import { libelleMois } from "@/lib/paie";
 import { eur } from "../apercu";
 import { ActionsPeriodeComplete } from "./complete";
+import { BandeauCycle, periodePaie } from "../cycle";
 
 export async function PeriodeComplete({ id, valide }: { id: number; valide?: string }) {
   const db = await getDb();
@@ -18,10 +19,12 @@ export async function PeriodeComplete({ id, valide }: { id: number; valide?: str
   const avert = lignes.reduce((n, l) => n + l.controles.filter((c) => c.niveau === "avertissement").length, 0);
   const tot = lignes.reduce((a, l) => ({ brut: a.brut + l.resultat.totaux.brut, net: a.net + l.resultat.totaux.netAPayer, cout: a.cout + l.resultat.totaux.coutEmployeur, pas: a.pas + l.resultat.totaux.pas, cs: a.cs + l.resultat.totaux.cotisationsSalariales, cp: a.cp + l.resultat.totaux.cotisationsPatronales }), { brut: 0, net: 0, cout: 0, pas: 0, cs: 0, cp: 0 });
   const verifies = lignes.filter((l) => l.variables.verifie).length;
+  const { periodes } = await periodePaie(db, String(id));
   return (
     <main>
       <p><Link href="/paie">← Retour aux périodes</Link></p>
       <h1>Paie de {libelleMois(p.annee, p.mois)}</h1>
+      <BandeauCycle db={db} idPeriode={id} chemin="/paie" periodes={periodes} />
       <p><span className={`badge ${validee ? "vert" : "orange"}`}>{validee ? "Validée" : "En cours"}</span> <span className="badge bleu">Paie complète 2026</span> <span className="sous-titre">{lignes.length} collaborateur{lignes.length > 1 ? "s" : ""} payé{lignes.length > 1 ? "s" : ""} sur ce mois</span></p>
       {validee && Number.isInteger(Number(valide)) && Number(valide) > 0 && <p className="succes" role="status">Période validée : {Number(valide)} bulletins générés et archivés dans les dossiers.</p>}
       <div className="cartes-kpi">

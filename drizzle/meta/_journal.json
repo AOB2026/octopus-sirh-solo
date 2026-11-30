@@ -288,6 +288,13 @@
       "when": 1795942868438,
       "tag": "0040_chemical_sleeper",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796035565115,
+      "tag": "0041_graceful_captain_flint",
+      "breakpoints": true
     }
   ]
 }

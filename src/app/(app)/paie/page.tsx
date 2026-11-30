@@ -6,10 +6,12 @@ import { listerPeriodes } from "@/lib/paie-db";
 import { libelleMois } from "@/lib/paie";
 import { FormulaireOuverture } from "./ouverture";
 import { calculerPeriode, listerDossiers } from "@/lib/paie-reg-db";
+import { BandeauCycle, periodePaie } from "./cycle";
 
-export default async function Paie() {
+export default async function Paie({ searchParams }: { searchParams: Promise<{ periode?: string }> }) {
   await exigerRole("RH_ADMIN");
   const db = await getDb();
+  const { periode: active, periodes: toutes } = await periodePaie(db, (await searchParams).periode);
   const ref = (await getDateReference(db)).date;
   const periodes = await listerPeriodes(db);
   const [a, m] = ref.split("-").map(Number);
@@ -21,6 +23,7 @@ export default async function Paie() {
   return (
     <main>
       <h1>Paie</h1>
+      {active && <BandeauCycle db={db} idPeriode={active.id} chemin="/paie" periodes={toutes} />}
       <p className="sous-titre">Paie complète 2026 (simulation pédagogique d'après les barèmes publiés) ou paie simplifiée. Les freelances ne sont pas payés par ce module.</p>
       <h2>Clôture de {libelleMois(a, m)}</h2>
       <ol className="liste-simple">

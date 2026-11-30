@@ -46,8 +46,11 @@ export async function integrerSolde(db: Db, a: Acteur, id: number, idPeriode: nu
   const nouvelles: VariableLigne[] = r.solde.lignes.filter((l) => l.montant > 0).map((l) => ({ nature: l.nature, libelle: `${PREFIXE}${l.libelle}`.slice(0, 80), montant: l.montant }));
   if (garde.length + nouvelles.length > 20) return echec("Trop de lignes ponctuelles sur ce bulletin.");
   const lignes = [...garde, ...nouvelles];
-  if (ex) await db.update(paieVariablesReg).set({ lignes, verifie: false }).where(eq(paieVariablesReg.id, ex.id));
-  else await db.insert(paieVariablesReg).values({ idPeriode, idCollaborateur: id, lignes });
+  const [apres] = ex ? await db.update(paieVariablesReg).set({ lignes, verifie: false }).where(eq(paieVariablesReg.id, ex.id)).returning()
+    : await db.insert(paieVariablesReg).values({ idPeriode, idCollaborateur: id, lignes }).returning();
+  const { tracerVariables } = await import("./paie-cycle-db");
+  const { lireVars } = await import("./paie-reg-db");
+  await tracerVariables(db, idPeriode, id, ex ? lireVars(ex) : null, lireVars(apres), a.idUtilisateur, "solde");
   await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "paie_solde_integre", objet: String(id), detail: { idPeriode, lignes: nouvelles.length, total: r.solde.total } });
   return { ok: true, lignes: nouvelles.length, total: r.solde.total };
 }

@@ -332,7 +332,11 @@ export async function enregistrerVariablesReg(db: Db, a: Acteur, idPeriode: numb
     maladieMaintienPct: v.maladie.maintienPct === null ? null : String(v.maladie.maintienPct),
     lignes: v.lignes.map((l) => ({ nature: l.nature, libelle: l.libelle.trim().slice(0, 80), montant: l.montant })), verifie: v.verifie, commentaire: v.commentaire.trim().slice(0, 300) || null,
   };
+  const [avant] = await db.select().from(paieVariablesReg).where(and(eq(paieVariablesReg.idPeriode, idPeriode), eq(paieVariablesReg.idCollaborateur, idCollaborateur)));
   await db.insert(paieVariablesReg).values(val).onConflictDoUpdate({ target: [paieVariablesReg.idPeriode, paieVariablesReg.idCollaborateur], set: val });
+  // Lot 81 : l'ancienne valeur reste dans l'historique
+  const { tracerVariables } = await import("./paie-cycle-db");
+  await tracerVariables(db, idPeriode, idCollaborateur, avant ? lireVars(avant) : null, v, a.idUtilisateur);
   return { ok: true };
 }
 
@@ -366,7 +370,10 @@ export async function importerAbsencesGtaReg(db: Db, a: Acteur, idPeriode: numbe
   for (const [id, c] of par) {
     jours += c.abs + c.malOuvres;
     const set = { absNonRemJours: String(c.abs), maladieJoursOuvres: String(c.malOuvres), maladieJoursIndemnises: String(Math.max(c.malCal - c.carence, 0)), maladieCarence: String(c.carence) };
-    await db.insert(paieVariablesReg).values({ idPeriode, idCollaborateur: id, ...set }).onConflictDoUpdate({ target: [paieVariablesReg.idPeriode, paieVariablesReg.idCollaborateur], set });
+    const [avant] = await db.select().from(paieVariablesReg).where(and(eq(paieVariablesReg.idPeriode, idPeriode), eq(paieVariablesReg.idCollaborateur, id)));
+    const [apres] = await db.insert(paieVariablesReg).values({ idPeriode, idCollaborateur: id, ...set }).onConflictDoUpdate({ target: [paieVariablesReg.idPeriode, paieVariablesReg.idCollaborateur], set }).returning();
+    const { tracerVariables } = await import("./paie-cycle-db");
+    await tracerVariables(db, idPeriode, id, avant ? lireVars(avant) : null, lireVars(apres), a.idUtilisateur, "gta");
   }
   await db.insert(journalAudit).values({ idUtilisateur: a.idUtilisateur, action: "paie_import_gta", objet: String(idPeriode), detail: { personnes: par.size, jours, moteur: "complet" } });
   return { ok: true, personnes: par.size, jours };

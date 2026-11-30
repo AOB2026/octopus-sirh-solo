@@ -1118,3 +1118,37 @@ body.env-recette .lateral-marque::after { background: #fff; color: #b91c1c; }
 .tableau-trie th a:hover { text-decoration: underline; }
 .tableau-trie td.nombre { text-align: right; font-variant-numeric: tabular-nums; }
 .action-position { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
+/* Lot 81 : chaîne de paie — bandeau d'avancement, période active, cohérence */
+.bandeau-cycle { border: 1px solid var(--bordure, #d8dde6); border-radius: 12px; padding: 12px 14px; margin: 8px 0 18px; background: var(--fond-carte, #fff); }
+.bandeau-cycle-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; }
+.bandeau-cycle-tete strong { font-size: 1.05rem; }
+.progression-cycle { font-size: .85rem; color: var(--texte-doux, #5b6472); }
+.selecteur-periode { display: flex; gap: 6px; align-items: end; margin-left: auto; }
+.selecteur-periode label { display: flex; gap: 6px; align-items: center; font-size: .85rem; }
+.etapes-cycle { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; counter-reset: none; }
+.etape-cycle a { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; text-decoration: none; color: inherit; height: 100%; position: relative; }
+.etape-cycle:not(:last-child) a::after { content: "→"; position: absolute; right: -9px; top: 50%; transform: translateY(-50%); color: var(--texte-doux, #8a93a3); font-size: .8rem; }
+.etape-numero { font-weight: 700; font-size: .9rem; }
+.etape-statut { font-size: .8rem; }
+.etape-cycle.termine a { background: #e8f6ee; border-color: #9fd7b5; }
+.etape-cycle.en_cours a { background: #fff4e0; border-color: #f2c27a; }
+.etape-cycle.a_faire a { background: #eef3fb; border-color: #b9cbe8; }
+.etape-cycle.a_actualiser a { background: #fdecec; border-color: #ee9f9f; }
+.etape-cycle.bloque a { background: #f2f3f5; border-color: #d5d8de; color: #6b7280; }
+.etape-cycle[aria-current="step"] a { outline: 2px solid var(--primaire, #1d4ed8); outline-offset: 1px; }
+.prochaine-action { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.prochaine-action.alerte strong { color: #b42318; }
+.prochaine-action.ok strong { color: #1f7a45; }
+.action-cycle { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.action-cycle p { margin: 0; flex: 1 1 320px; }
+.totaux-cycle { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.totaux-cycle .kpi strong { font-size: 1.15rem; }
+table.egalites td.nombre, table td.nombre { text-align: right; font-variant-numeric: tabular-nums; }
+.apercu-dsn { white-space: pre-wrap; font-size: .8rem; max-height: 420px; overflow: auto; }
+[data-theme="sombre"] .etape-cycle a { color: #111827; }
+@media (max-width: 760px) { .etapes-cycle { grid-template-columns: 1fr; } .etape-cycle:not(:last-child) a::after { content: "↓"; right: 50%; top: auto; bottom: -12px; transform: none; } .selecteur-periode { margin-left: 0; } }
+.selecteur-periode { flex-wrap: wrap; max-width: 100%; min-width: 0; }
+.selecteur-periode label { min-width: 0; max-width: 100%; }
+.selecteur-periode select { max-width: 100%; min-width: 0; width: auto; }
+.bandeau-cycle, .bandeau-cycle-tete, .prochaine-action { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .selecteur-periode select { max-width: 200px; } }
