@@ -94,12 +94,14 @@ const main = async (p) => (await p.locator('main').innerText()).replace(/\s+/g, 
   check('Annulation du traitement complet', true);
   // saisie par période : variable « heures du dimanche » sur les dimanches travaillés, durée planifiée proposée
   await m.goto(BASE + '/gta/saisie-masse?mode=variables&code=DIMANCHE&periode=mois_prec');
-  await m.getByText('Remplir les lignes cochées sur la période').click();
-  for (const j of ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']) await m.getByLabel(j, { exact: true }).uncheck();
-  await m.getByLabel('Jours travaillés (planifiés) seulement').uncheck();
-  await m.locator('input[placeholder^="quantité"]').fill('2');
-  await m.getByRole('button', { name: 'Remplir', exact: true }).click();
-  check('Saisie par période : seuls les dimanches sont remplis', /cellule\(s\) remplie\(s\)/.test(await main(m)) && await m.locator('input.cel-modifiee').count() >= 4);
+  // Mode Variables (correctif du 01/12) : encadré « Saisie de la variable » avec « Valeur à saisir » et « Valider la saisie »
+  const carte = m.locator('section.saisie-variable');
+  for (const j of ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']) await carte.getByLabel(j, { exact: true }).uncheck();
+  await carte.getByLabel('Jours travaillés (planifiés) seulement').uncheck();
+  await carte.getByLabel(/Valeur à saisir/).fill('2');
+  await carte.getByRole('button', { name: 'Valider la saisie' }).click();
+  await m.getByText('Confirmation de la saisie en masse').waitFor({ timeout: 60000 });
+  check('Saisie par période : seuls les dimanches sont remplis', await m.locator('input.cel-modifiee').count() >= 4);
   r = await m.request.get(BASE + '/api/gta/masse?mode=horaires&debut=2026-01-05&fin=2026-01-11');
   check('Export Excel de la matrice', r.status() === 200 && /spreadsheetml/.test(r.headers()['content-type']));
 

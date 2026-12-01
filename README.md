@@ -34,8 +34,8 @@ Hébergement gratuit Render : un service inactif se met en veille, la première 
 | --- | --- |
 | Lots livrés | 83 (lots 82 et 83 ajoutés après la remise des documents du 30/11) |
 | Tables / migrations | 81 tables · 43 migrations, toutes additives (aucune perte de données) |
-| Tests unitaires | 278 (`npm test`) |
-| Parcours de bout en bout | 62 suites navigateur, plus un audit d'accessibilité WCAG sur 58 pages |
+| Tests unitaires | 280 (`npm test`) |
+| Parcours de bout en bout | 63 suites navigateur, plus un audit d'accessibilité WCAG sur 58 pages |
 
 ## Ce que fait le SIRH
 
@@ -88,12 +88,12 @@ npm run db:migrate    # crée la base locale dans .data/
 npm run db:seed       # importe data/collaborateurs.csv et crée les comptes
 npm run db:seed-demo  # ajoute les données de démonstration (absences, badgeages, bulletins, badgeuses…)
 npm run dev           # http://localhost:3000
-npm test              # 278 tests unitaires
+npm test              # 280 tests unitaires
 ```
 
 Comptes locaux (mot de passe `Octopus!2026`, modifiable avec `DEMO_PASSWORD` avant l'import) : `m.durand@entreprise.fr` (RH), `a.francois@entreprise.fr` (manager), `s.meyer@entreprise.fr` (collaborateur). En recette, les boutons de connexion rapide RH, Manager et Salarié évitent de saisir un mot de passe. Les mots de passe de production ne figurent pas ici.
 
-Tests de bout en bout : sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100, lancer `node tests/e2e/<suite>.js` (par exemple `parcours-roles`, `gta`, `adp`, `paie`, `lot5` à `lot64`), puis `node tests/e2e/audit-a11y.js` pour l'accessibilité. Une campagne complète prend 30 à 45 minutes.
+Tests de bout en bout : sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100, lancer `node tests/e2e/<suite>.js` (par exemple `parcours-roles`, `gta`, `adp`, `paie`, `lot5` à `lot65`), puis `node tests/e2e/audit-a11y.js` pour l'accessibilité. Une campagne complète prend 30 à 45 minutes.
 
 Santé de l'application : `/api/health`.
 

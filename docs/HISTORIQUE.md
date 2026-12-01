@@ -863,3 +863,13 @@ Tests : `tests/recette-lot79.test.ts`, `tests/e2e/lot61.js`.
 
 ### Correctif du 1er décembre — import CSV
 - Le contrôle « manager inconnu » cherche aussi le manager dans le SIRH : un import partiel (nouvelles embauches rattachées à des managers existants) ne produit plus d'avertissement à tort. Un manager absent du fichier **et** du SIRH reste signalé (« n'existe ni dans le fichier ni dans le SIRH »).
+
+## Correctif du 1er décembre — GTA, saisie en masse, mode « Variables »
+
+- Nouvel encadré **« Saisie de la variable »** affiché seulement en mode Variables : choix de la variable, champ **« Valeur à saisir »** (obligatoire, nombre ou décimal avec virgule ou point, deux décimales au plus), jours concernés, bouton **« Valider la saisie »**.
+- Contrôles avant validation : variable choisie, valeur renseignée et valide (positive ; négative admise pour la seule « Régularisation »), au moins un salarié coché, au moins un jour. Messages explicites.
+- Validation : récapitulatif obligatoire (salariés, journées, ancienne et nouvelle valeur, effets sur les compteurs et la paie), commentaire collectif, puis enregistrement réel pour chaque salarié coché ; message « Variable enregistrée avec succès pour les salariés sélectionnés ».
+- Données : mécanisme existant (traitement à identifiant unique, auteur, date, commentaire, journal d'activité, annulation possible). Une nouvelle valeur remplace celle du même jour et de la même variable (pas de doublon ; l'ancienne reste dans l'historique). Double clic neutralisé.
+- Côté serveur, une quantité négative est refusée sauf pour la régularisation.
+- Les autres modes ne changent pas. Correctif d'affichage mobile des listes déroulantes des filtres (débordement horizontal).
+- Tests : `tests/saisie-variable-masse.test.ts` (2 tests, 280 au total) ; parcours e2e `lot65` (13 contrôles) ; `lot29` adapté au nouvel encadré.

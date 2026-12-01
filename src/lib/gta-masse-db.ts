@@ -5,6 +5,7 @@ import { collaborateurs, gtaBadgeages, gtaPlanning, gtaTraitements, gtaVariables
 import type { Acteur, Resultat } from "./gta-db";
 import { ajouterBadgeage, calculerTemps, definirPlanning, droitGta, periodeCloturee, saisirVariable, variablesDuMois } from "./gta-temps-db";
 import { hm, varGta, type PlagePrevue } from "./gta-temps";
+import { negatifAutorise } from "./saisie-variable";
 
 /**
  * Saisie en masse GTA (lot 39) : matrice salariés × jours. Chaque application produit un traitement à identifiant unique ;
@@ -27,7 +28,7 @@ export type Interpretation =
   | { mode: "badgeages"; mouvements: { heure: string; sens: "E" | "S" }[] }
   | { mode: "variables"; quantite: number };
 /** Lit une cellule ; renvoie une erreur lisible si la saisie ne respecte pas la syntaxe du mode. */
-export function lireCellule(mode: ModeSaisie, valeur: string): Interpretation | { erreur: string } {
+export function lireCellule(mode: ModeSaisie, valeur: string, code?: string): Interpretation | { erreur: string } {
   const v = valeur.trim();
   if (mode === "horaires") {
     if (/^(re|repos)$/i.test(v)) return { mode, plage: null };
@@ -44,6 +45,7 @@ export function lireCellule(mode: ModeSaisie, valeur: string): Interpretation | 
   }
   const q = Number(v.replace(",", ".").replace(/\s/g, ""));
   if (!Number.isFinite(q)) return { erreur: `« ${v} » : nombre attendu.` };
+  if (q < 0 && !negatifAutorise(code)) return { erreur: `« ${v} » : la quantité ne peut pas être négative (0 annule la saisie du jour).` };
   return { mode, quantite: q };
 }
 
@@ -94,7 +96,7 @@ export async function previsualiserMasse(db: Db, a: Acteur, mode: ModeSaisie, co
     if (!clotures.has(mois)) clotures.set(mois, await periodeCloturee(db, c.date));
     const ancien = autorises.has(c.id) ? val(c.id, c.date) : "";
     let erreur: string | null = !autorises.has(c.id) ? "Salarié hors de votre périmètre." : clotures.get(mois) ? "Période GTA clôturée." : null;
-    const lu = lireCellule(mode, c.valeur);
+    const lu = lireCellule(mode, c.valeur, code);
     if (!erreur && "erreur" in lu) erreur = lu.erreur;
     if (!erreur && !("erreur" in lu)) {
       if (lu.mode === "badgeages") badgeagesSimules.set(c.id, [...(badgeagesSimules.get(c.id) ?? []), ...lu.mouvements.map((m) => ({ date: c.date, ...m }))]);
@@ -144,7 +146,7 @@ export async function appliquerMasse(db: Db, a: Acteur, mode: ModeSaisie, code: 
   const id = randomUUID(), erreurs: string[] = [], changements: { id: number; date: string; valeur: string; crees: number[]; remplaces: number[]; annules: number[] }[] = [];
   let appliques = 0;
   for (const c of ch) {
-    const lu = lireCellule(mode, c.valeur);
+    const lu = lireCellule(mode, c.valeur, code);
     if ("erreur" in lu) { erreurs.push(`${c.id} le ${c.date} : ${lu.erreur}`); continue; }
     const trace = { id: c.id, date: c.date, valeur: c.valeur.trim(), crees: [] as number[], remplaces: [] as number[], annules: [] as number[] };
     if (lu.mode === "horaires") {

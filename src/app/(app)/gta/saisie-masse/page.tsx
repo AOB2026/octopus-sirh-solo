@@ -75,7 +75,7 @@ export default async function SaisieMasse({ searchParams }: { searchParams: Prom
         <button type="submit">Afficher la matrice</button>
       </form>
       <p className="sous-titre">{m.lignes.length} salarié(s) × {m.dates.length} jour(s) du {debut.split("-").reverse().join("/")} au {fin.split("-").reverse().join("/")}{m.tronque ? " (150 salariés au plus : affinez le périmètre)" : ""}. <a href={`/api/gta/masse?${q.toString()}`}>Exporter en Excel</a></p>
-      <MatriceGta key={`${mode}-${code}-${debut}-${fin}-${m.lignes.length}`} mode={mode} code={code} editable={editable} dates={m.dates} lignes={m.lignes} aide={AIDE[mode]} unite={varGta(code)?.unite ?? ""} />
+      <MatriceGta key={`${mode}-${code}-${debut}-${fin}-${m.lignes.length}`} mode={mode} code={code} editable={editable} dates={m.dates} lignes={m.lignes} aide={AIDE[mode]} unite={varGta(code)?.unite ?? ""} variables={VARIABLES_GTA.map((v) => ({ code: v.code, libelle: v.libelle, unite: v.unite, famille: v.famille }))} familles={FAMILLES} />
       {traitements.length > 0 && <>
         <h2>Derniers traitements</h2>
         <div className="tableau-defilant" tabIndex={0} role="region" aria-label="Traitements de saisie en masse (défilement horizontal possible)">

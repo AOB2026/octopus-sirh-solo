@@ -395,6 +395,8 @@ select { max-width: 100%; }
 .actions-ligne { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
 .carte.formulaire.compact { padding: 12px; max-width: 360px; }
 .panneau-requete { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.panneau-requete > label { min-width: 0; }
+.panneau-requete select, .panneau-requete input { max-width: 100%; min-width: 0; }
 .ecart-negatif { color: var(--erreur); font-weight: 600; }
 .liste-simple.colonnes-2 { columns: 2 320px; column-gap: 24px; }
 .liste-simple.colonnes-2 li { break-inside: avoid; margin-bottom: 6px; }
@@ -1054,6 +1056,7 @@ tr.ecart-entree td, tr.ecart-sortie td { background: var(--neutre-doux); }
 .grille + .sous-onglets { margin-top: 22px; } .sous-onglets + .tableau-defilant, .sous-onglets + .vide { margin-top: 14px; }
 .formulaire label.case, .filtres label.case { display: inline-flex; align-items: center; gap: 8px; color: var(--texte); font-weight: 400; }
 .formulaire label.case input, .filtres label.case input { width: auto; margin: 0; }
+.saisie-variable fieldset label.case { margin: 4px 16px 4px 0; }
 .selection-salaries label { display: flex; align-items: center; color: var(--texte); font-weight: 400; }
 .selection-salaries label input { width: auto; margin: 0; }
 .rubriques-choix label.case { display: flex; padding: 2px 0; }
