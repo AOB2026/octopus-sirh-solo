@@ -18,6 +18,16 @@ Groupe : David Rousseau, Amadou Oury Bah, Hamed Bellouch, Ousman Noamane, Louise
 
 Hébergement gratuit Render : un service inactif se met en veille, la première page peut mettre une minute à s'afficher. La base PostgreSQL gratuite de production expire le **8 décembre 2026**.
 
+## Tester l'application (jury)
+
+1. Ouvrir https://octopus-sirh.onrender.com (compter une minute si le service était en veille).
+2. Sur la page de connexion, les boutons de connexion rapide **RH**, **Manager** et **Salarié** ouvrent les trois profils de démonstration sans saisir de mot de passe. Les identifiants complets sont communiqués séparément.
+3. Parcours conseillés :
+   - **RH** : Collaborateurs (liste et dossier), Alertes, Absences, Paie (cycle de paie et bulletins PDF), Temps et activités (GTA), Pilotage ;
+   - **Manager** : validation des absences de l'équipe, tableau de bord d'équipe, entretiens ;
+   - **Salarié** : Mon dossier, demande d'absence, bulletins, démarches RH.
+4. **Import CSV** : à faire de préférence en recette (https://octopus-sirh-recette.onrender.com, profil RH, menu Administration → Import CSV) avec `data/collaborateurs.csv` (fichier du cahier des charges) ou `data/import_demo_soutenance.csv` (7 lignes : 5 créées, 1 avertissement, 2 rejetées).
+
 ## En chiffres (1er décembre 2026)
 
 | | |

@@ -1,0 +1,8 @@
+id_collaborateur;nom;prenom;email;date_naissance;date_embauche;type_contrat;code_service;intitule_poste;niveau_classification;salaire_brut_mensuel;taux_temps_travail;solde_cp;solde_rtt;id_manager;profil_acces;niveau_formation;competences_cles;date_fin_contrat
+2001;MARCHAND;Léa;l.marchand@entreprise.fr;14/03/1996;01/12/2026;CDI;VENTES;Conseillère de vente;Employé N2;1950.00;1.0;0;0;1044;COLLABORATEUR;Bac+2;Relation client|Encaissement|Merchandising;
+2002;OUEDRAOGO;Ibrahim;i.ouedraogo@entreprise.fr;02/09/1990;01/12/2026;CDI;LOG;Préparateur de commandes;Employé N1;1850.00;1.0;0;0;1061;COLLABORATEUR;CAP;Préparation|Cariste CACES 3;
+2003;LEROY;Manon;manon.leroy@entreprise.fr;27/06/2001;01/12/2026;CDD;VENTES;Hôtesse de caisse;Employé N1;1801.80;0.8;0;0;1044;COLLABORATEUR;Bac;Encaissement|Accueil;31/05/2027
+2004;BENALI;Yanis;y.benali@entreprise.fr;11/01/2004;01/12/2026;Alternance;RH;Assistant RH en alternance;Employé N2;1300.00;1.0;0;0;1002;COLLABORATEUR;Bac+3;SIRH|Gestion admin RH;
+2005;GIRAUD;Thomas;t.giraud@entreprise.fr;05/05/1985;01/12/2026;CDI;LOG;Chef d'équipe entrepôt;TAM N2;2600.00;1.0;0;0;1061;MANAGER;Bac+2;Management|Logistique|Sécurité;
+2006;PETIT;Clara;c.petit.demo@entreprise.fr;31/02/1995;01/12/2026;CDI;MKT;Chargée de communication;TAM N1;2300.00;1.0;0;0;1076;COLLABORATEUR;Bac+5;Communication|Réseaux sociaux;
+2007;ROCHE;Hugo;h.roche-entreprise.fr;19/08/1993;01/12/2026;CDI;IT;Technicien support;TAM N1;2250.00;1.0;0;0;1016;COLLABORATEUR;Bac+2;Support|Réseau;
