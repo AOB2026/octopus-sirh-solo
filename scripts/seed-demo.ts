@@ -1,3 +1,4 @@
+import { assurerBadgeusesDemo } from "../src/lib/badgeuses-db";
 import { appliquerDonneesLot77 } from "../src/lib/donnees-lot77-db";
 import { preparerCoffresDemo } from "../src/lib/coffre-db";
 import { deposerBulletinsDemo } from "../src/lib/bulletins-demo-db";
@@ -32,6 +33,7 @@ async function main() {
   console.log(`Cycles horaires : ${await assurerCyclesDefaut(db)} cycles, ${await assurerAffectationsInitiales(db)} affectations initiales.`);
   console.log(`Référentiel de paie : ${await assurerReglesDefaut(db)} règles de démonstration (valeurs fictives).`);
   console.log(`Règles GTA : ${await assurerReglesGta(db)} règles de démonstration (valeurs à valider).`);
+  console.log(`Badgeuses : ${await assurerBadgeusesDemo(db, ref)} badgeuse(s) de démonstration.`);
   console.log(`GTA : ${await genererBadgeagesDemo(db, ref)} badgeages fictifs de démonstration.`);
   console.log(`Actualités : ${await assurerActualitesDemo(db, ref)} actualités fictives.`);
   await assurerEcheancesDemo(db, ref, true);

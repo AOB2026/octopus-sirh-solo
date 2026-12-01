@@ -1,5 +1,6 @@
+import { sql } from "drizzle-orm";
 import {
-  pgTable, integer, serial, text, date, numeric, timestamp, boolean, jsonb, customType, uniqueIndex, index,
+  pgTable, integer, serial, text, date, numeric, timestamp, boolean, jsonb, customType, uniqueIndex, index, check,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -1186,3 +1187,27 @@ export const recetteResultats = pgTable("recette_resultats", {
   idTesteur: integer("id_testeur").references(() => utilisateurs.id),
   majLe: timestamp("maj_le", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("recette_resultats_cle").on(t.idCampagne, t.cas, t.etape)]);
+
+// ═══════════════ Lot 83 : gestion des badgeuses (GTA) ═══════════════
+/**
+ * Référentiel des établissements en base. Il reprend à l'identique la liste ETABLISSEMENTS (src/lib/organisation.ts), qui reste
+ * la seule source : la table est alimentée depuis cette liste, pour que les badgeuses s'y rattachent par une clé étrangère.
+ */
+export const etablissements = pgTable("etablissements", {
+  id: serial("id").primaryKey(),
+  libelle: text("libelle").notNull().unique(),
+  typeSite: text("type_site").notNull(), // Siège | Entrepôt | Magasin
+  badgeage: boolean("badgeage").notNull().default(true), // false : population non soumise au badgeage (siège, cadres)
+  ordre: integer("ordre").notNull().default(0),
+});
+
+/** Badgeuses (terminaux de pointage), chacune rattachée à un seul établissement. */
+export const badgeuses = pgTable("badgeuses", {
+  id: serial("id").primaryKey(),
+  nom: text("nom").notNull().unique(),
+  etablissementId: integer("etablissement_id").notNull().references(() => etablissements.id),
+  statut: text("statut").notNull().default("ACTIVE"),
+  derniereSynchronisation: timestamp("derniere_synchronisation", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [check("badgeuses_statut", sql`${t.statut} in ('ACTIVE', 'INACTIVE')`), index("badgeuses_etablissement").on(t.etablissementId)]);

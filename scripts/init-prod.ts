@@ -1,3 +1,4 @@
+import { assurerBadgeusesDemo } from "../src/lib/badgeuses-db";
 import { appliquerDonneesLot77 } from "../src/lib/donnees-lot77-db";
 import { preparerCoffresDemo } from "../src/lib/coffre-db";
 import { deposerBulletinsDemo } from "../src/lib/bulletins-demo-db";
@@ -56,6 +57,7 @@ async function main() {
   { const r = await assurerReglesGta(db as never); if (r) console.log(`Règles GTA : ${r} règles de démonstration (valeurs à valider).`); }
   { const b = await genererBadgeagesDemo(db as never, (await getDateReference(db as never)).date); if (b) console.log(`GTA : ${b} badgeages fictifs de démonstration.`); }
   if (process.env.DEMO_DATA !== "false") { const b = await genererBadgeagesAnnee(db as never, (await getDateReference(db as never)).date); if (b) console.log(`GTA : ${b} badgeages fictifs sur l'année (profils variés).`); }
+  { const n = await assurerBadgeusesDemo(db as never, (await getDateReference(db as never)).date); if (n) console.log(`Badgeuses : ${n} badgeuse(s) de démonstration (lot 83).`); }
   { const n = await assurerActualitesDemo(db as never, (await getDateReference(db as never)).date); if (n) console.log(`Actualités : ${n} actualités fictives de démonstration.`); }
   { const e = await assurerEcheancesDemo(db as never, (await getDateReference(db as never)).date, true); if (e.actualites + e.sessions) console.log(`Échéances de démonstration : ${e.actualites} événement(s) et ${e.sessions} session(s) ajoutés.`); }
   { const n = await assurerPostesDepuisCollaborateurs(db as never); if (n) console.log(`Postes : ${n} postes créés à partir des collaborateurs (dont 3 ouverts, fictifs).`); }

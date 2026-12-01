@@ -5,7 +5,7 @@ const fs = require('fs');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const BASE = 'http://localhost:3100', MDP = 'Octopus!2026';
 const PAGES = {
-  'm.durand@entreprise.fr': ['/accueil', '/collaborateurs', '/absences', '/equipe', '/alertes', '/effectifs', '/pilotage', '/calendrier', '/organigramme', '/formation', '/recrutement', '/performance', '/paie', '/documents', '/documents/generer', '/documents/modeles', '/journal', '/comptes', '/reglages', '/visites', '/notifications'],
+  'm.durand@entreprise.fr': ['/accueil', '/gta/badgeuses', '/collaborateurs', '/absences', '/equipe', '/alertes', '/effectifs', '/pilotage', '/calendrier', '/organigramme', '/formation', '/recrutement', '/performance', '/paie', '/documents', '/documents/generer', '/documents/modeles', '/journal', '/comptes', '/reglages', '/visites', '/notifications'],
   'a.francois@entreprise.fr': ['/accueil', '/equipe', '/calendrier', '/performance'],
   'j.noel@entreprise.fr': ['/accueil', '/absences', '/calendrier'],
 };

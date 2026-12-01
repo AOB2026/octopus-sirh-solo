@@ -8,6 +8,7 @@ export function GtaNav({ actif, role }: { actif: string; role: string }) {
     ["/gta/saisie-masse", "Saisie en masse", role !== "COLLABORATEUR"],
     ["/gta/compteurs", "Compteurs", true],
     ["/gta/periodes", "Anomalies, validation et clôture", role !== "COLLABORATEUR"],
+    ["/gta/badgeuses", "Gestion des badgeuses", role === "RH_ADMIN"],
     ["/paie/regles?categorie=temps", "Règles GTA", role === "RH_ADMIN"],
   ];
   return (

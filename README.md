@@ -13,7 +13,7 @@ npm run db:migrate   # crée la base locale dans .data/ (aucune installation de 
 npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de connexion
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
-npm test             # 276 tests automatiques (calculs, droits, base en mémoire)
+npm test             # 277 tests automatiques (calculs, droits, base en mémoire)
 # Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js, lot23.js à lot30.js (dans cet ordre ; 578 contrôles) ; audit-a11y.js pour l'accessibilité
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
@@ -960,3 +960,14 @@ Tests : `tests/recette-lot79.test.ts`, `tests/e2e/lot61.js`.
 - Nouveau motif « Rupture anticipée du CDD » (accord commun, faute grave, embauche en CDI, force majeure, inaptitude), avec sa démarche et ses délais.
 - Le serveur refuse aussi un motif incompatible (message explicite), même si le formulaire est contourné.
 - Tests : 1 test unitaire ajouté (276), parcours e2e lot18 et lot54 adaptés.
+
+## Lot 83 — Gestion des badgeuses (GTA)
+
+- Nouvelle rubrique **GTA → Gestion des badgeuses** (`/gta/badgeuses`), réservée à l'administration RH (le manager et le salarié sont redirigés).
+- Indicateurs : total, actives, inactives, sites équipés, sites sans badgeuse. Ils portent toujours sur les badgeuses réellement enregistrées.
+- Filtre « Établissement » (Tous, Siège, Gonesse, Montreuil, Vélizy) appliqué sur le rattachement réel (`etablissement_id`). Au siège : message « Aucune badgeuse requise : population exclusivement cadre ».
+- Tableau : nom, établissement de rattachement, type de site, statut (badge vert « Active »), action « Voir » vers la fiche (établissement, statut, dernière synchronisation fictive, mention « Données de démonstration »).
+- Données : 6 badgeuses actives (GON-BAD-01/02, MON-BAD-01/02, VEL-BAD-01/02), créées de façon idempotente au démarrage, sans toucher aux autres données.
+- Modèle (migration 0042) : table `etablissements`, alimentée depuis la liste unique `ETABLISSEMENTS` (pas de seconde liste), et table `badgeuses` (nom unique, `etablissement_id` clé étrangère obligatoire, statut limité à ACTIVE ou INACTIVE par contrainte, `derniere_synchronisation`, `created_at`, `updated_at`).
+- Contrôles à l'ajout : nom obligatoire et unique, établissement obligatoire, aucune badgeuse au siège, 2 au plus par site ; chaque ajout est journalisé.
+- Tests : `tests/badgeuses-lot83.test.ts` (1 test unitaire, 277 au total) et parcours e2e `lot64` (22 contrôles, dont mobile et droits) ; page ajoutée à l'audit d'accessibilité (58 pages, propre).
