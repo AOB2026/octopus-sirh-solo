@@ -87,3 +87,13 @@ test("CDD sans date de fin et fin avant embauche : avertissements, ligne conserv
   assert.equal(r.lignes.length, 2);
   assert.equal(r.anomalies.filter((a) => a.severite === "avertissement").length >= 2, true);
 });
+
+// Correctif du 01/12 : un manager absent du fichier mais déjà connu du SIRH n'est plus signalé.
+test("Manager connu du SIRH : pas d'avertissement ; inconnu partout : avertissement explicite", () => {
+  const csv = (m: string) => enc([ENTETE, `2001;MARTIN;Lea;l.martin@x.fr;01/01/1990;01/12/2026;CDI;VENTES;Vendeuse;Employé N1;1900;1;0;0;${m};COLLABORATEUR;;;`].join("\n"));
+  const connus = new Set([1044]);
+  assert.equal(lireCollaborateurs(csv("1044"), connus).anomalies.filter((a) => a.colonne === "id_manager").length, 0);
+  const inconnu = lireCollaborateurs(csv("9999"), connus).anomalies.find((a) => a.colonne === "id_manager");
+  assert.match(inconnu!.message, /ni dans le fichier ni dans le SIRH/);
+  assert.match(lireCollaborateurs(csv("9999")).anomalies.find((a) => a.colonne === "id_manager")!.message, /n'existe pas dans le fichier/);
+});

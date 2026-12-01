@@ -13,7 +13,7 @@ npm run db:migrate   # crée la base locale dans .data/ (aucune installation de 
 npm run db:seed      # importe data/collaborateurs.csv et crée les comptes de connexion
 npm run db:seed-demo # ajoute des absences fictives pour les démonstrations (relatives à la date de référence)
 npm run dev          # http://localhost:3000
-npm test             # 277 tests automatiques (calculs, droits, base en mémoire)
+npm test             # 278 tests automatiques (calculs, droits, base en mémoire)
 # Tests de bout en bout (navigateur) : tests/e2e/parcours-roles.js, gta.js, adp.js, paie.js, lot5.js, lot6.js, lot7.js, lot8.js à lot18.js, lot21.js, lot22.js, lot23.js à lot30.js (dans cet ordre ; 578 contrôles) ; audit-a11y.js pour l'accessibilité
 # À lancer depuis la racine du projet, sur une base neuve (migrate, seed, seed-demo), application démarrée sur le port 3100
 ```
@@ -971,3 +971,6 @@ Tests : `tests/recette-lot79.test.ts`, `tests/e2e/lot61.js`.
 - Modèle (migration 0042) : table `etablissements`, alimentée depuis la liste unique `ETABLISSEMENTS` (pas de seconde liste), et table `badgeuses` (nom unique, `etablissement_id` clé étrangère obligatoire, statut limité à ACTIVE ou INACTIVE par contrainte, `derniere_synchronisation`, `created_at`, `updated_at`).
 - Contrôles à l'ajout : nom obligatoire et unique, établissement obligatoire, aucune badgeuse au siège, 2 au plus par site ; chaque ajout est journalisé.
 - Tests : `tests/badgeuses-lot83.test.ts` (1 test unitaire, 277 au total) et parcours e2e `lot64` (22 contrôles, dont mobile et droits) ; page ajoutée à l'audit d'accessibilité (58 pages, propre).
+
+### Correctif du 1er décembre — import CSV
+- Le contrôle « manager inconnu » cherche aussi le manager dans le SIRH : un import partiel (nouvelles embauches rattachées à des managers existants) ne produit plus d'avertissement à tort. Un manager absent du fichier **et** du SIRH reste signalé (« n'existe ni dans le fichier ni dans le SIRH »).

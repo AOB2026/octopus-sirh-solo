@@ -86,7 +86,8 @@ export function lireNombre(brut: string): number | null {
 
 const INTITULE_SUSPECT = /(teur|eur)(trice|use|euse)/i; // ex. « Directeurtrice », « Contrôleuruse »
 
-export function lireCollaborateurs(octets: Uint8Array): ResultatLecture {
+/** managersExistants : identifiants déjà présents dans le SIRH ; un manager absent du fichier mais connu du SIRH n'est pas signalé. */
+export function lireCollaborateurs(octets: Uint8Array, managersExistants?: ReadonlySet<number>): ResultatLecture {
   const { texte, encodage } = decoderTexte(octets);
   const premiereLigne = texte.split(/\r?\n/, 1)[0] ?? "";
   const separateur: ";" | "," = (premiereLigne.match(/;/g)?.length ?? 0) >= (premiereLigne.match(/,/g)?.length ?? 0) ? ";" : ",";
@@ -190,7 +191,7 @@ export function lireCollaborateurs(octets: Uint8Array): ResultatLecture {
     });
   });
 
-  controlesTransversaux(lignes, anomalies);
+  controlesTransversaux(lignes, anomalies, managersExistants);
   anomalies.sort((a, b) => a.ligne - b.ligne);
   return base;
 }
@@ -201,7 +202,7 @@ function addYears(iso: string, n: number): string {
 }
 
 /** Contrôles qui portent sur l'ensemble du fichier : doublons d'e-mail, managers inconnus, boucles. */
-function controlesTransversaux(lignes: LigneValide[], anomalies: Anomalie[]) {
+function controlesTransversaux(lignes: LigneValide[], anomalies: Anomalie[], managersExistants?: ReadonlySet<number>) {
   const ctx = (l: LigneValide) => ({ ligne: l.ligne, idCollaborateur: String(l.idCollaborateur), nom: `${l.prenom} ${l.nom}` });
   const avert = (l: LigneValide, colonne: string, message: string) => anomalies.push({ ...ctx(l), colonne, severite: "avertissement", message });
 
@@ -215,8 +216,8 @@ function controlesTransversaux(lignes: LigneValide[], anomalies: Anomalie[]) {
 
   const parId = new Map(lignes.map((l) => [l.idCollaborateur, l]));
   for (const l of lignes) {
-    if (l.idManager !== null && l.idManager !== l.idCollaborateur && !parId.has(l.idManager)) {
-      avert(l, "id_manager", `Le manager ${l.idManager} n'existe pas dans le fichier.`);
+    if (l.idManager !== null && l.idManager !== l.idCollaborateur && !parId.has(l.idManager) && !managersExistants?.has(l.idManager)) {
+      avert(l, "id_manager", managersExistants ? `Le manager ${l.idManager} n'existe ni dans le fichier ni dans le SIRH.` : `Le manager ${l.idManager} n'existe pas dans le fichier.`);
     }
     if (l.idManager === null && !/\b(PDG|DG)\b|directeur g[ée]n[ée]ral|directrice g[ée]n[ée]rale/i.test(l.intitulePoste)) {
       avert(l, "id_manager", `Aucun manager indiqué pour « ${l.intitulePoste} ».`);

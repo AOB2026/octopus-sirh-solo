@@ -40,7 +40,9 @@ export async function importerCollaborateurs(
   db: Db, octets: Uint8Array, nomFichier: string,
   options: { motDePasseInitial: string; idUtilisateur?: number | null },
 ): Promise<ResumeImport> {
-  const lecture = lireCollaborateurs(octets);
+  // Les managers déjà présents dans le SIRH sont connus : un import partiel (nouvelles embauches) ne les signale pas à tort.
+  const connus = new Set((await db.select({ id: collaborateurs.idCollaborateur }).from(collaborateurs)).map((c) => c.id));
+  const lecture = lireCollaborateurs(octets, connus);
   const resume: ResumeImport = {
     nomFichier, encodage: lecture.encodage, separateur: lecture.separateur,
     lignesLues: lecture.lignesLues, lignesImportees: 0,
